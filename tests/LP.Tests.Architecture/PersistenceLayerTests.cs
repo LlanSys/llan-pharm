@@ -92,7 +92,8 @@ public sealed class PersistenceLayerTests
     {
         var hardDeleteOnlyEntities = GetDeclaredDbSetEntityTypes()
             .Where(t => !typeof(ISoftDeletable).IsAssignableFrom(t) && t.Name is not ("PasskeyChallenge" or "SsoAuthorizationCode" or "PlatformStaffChange"
-                            or "PharmacyBranch" or "TillRegistration" or "EnrollmentAudit") &&
+                            or "PharmacyBranch" or "TillRegistration" or "EnrollmentAudit"
+                            or "StockBalance" or "StockDocument" or "StockDocumentLine" or "StockTransfer" or "StockTransferLine" or "InventoryEvent" or "StockMovement") &&
                         !(t.Namespace?.Contains(".ControlPlane.") ?? false) &&
                         !(t.Namespace?.Contains(".Shared.") ?? false))
             .Select(t => t.FullName)
@@ -144,8 +145,9 @@ public sealed class PersistenceLayerTests
             string.Join(", ", unsafeMembers));
     }
 
-    private static List<Type> GetDeclaredDbSetEntityTypes() =>
-        Types.InAssembly(AssemblyReferences.Persistence)
+    private static List<Type> GetDeclaredDbSetEntityTypes()
+    {
+        return Types.InAssembly(AssemblyReferences.Persistence)
             .That()
             .Inherit(typeof(DbContext))
             .GetTypes()
@@ -156,6 +158,7 @@ public sealed class PersistenceLayerTests
             .Select(p => p.PropertyType.GetGenericArguments()[0])
             .Distinct()
             .ToList();
+    }
 
     private static IEnumerable<Type> GetConfiguredEntityTypes(Type configurationType)
     {
@@ -173,6 +176,7 @@ public sealed class PersistenceLayerTests
                     interfaceType.GetGenericTypeDefinition() == typeof(IEntityTypeConfiguration<>))
                 {
                     var configuredType = interfaceType.GetGenericArguments()[0];
+
                     if (!configuredType.IsGenericParameter)
                     {
                         yield return configuredType;

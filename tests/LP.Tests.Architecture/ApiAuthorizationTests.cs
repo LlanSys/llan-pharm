@@ -124,10 +124,12 @@ public sealed class ApiAuthorizationTests
             string.Join(", ", unexpectedActions));
     }
 
-    [Fact]
-    public void ChainManagementRequiresMfaAndCannotDeleteRetainedIdentities()
+    [Theory]
+    [InlineData("BranchEnrollmentController")]
+    [InlineData("StockFoundationController")]
+    public void ChainManagementRequiresMfaAndCannotDeleteRetainedIdentities(string controllerName)
     {
-        var controller = AssemblyReferences.Api.GetTypes().Single(type => type.Name == "BranchEnrollmentController");
+        var controller = AssemblyReferences.Api.GetTypes().Single(type => type.Name == controllerName);
         controller.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be("ChainAdministration");
         controller.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
         controller.GetMethods().Where(method => method.GetCustomAttributes<HttpMethodAttribute>().Any())
@@ -144,6 +146,7 @@ public sealed class ApiAuthorizationTests
         var action = controller.GetMethod("Pair")!;
         action.GetCustomAttribute<EnableRateLimitingAttribute>()!
             .PolicyName.Should().Be("AuthPolicy");
+
         action.GetCustomAttribute<RequestSizeLimitAttribute>().Should().NotBeNull();
     }
 

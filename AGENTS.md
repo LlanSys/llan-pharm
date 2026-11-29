@@ -1,6 +1,6 @@
 # LlanPharm Agent Instructions
 
-> Product requirements: [planning index](docs/planning/README.md). Active implementation: [branch and till enrollment](docs/development/branch-till-enrollment.md); prior [offline till foundation](docs/development/offline-till-foundation.md). Pharmacy chain scope and the offline PWA client extend the inherited platform.
+> Product requirements: [planning index](docs/planning/README.md). Latest implemented milestone: [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md); prior [branch/till enrollment](docs/development/branch-till-enrollment.md) and [offline till foundation](docs/development/offline-till-foundation.md). Pharmacy chain scope and the offline PWA client extend the inherited platform.
 
 > Inherited platform work: [domain-neutral refactor plan](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
 
@@ -73,7 +73,7 @@ This file is the canonical source of truth and working contract for AI coding to
 
 - Every declared `DbSet<T>` entity must have explicit EF configuration.
 - Custom persistence context-related types use the project `DB` acronym, for example `IamDBContext`, `DBContextHelper`, and `ITenantFilteredDBContext`; keep Microsoft framework API names unchanged.
-- Respect tenant isolation, soft delete, and audit actor conventions. Operations branch/installation identities are retained through lifecycle transitions with explicit deactivation/revocation, and EnrollmentAudit is append-only; none has a delete endpoint. Keep these narrow retention exceptions in architecture tests.
+- Respect tenant isolation, soft delete, and audit actor conventions. Operations branch/installation identities are retained through lifecycle transitions with explicit deactivation/revocation, and EnrollmentAudit is append-only; none has a delete endpoint. StockBalance, StockDocument/Line, StockTransfer/Line, InventoryEvent and StockMovement are also retained facts/projections without delete endpoints; corrections use new reviewed work. Keep these narrow retention exceptions in architecture tests. No legal retention duration is implied.
 - Tenant-scoped writes must match the owning context. Never accept a tenant ID as write authority from a DTO. Include the persisted tenant key in detached write concurrency checks. Bulk operations must use an explicit tenant predicate in addition to the normal query filter.
 - `CreatedBy`, `UpdatedBy`, `ActivatedBy`, `DeactivatedBy`, and `DeletedBy` must store stable actor identifiers, not display names or labels such as `DevelopmentSeed`.
 - Prefer generic repository methods unless a concrete repository method is persistence-specific.

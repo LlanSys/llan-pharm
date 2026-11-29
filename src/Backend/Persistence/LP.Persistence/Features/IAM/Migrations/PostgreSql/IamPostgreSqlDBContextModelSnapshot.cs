@@ -136,6 +136,27 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f702-0000-7000-8000-000000000011"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Legal ownership, catalog and stock custody.",
+                            DisplayOrder = 3,
+                            Icon = "Inventory2",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "catalog-stock",
+                            Placement = "Sidebar",
+                            RequiredModule = "core",
+                            RequiredPermissionKey = "stock.view",
+                            RequiredPermissionKeys = new string[0],
+                            RequiredRoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Title = "Catalog & Stock",
+                            Url = "/operations/stock"
+                        },
+                        new
+                        {
                             Id = new Guid("0194f701-0000-7000-8000-000000000008"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -932,6 +953,118 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                             Key = "tills.manage",
                             ModuleKey = "core",
                             Resource = "tills",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f702-0000-7000-8000-000000000001"),
+                            Action = "view",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "View the chain catalog.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "catalog.view",
+                            ModuleKey = "core",
+                            Resource = "catalog",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f702-0000-7000-8000-000000000002"),
+                            Action = "manage",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Draft local ingredients, formulations and products.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "catalog.manage",
+                            ModuleKey = "core",
+                            Resource = "catalog",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f702-0000-7000-8000-000000000003"),
+                            Action = "approve",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Review source evidence and approve catalog and pack definitions.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "catalog.approve",
+                            ModuleKey = "core",
+                            Resource = "catalog",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f702-0000-7000-8000-000000000004"),
+                            Action = "view",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "View stock, custody and reconciliation across the chain.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "stock.view",
+                            ModuleKey = "core",
+                            Resource = "stock",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f702-0000-7000-8000-000000000005"),
+                            Action = "manage",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Prepare owned stock locations, batches and reviewed stock documents.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "stock.manage",
+                            ModuleKey = "core",
+                            Resource = "stock",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f702-0000-7000-8000-000000000006"),
+                            Action = "approve",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approve stock postings, transfers and batch restrictions across the chain.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "stock.approve",
+                            ModuleKey = "core",
+                            Resource = "stock",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f702-0000-7000-8000-000000000007"),
+                            Action = "transfer",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Request, issue and receive transfers within one legal owner.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "stock.transfer",
+                            ModuleKey = "core",
+                            Resource = "stock",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -1939,6 +2072,21 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f702-0000-7000-8000-000000000010"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved application route.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "catalog-stock",
+                            Label = "Catalog & Stock",
+                            PlacementKey = "Sidebar",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Url = "/operations/stock"
+                        },
+                        new
+                        {
                             Id = new Guid("0194f701-0000-7000-8000-000000000009"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -2604,6 +2752,34 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.ToTable("PermissionResources", (string)null);
 
                     b.HasData(
+                        new
+                        {
+                            Id = new Guid("0194f702-0000-7000-8000-000000000008"),
+                            ContextKey = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Chain catalog stewardship.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "catalog",
+                            Label = "Catalog",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f702-0000-7000-8000-000000000009"),
+                            ContextKey = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Owned stock and custody.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "stock",
+                            Label = "Stock",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
                         new
                         {
                             Id = new Guid("0194f701-0000-7000-8000-000000000006"),

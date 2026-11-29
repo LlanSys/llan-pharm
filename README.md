@@ -4,11 +4,12 @@ LlanPharm is a multi-tenant pharmacy chain application with multiple branches an
 
 ## Current implementation
 
-The renamed PostgreSQL-only StarterTemplate foundation is present. The first product slice adds a separate offline-capable Blazor WebAssembly client with a real device-storage readiness screen and tested local transaction primitives. Secure initial branch/till enrollment now includes a management screen, permission-protected APIs, browser key proof, revocation and PostgreSQL persistence. Clinical dispensing, production checkout, cloud synchronization and pharmacy accounting are not implemented yet.
+The renamed PostgreSQL-only StarterTemplate foundation is present. The first product slice adds a separate offline-capable Blazor WebAssembly client with a real device-storage readiness screen and tested local transaction primitives. Secure initial branch/till enrollment now includes a management screen, permission-protected APIs, browser key proof, revocation and PostgreSQL persistence. Legal ownership, reviewed catalog/packs, opening-stock import, quantity ledgers and same-owner transfer custody are now implemented in the connected portal. Clinical dispensing, production checkout, cloud synchronization and pharmacy accounting are not implemented yet.
 
 - [Requirements and design pack](docs/planning/README.md)
 - [Offline storage evidence and limits](docs/development/offline-till-foundation.md)
 - [Branch/till enrollment and run instructions](docs/development/branch-till-enrollment.md)
+- [Catalog and stock foundation scope, verification and run instructions](docs/development/catalog-stock-foundation.md)
 - [Delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md)
 - [Clone provenance and acceptance record](docs/development/llanpharm-clone-record.md)
 

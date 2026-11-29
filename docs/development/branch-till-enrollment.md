@@ -89,3 +89,6 @@ This slice implements initial online enrollment (SRS-TEN-04), tenant isolation f
 Registration does not issue API bearer tokens or authorize checkout, stock consumption, prescriptions or sync. The saved receipt is display/binding data, not an offline permission grant. Every future device endpoint must validate its own fresh proof and the live registration, tenant and branch state. Non-exportable browser keys do not protect against an unlocked compromised browser or privileged profile rollback. A disconnected till cannot observe immediate server revocation.
 
 No existing developer/production database was updated, no remote CI or deployment was run, no real patient data was used and no human management-portal acceptance was claimed. The next product milestone is legal ownership, catalog and stock foundations, followed by signed bounded stock/clinical authority before real offline sales.
+
+
+The subsequent [legal ownership, catalog and stock foundation milestone](catalog-stock-foundation.md) is now implemented and locally verified. Its scope and remaining boundaries supersede the next-milestone pointer in this historical enrollment record.

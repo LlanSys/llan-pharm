@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.Domain.Features.Operations.Branches.Entities;
 using LP.Domain.Features.Operations.Enrollment.Entities;
 using LP.Domain.Shared.Contracts.Common;
@@ -12,6 +13,19 @@ public class OperationsDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<PharmacyBranch> Branches => Set<PharmacyBranch>();
     public DbSet<TillRegistration> Tills => Set<TillRegistration>();
     public DbSet<EnrollmentAudit> EnrollmentAudits => Set<EnrollmentAudit>();
+
+    public DbSet<LegalOwner> LegalOwners => Set<LegalOwner>();
+    public DbSet<CatalogIngredient> CatalogIngredients => Set<CatalogIngredient>();
+    public DbSet<CatalogFormulation> CatalogFormulations => Set<CatalogFormulation>();
+    public DbSet<CatalogProduct> CatalogProducts => Set<CatalogProduct>();
+    public DbSet<ProductPack> ProductPacks => Set<ProductPack>();
+    public DbSet<StockLocation> StockLocations => Set<StockLocation>();
+    public DbSet<StockBatch> StockBatches => Set<StockBatch>();
+    public DbSet<StockBalance> StockBalances => Set<StockBalance>();
+    public DbSet<StockDocument> StockDocuments => Set<StockDocument>();
+    public DbSet<StockTransfer> StockTransfers => Set<StockTransfer>();
+    public DbSet<InventoryEvent> InventoryEvents => Set<InventoryEvent>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

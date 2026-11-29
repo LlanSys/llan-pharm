@@ -30,8 +30,13 @@ internal sealed class EnrollmentHandler(IOperationsUnitOfWork unit, ICurrentTena
             {
                 return AppResponses.Failure<BranchResponse>("That branch code is already in use.");
             }
-            var branch = new PharmacyBranch { TenantId = tenant.TenantId, Code = code,
-                Name = command.Request.Name.Trim(), CreatedBy = actor.ActorId };
+            var branch = new PharmacyBranch
+            {
+                TenantId = tenant.TenantId,
+                Code = code,
+                Name = command.Request.Name.Trim(),
+                CreatedBy = actor.ActorId
+            };
 
             await unit.Branches.CreateAsync(branch, ct).ConfigureAwait(false);
             await RecordAsync(branch.Id, null, "branch_created", actor.ActorId, null, CaptureInstant(), ct).ConfigureAwait(false);
@@ -53,9 +58,15 @@ internal sealed class EnrollmentHandler(IOperationsUnitOfWork unit, ICurrentTena
             }
             var now = CaptureInstant();
             var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-            var till = new TillRegistration { TenantId = tenant.TenantId, BranchId = branch.Id,
-                Name = command.Request.Name.Trim(), TokenHash = EnrollmentProof.HashToken(token),
-                ExpiresAt = now.AddMinutes(15), CreatedBy = actor.ActorId };
+            var till = new TillRegistration
+            {
+                TenantId = tenant.TenantId,
+                BranchId = branch.Id,
+                Name = command.Request.Name.Trim(),
+                TokenHash = EnrollmentProof.HashToken(token),
+                ExpiresAt = now.AddMinutes(15),
+                CreatedBy = actor.ActorId
+            };
 
             await unit.Tills.CreateAsync(till, ct).ConfigureAwait(false);
             await RecordAsync(branch.Id, till.Id, "enrollment_issued", actor.ActorId, null, now, ct).ConfigureAwait(false);
@@ -139,6 +150,20 @@ internal sealed class EnrollmentHandler(IOperationsUnitOfWork unit, ICurrentTena
 
             if (branch.IsActive)
             {
+                var locations = (await unit.StockLocations.ListAsync(query => query.Where(item => item.BranchId == branch.Id)
+                    .Select(item => item.Id), ct).ConfigureAwait(false)).ToArray();
+
+                var ledgerStock = await unit.StockMovements.FirstOrDefaultAsync(query => query.Where(item => locations.Contains(item.LocationId))
+                    .GroupBy(item => new { item.LocationId, item.BatchId }).Where(group => group.Sum(item => item.Delta) != 0)
+                    .Select(group => (Guid?)group.Key.BatchId), ct).ConfigureAwait(false);
+
+                if (ledgerStock.HasValue || await unit.StockBalances.AnyAsync(item => locations.Contains(item.LocationId) && item.Quantity != 0, ct).ConfigureAwait(false)
+                    || await unit.StockDocuments.AnyAsync(item => locations.Contains(item.LocationId) && !item.PostedAt.HasValue && !item.CancelledAt.HasValue, ct).ConfigureAwait(false)
+                    || await unit.StockTransfers.AnyAsync(item => !item.CancelledAt.HasValue && (locations.Contains(item.SourceId) || locations.Contains(item.DestinationId))
+                        && (!item.IssuedAt.HasValue || item.Lines.Any(line => line.Received < line.Quantity)), ct).ConfigureAwait(false))
+                {
+                    return AppResponses.Failure<bool>("Reconcile branch stock and finish or cancel outstanding stock work before deactivating this branch.");
+                }
                 var now = CaptureInstant();
                 branch.Deactivate(actor.ActorId, now);
                 await unit.Branches.UpdateAsync(branch, ct).ConfigureAwait(false);
@@ -181,9 +206,17 @@ internal sealed class EnrollmentHandler(IOperationsUnitOfWork unit, ICurrentTena
     private Task RecordAsync(Guid branchId, Guid? deviceId, string action, string actorId, string? reason,
         DateTimeOffset now, CancellationToken ct)
     {
-        return unit.Audit.CreateAsync(new EnrollmentAudit { TenantId = tenant.TenantId, BranchId = branchId,
-            DeviceId = deviceId, Action = action, ActorId = actorId, Reason = reason, OccurredAt = now,
-            CreatedBy = actorId }, ct);
+        return unit.Audit.CreateAsync(new EnrollmentAudit
+        {
+            TenantId = tenant.TenantId,
+            BranchId = branchId,
+            DeviceId = deviceId,
+            Action = action,
+            ActorId = actorId,
+            Reason = reason,
+            OccurredAt = now,
+            CreatedBy = actorId
+        }, ct);
     }
 
     private DateTimeOffset CaptureInstant()

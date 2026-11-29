@@ -1,3 +1,6 @@
+using LP.Domain.Features.Operations.StockFoundation.Entities;
+using LP.Domain.Features.Operations.StockFoundation.Contracts;
+using LP.Persistence.Features.Operations.StockFoundation.Repositories;
 using LP.Domain.Features.Operations.Branches.Entities;
 using LP.Domain.Features.Operations.Contracts;
 using LP.Domain.Features.Operations.Enrollment.Entities;
@@ -20,6 +23,20 @@ public sealed class OperationsUnitOfWork(OperationsDBContext db, IPublisher publ
     public IRepository<PharmacyBranch> Branches { get; } = new Repository<PharmacyBranch>(db);
     public IRepository<TillRegistration> Tills { get; } = new Repository<TillRegistration>(db);
     public IRepository<EnrollmentAudit> Audit { get; } = new Repository<EnrollmentAudit>(db);
+
+    public IStockLedgerReader StockLedger { get; } = new StockLedgerReader(db);
+    public IRepository<LegalOwner> LegalOwners { get; } = new Repository<LegalOwner>(db);
+    public IRepository<CatalogIngredient> CatalogIngredients { get; } = new Repository<CatalogIngredient>(db);
+    public IRepository<CatalogFormulation> CatalogFormulations { get; } = new Repository<CatalogFormulation>(db);
+    public IRepository<CatalogProduct> CatalogProducts { get; } = new Repository<CatalogProduct>(db);
+    public IRepository<ProductPack> ProductPacks { get; } = new Repository<ProductPack>(db);
+    public IRepository<StockLocation> StockLocations { get; } = new Repository<StockLocation>(db);
+    public IRepository<StockBatch> StockBatches { get; } = new Repository<StockBatch>(db);
+    public IRepository<StockBalance> StockBalances { get; } = new Repository<StockBalance>(db);
+    public IRepository<StockDocument> StockDocuments { get; } = new Repository<StockDocument>(db);
+    public IRepository<StockTransfer> StockTransfers { get; } = new Repository<StockTransfer>(db);
+    public IRepository<InventoryEvent> InventoryEvents { get; } = new Repository<InventoryEvent>(db);
+    public IRepository<StockMovement> StockMovements { get; } = new Repository<StockMovement>(db);
 
     public async Task LockTenantAsync(CancellationToken cancellationToken)
     {

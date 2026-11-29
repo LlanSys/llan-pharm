@@ -338,3 +338,8 @@ Initial production requires critical stock money clinical privacy and recovery s
 ## Documentation quality checks
 
 Validate unique SRS and acceptance IDs all BR parents design files relative links decision references and at least one acceptance criterion per requirement. Verify that the generated Word pack contains every numbered source document. Review pages for clipping long URLs table wrapping page breaks and navigation. These checks validate this pack only.
+
+
+## Stock foundation implementation evidence — 30 November 2026
+
+[Milestone 3](../development/catalog-stock-foundation.md) records tested boundaries for SRS-TEN-03, CAT-01/02/03/05/06, INV-01/02/06 and the delivered parts of INV-07/PUR-07. The record distinguishes physical custody/source costs from clinical supply and financial valuation, and lists the remaining portions of those requirements. Eleven current stock API/PostgreSQL/component cases passed, including concurrent quantity effects, stale counts, cross-tenant/owner fences, receipt replay after client state loss and retired-catalog history. These local tests do not represent complete requirement approval or pilot acceptance.

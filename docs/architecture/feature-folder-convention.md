@@ -11,7 +11,7 @@ Keep feature pages, their adjacent code and typed UI services under the owning f
 ## Retained contexts
 
 - IAM owns accounts, contact profiles, roles, permissions, menus, authentication, MFA, passkeys, sessions and refresh tokens. Accounts have no Employee, Customer or Department dependency.
-- Operations owns pharmacy branch structure, initial till enrollment, registration revocation and enrollment audit. Its tenant is the existing chain workspace; IAM accounts remain independent.
+- Operations owns pharmacy branch structure, initial till enrollment, registration revocation, enrollment audit, legal owners, local catalog/packs and quantity-ledger stock custody. Stock catalog and posting share the existing Operations Unit of Work; IAM remains independent. Its tenant is the existing chain workspace; IAM accounts remain independent.
 - Shared owns provider-neutral payments, notification/email infrastructure, reporting, storage, outbox and shared platform capabilities. Payment CustomerReference is a correlation identifier and remains supported.
 - ControlPlane owns tenant registration, administrative approval, deployment stamps, provisioning, suspension and tenant modules. Product-specific compliance policy belongs in the downstream application.
 

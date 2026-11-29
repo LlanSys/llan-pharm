@@ -43,6 +43,13 @@ internal static class PermissionSeed
         Create("0194f701-0000-7000-8000-000000000001", "Operations", "branches", "view", "View chain branches."),
         Create("0194f701-0000-7000-8000-000000000002", "Operations", "branches", "manage", "Manage branches across this chain."),
         Create("0194f701-0000-7000-8000-000000000003", "Operations", "tills", "manage", "Issue and revoke branch till enrollment."),
+        Create("0194f702-0000-7000-8000-000000000001", "Operations", "catalog", "view", "View the chain catalog."),
+        Create("0194f702-0000-7000-8000-000000000002", "Operations", "catalog", "manage", "Draft local ingredients, formulations and products."),
+        Create("0194f702-0000-7000-8000-000000000003", "Operations", "catalog", "approve", "Review source evidence and approve catalog and pack definitions."),
+        Create("0194f702-0000-7000-8000-000000000004", "Operations", "stock", "view", "View stock, custody and reconciliation across the chain."),
+        Create("0194f702-0000-7000-8000-000000000005", "Operations", "stock", "manage", "Prepare owned stock locations, batches and reviewed stock documents."),
+        Create("0194f702-0000-7000-8000-000000000006", "Operations", "stock", "approve", "Approve stock postings, transfers and batch restrictions across the chain."),
+        Create("0194f702-0000-7000-8000-000000000007", "Operations", "stock", "transfer", "Request, issue and receive transfers within one legal owner."),
         .. PlatformItems
     ];
 

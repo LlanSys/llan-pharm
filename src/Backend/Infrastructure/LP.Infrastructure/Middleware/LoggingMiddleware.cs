@@ -55,6 +55,7 @@ internal sealed class LoggingMiddleware(RequestDelegate next, ILogger<LoggingMid
         if (logger.IsEnabled(LogLevel.Debug)
             && context.Request.Path.Value?.Contains("/kyc", StringComparison.OrdinalIgnoreCase) != true
             && context.Request.Path.Value?.Contains("/operations/pairing", StringComparison.OrdinalIgnoreCase) != true
+            && context.Request.Path.Value?.Contains("/operations/stock", StringComparison.OrdinalIgnoreCase) != true
             && !(context.Request.ContentType?.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) ?? false)
             && (!excludedRequestBodyPath.HasValue || !context.Request.Path.StartsWithSegments(excludedRequestBodyPath)))
         {

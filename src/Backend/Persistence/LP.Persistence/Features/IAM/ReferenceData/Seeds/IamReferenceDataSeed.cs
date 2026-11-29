@@ -20,6 +20,8 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionResource> PermissionResources =>
     [
+        CreateResource("0194f702-0000-7000-8000-000000000008", "catalog", "Catalog", "Operations", "Chain catalog stewardship."),
+        CreateResource("0194f702-0000-7000-8000-000000000009", "stock", "Stock", "Operations", "Owned stock and custody."),
         CreateResource("0194f701-0000-7000-8000-000000000006", "branches", "Branches", "Operations", "Chain branch structure."),
         CreateResource("0194f701-0000-7000-8000-000000000007", "tills", "Tills", "Operations", "Branch till enrollment."),
 
@@ -73,6 +75,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<MenuRoute> MenuRoutes =>
     [
+        CreateRoute("0194f702-0000-7000-8000-000000000010", "catalog-stock", "Catalog & Stock", "/operations/stock", "Sidebar"),
         CreateRoute("0194f701-0000-7000-8000-000000000009", "branch-tills", "Branches & Tills", "/admin/branches", "AdminCenter"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10601", "dashboard", "Dashboard", "/dashboard", "Sidebar"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10602", "admin-center", "Admin Center", "/admin", "Sidebar"),

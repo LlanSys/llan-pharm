@@ -35,10 +35,10 @@ The next revision must record accepted changes in the decision register. A requi
 | Pack version | 0.1 |
 | Intended audience | Product owner pharmacist accountant architect implementation team tester and operator |
 | Technical baseline | StarterTemplate cloud foundation with a new offline capable Blazor WebAssembly PWA client |
-| Implementation status | First offline client foundation in progress see implementation evidence |
+| Implementation status | Offline storage, enrollment and catalog/stock foundations implemented and locally verified; see milestone evidence |
 | Approval record | Not yet recorded |
 | Unresolved decisions | DEC 01 through DEC 16 in 09 Delivery and Decisions |
 
 At publication, this document pack represented requirements and design only. The renamed repository now exists; current implementation and pending acceptance work are tracked in the linked evidence record.
 
-Current implementation checkpoint: [chain, branch and till enrollment](../development/branch-till-enrollment.md). This supplements the frozen requirements pack with tested implementation behavior and remaining release boundaries.
+Current implementation checkpoint: [legal ownership, catalog and stock foundations](../development/catalog-stock-foundation.md), following [chain, branch and till enrollment](../development/branch-till-enrollment.md). This supplements the frozen requirements pack with tested implementation behavior and remaining release boundaries.

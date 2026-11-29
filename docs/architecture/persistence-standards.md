@@ -214,3 +214,12 @@ Shared's initial baseline also installs the provider-specific Quartz schema with
 PharmacyBranch and TillRegistration retain stable ownership and installation identifiers through deactivation/revocation. EnrollmentAudit is append-only through application endpoints. These three named entities are narrow soft-delete exceptions: no delete API is exposed, and future retirement/recovery must preserve revocation and outstanding-authority evidence. Other Operations entities retain the default soft-delete standard. The architecture suite names these exceptions and forbids delete endpoints on the enrollment controller.
 
 This describes the current lifecycle behavior, not an approved indefinite retention policy. Privacy retention and any future purge workflow remain in the decision register.
+
+
+## Pharmacy stock retention and reconciliation
+
+Operations stock posting atomically writes an inventory event, movement snapshots, balance projection and reviewed source document/transfer. Catalog identities support soft delete; StockBalance, StockDocument/Line, StockTransfer/Line, InventoryEvent and StockMovement are narrow retained-fact/projection exceptions in the architecture tests. No stock delete API exists. These exceptions preserve custody and source history, not an approved legal retention duration.
+
+The aggregate ledger reader explicitly retains tenant predicates when ignoring catalog soft-delete filters for historical reconciliation. Quantity mutation compares the relevant movement sums with projections before writing. Per-tenant transaction-owned locking coordinates low-volume stock administration with enrollment/branch closure; do not reuse this as a high-throughput checkout design without review. See [milestone scope and evidence](../development/catalog-stock-foundation.md).
+
+Stock source references are trimmed and normalized to uppercase before uniqueness checks/storage; canonical request payloads retain original input. A receipt event also carries a normalized reference, unique per tenant, event kind and source transfer, with a relational nonempty-reference check for receipt events. This backs up operation-ID replay when browser operation state is lost, without accepting the same physical receipt as new quantity.

@@ -1,0 +1,6 @@
+using MediatR;
+using LP.SharedKernel.Dtos.Common;
+using LP.SharedKernel.Features.Operations.StockFoundation.Dtos;
+
+namespace LP.Application.Features.Operations.StockFoundation;
+public sealed record CreateStockDocumentCommand(CreateStockDocumentRequest Request) : IRequest<AppResponse<Guid>>;

@@ -1,0 +1,681 @@
+@page "/operations/stock"
+@attribute [Authorize(Policy = "Page:/operations/stock")]
+@using LP.SharedKernel.Features.Operations.StockFoundation.Dtos
+@using LP.UI.Blazor.Features.Operations.StockFoundation.Contracts.Interfaces
+@using LP.UI.Blazor.Features.Operations.StockFoundation.Models
+@using Microsoft.AspNetCore.Components.Forms
+@inject IStockFoundationClient Api
+@inject IAuthSession AuthSession
+
+<PageTitle>Catalog &amp; Stock</PageTitle>
+@if (!Ready)
+{
+    <MudAlert Severity="Severity.Warning">Sign in with an enrolled authenticator before using chain-wide catalog and stock administration. <MudLink Href="/iam/security">Account Security</MudLink>
+    </MudAlert>
+}
+else
+{
+    <section class="dashboard-page">
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <h2>Catalog &amp; Stock</h2>
+                <MudButton OnClick="LoadAsync"
+                           Disabled="_busy">Refresh</MudButton>
+            </div>
+            <MudText Class="mb-3">Manage legal ownership, reviewed catalog records and physical stock. This workspace does not authorize dispensing or offline stock use.</MudText>
+            @if (_message is not null)
+            {
+                <MudAlert Severity="Severity.Info"
+                          Dense="true"
+                          Class="mb-3"
+                          role="status">@_message</MudAlert>
+            }
+            <div class="stock-fields">
+                <label>Legal Owner<select @bind="_ownerId"><option value="@Guid.Empty">Choose Owner</option>@foreach (var item in _owners)
+                        {
+                            <option value="@item.Id">@item.Name (@item.Code)</option>
+                        }
+                    </select></label>
+                <label>Branch<select @bind="_branchId"><option value="@Guid.Empty">Choose Branch</option>@foreach (var item in _branches)
+                        {
+                            <option value="@item.Id">@item.Name (@item.Code)</option>
+                        }
+                    </select></label>
+                <label>Location<select @bind="_locationId"><option value="@Guid.Empty">Choose Location</option>@foreach (var item in _locations)
+                        {
+                            <option value="@item.Id">@item.Name — @item.Kind</option>
+                        }
+                    </select></label>
+                <label>Review Evidence<input @bind="_evidence"
+                                             @bind:event="oninput"
+                                             maxlength="240"
+                                             placeholder="Reference checked by the approving account" />
+                </label>
+            </div>
+            <MudText Typo="Typo.caption">Reference lists show 50 records per page. Change Reference Page for older owners, branches, ingredients, formulations and locations.</MudText>
+            <div class="stock-actions">
+                <button disabled="@(_busy || _referencePage == 0)"
+                        @onclick="@(async () => { _referencePage--; await LoadAsync(); })">Previous Reference Page</button><span>@(_referencePage + 1)</span><button disabled="_busy" @onclick="@(async () => { _referencePage++; await LoadAsync(); })">Next Reference Page</button>
+            </div>
+            <MudTabs Elevation="0"
+                     Class="mt-4"
+                     KeepPanelsAlive="true">
+                <MudTabPanel Text="Ownership">
+                    <MudButton Href="/admin/branches"
+                               Variant="Variant.Text">Branches &amp; Tills</MudButton>
+                    @if (Can("branches.manage"))
+                    {
+                        <h3>Legal Owner</h3>
+                        <form class="stock-fields"
+                              @onsubmit="OwnerAsync"
+                              @onsubmit:preventDefault>
+                            <label>Owner Code<input required
+                                                    @bind="_ownerCode"
+                                                    maxlength="20" />
+                            </label><label>Legal Name<input required
+                                                            @bind="_ownerName"
+                                                            maxlength="160" />
+                            </label>
+                            <label>Registration Reference<input required
+                                                                @bind="_registration"
+                                                                maxlength="100" />
+                            </label>
+                            <MudButton Disabled="_busy"
+                                       ButtonType="ButtonType.Submit"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       StartIcon="@Icons.Material.Filled.Save">Save Legal Owner</MudButton>
+                        </form>
+                        <h3>Bind Selected Branch</h3><p>Ownership and the stock business time zone are fixed after binding. A branch must have an owner before stock locations are created.</p>
+                        <form class="stock-fields"
+                              @onsubmit="BindAsync"
+                              @onsubmit:preventDefault>
+                            <label>Business Time Zone<input required
+                                                            @bind="_zone"
+                                                            maxlength="100" />
+                            </label>
+                            <MudButton Disabled="_busy"
+                                       ButtonType="ButtonType.Submit"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       StartIcon="@Icons.Material.Filled.Save">Bind Branch Owner</MudButton>
+                        </form>
+                    }
+                    <MudTable RowsPerPage="50"
+                              Items="_branches"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Branch</MudTh>
+                            <MudTh>Owner</MudTh>
+                            <MudTh>Time Zone</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Branch">@context.Name</MudTd>
+                            <MudTd DataLabel="Owner">@(_owners.FirstOrDefault(item => item.Id == context.LegalOwnerId)?.Name ?? "Not In This Owner Page")</MudTd>
+                            <MudTd DataLabel="Time Zone">@context.TimeZoneId</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    @if (Can("stock.manage"))
+                    {
+                        <h3>Stock Location In Selected Branch</h3>
+                        <form class="stock-fields"
+                              @onsubmit="LocationAsync"
+                              @onsubmit:preventDefault>
+                            <label>Location Code<input required
+                                                       @bind="_locationCode"
+                                                       maxlength="20" />
+                            </label><label>Name<input required
+                                                      @bind="_locationName"
+                                                      maxlength="120" />
+                            </label><label>Custody<select @bind="_locationKind"><option>Available</option><option>Quarantine</option></select></label>
+                            <MudButton Disabled="_busy"
+                                       ButtonType="ButtonType.Submit"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       StartIcon="@Icons.Material.Filled.Save">Save Location</MudButton>
+                        </form>
+                    }
+                </MudTabPanel>
+                <MudTabPanel Text="Catalog">
+                    @if (Can("catalog.manage"))
+                    {
+                        <details><summary>Ingredient And Formulation Setup</summary>
+                            <form class="stock-fields"
+                                  @onsubmit="IngredientAsync"
+                                  @onsubmit:preventDefault>
+                                <label>Ingredient Code<input required
+                                                             @bind="_ingredientCode"
+                                                             maxlength="40" />
+                                </label><label>Ingredient Name<input required
+                                                                     @bind="_ingredientName"
+                                                                     maxlength="160" />
+                                </label>
+                                <MudButton Disabled="_busy"
+                                           ButtonType="ButtonType.Submit"
+                                           Variant="Variant.Filled"
+                                           Color="Color.Success"
+                                           StartIcon="@Icons.Material.Filled.Save">Save Ingredient</MudButton>
+                            </form>
+                            <form @onsubmit="FormulationAsync"
+                                  @onsubmit:preventDefault>
+                                <div class="stock-fields">
+                                    <label>Formulation Name<input required
+                                                                  @bind="_formName"
+                                                                  maxlength="160" />
+                                    </label><label>Dosage Form<input required
+                                                                     @bind="_dosageForm"
+                                                                     maxlength="80" />
+                                    </label><label>Route<input required
+                                                               @bind="_route"
+                                                               maxlength="80" />
+                                    </label><label>Release<input required
+                                                                 @bind="_release"
+                                                                 maxlength="80" />
+                                    </label>
+                                </div>
+                                @foreach (var component in _components)
+                                {
+                                    <div class="stock-fields"
+                                         @key="component">
+                                        <label>Ingredient<select @bind="component.IngredientId"><option value="@Guid.Empty">Choose Ingredient</option>@foreach (var item in _ingredients)
+                                                {
+                                                    <option value="@item.Id">@item.Name</option>
+                                                }
+                                            </select></label><label>Strength Numerator<input type="number"
+                                                                                             min="0.000001"
+                                                                                             step="0.000001"
+                                                                                             @bind="component.Numerator" />
+                                        </label><label>Numerator Unit<input required
+                                                                            @bind="component.NumeratorUnit"
+                                                                            maxlength="20" />
+                                        </label><label>Per Quantity<input type="number"
+                                                                          min="0.000001"
+                                                                          step="0.000001"
+                                                                          @bind="component.Denominator" />
+                                        </label><label>Denominator Unit<input required
+                                                                              @bind="component.DenominatorUnit"
+                                                                              maxlength="20" />
+                                        </label><button type="button" @onclick="@(() => _components.Remove(component))">Remove Component</button>
+                                    </div>
+                                }
+                                <div class="stock-actions">
+                                    <button type="button"
+                                            disabled="@(_components.Count >= 20)"
+                                            @onclick="@(() => _components.Add(new ComponentDraft()))">Add Component</button>
+                                    <MudButton Disabled="_busy"
+                                               ButtonType="ButtonType.Submit"
+                                               Variant="Variant.Filled"
+                                               Color="Color.Success"
+                                               StartIcon="@Icons.Material.Filled.Save">Save Formulation Draft</MudButton>
+                                </div>
+                            </form>
+                        </details>
+                    }
+                    <div class="stock-fields">
+                        <label>Source<input @bind="_source"
+                                            maxlength="160" />
+                        </label><label>Source Release<input @bind="_sourceVersion"
+                                                            maxlength="80" />
+                        </label><label>Permitted-Use Reference<input @bind="_permittedUse"
+                                                                     maxlength="240" />
+                        </label>
+                    </div>
+                    <MudTable RowsPerPage="50"
+                              Items="_formulations"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Formulation</MudTh>
+                            <MudTh>Source</MudTh>
+                            <MudTh>Review</MudTh>
+                            <MudTh>Actions</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Formulation">
+                                <details><summary>@context.Name — @context.Release</summary><p>@context.DosageForm / @context.Route</p>@foreach (var line in context.Components)
+                                    {
+                                        <p>@(_ingredients.FirstOrDefault(item => item.Id == line.IngredientId)?.Name ?? "Ingredient Outside This Page"): @line.Numerator @line.NumeratorUnit / @line.Denominator @line.DenominatorUnit</p>
+                                    }
+                                </details>
+                            </MudTd>
+                            <MudTd DataLabel="Source">@context.Source / @context.SourceVersion</MudTd>
+                            <MudTd DataLabel="Review">@(context.VerifiedBy is null ? "Draft" : "Source Reviewed")</MudTd>
+                            <MudTd DataLabel="Actions">
+                                <TableRowActions CanView="false"
+                                                 CanEdit="false"
+                                                 CanDelete="false"
+                                                 ExtraActions="@(context.VerifiedBy is null && Can("catalog.approve") ? new[] {  "Verify Source" }  : Array.Empty<string>())"
+                                                 OnExtraAction="@(_ => ApproveAsync("formulations", context.Id))" />
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    @if (Can("catalog.manage"))
+                    {
+                        <details><summary>Commercial Product Draft</summary>
+                            <form @onsubmit="ProductAsync"
+                                  @onsubmit:preventDefault>
+                                <div class="stock-fields">
+                                    <label>SKU<input required
+                                                     @bind="_sku"
+                                                     maxlength="40" />
+                                    </label><label>Commercial Name<input required
+                                                                         @bind="_productName"
+                                                                         maxlength="160" />
+                                    </label><label>Category<select @bind="_category"><option>Medicine</option><option>Device</option><option>Consumable</option><option>Retail</option></select></label><label>Stock Base Unit<input required
+                                                                                                                                                                                                                                                           @bind="_baseUnit"
+                                                                                                                                                                                                                                                           maxlength="30" />
+                                    </label><label>Manufacturer<input required
+                                                                      @bind="_manufacturer"
+                                                                      maxlength="160" />
+                                    </label><label>Registration Reference<input @bind="_productRegistration"
+                                                                                maxlength="100" />
+                                    </label><label>Verified Formulation<select @bind="_formulationId"><option value="@Guid.Empty">Not Applicable</option>@foreach (var item in _formulations.Where(item => item.VerifiedBy is not null))
+                                            {
+                                                <option value="@item.Id">@item.Name — @item.Release</option>
+                                            }
+                                        </select></label><label>
+                                        <input type="checkbox"
+                                               @bind="_wholeContainer" /> Whole Container Only</label>
+                                </div>
+                                <p>Source, release and permitted-use fields above are saved with this draft. Stock units do not calculate doses.</p>
+                                <MudButton Disabled="_busy"
+                                           ButtonType="ButtonType.Submit"
+                                           Variant="Variant.Filled"
+                                           Color="Color.Success"
+                                           StartIcon="@Icons.Material.Filled.Save">Save Product Draft</MudButton>
+                            </form>
+                        </details>
+                    }
+                    <div class="stock-fields">
+                        <label>Search SKU Or Name<input @bind="_search" />
+                        </label><button @onclick="@(async () => { _productPage = 0; await ProductsAsync(); })">Search Products</button><label>Selected Product<select @bind="_productId" @bind:after="ProductDetailsAsync"><option value="@Guid.Empty">Choose Product</option>@foreach (var item in _products)
+                                {
+                                    <option value="@item.Id">@item.Sku — @item.Name</option>
+                                }
+                            </select></label>
+                    </div>
+                    <MudTable RowsPerPage="50"
+                              Items="_products"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Product</MudTh>
+                            <MudTh>Identity</MudTh>
+                            <MudTh>Review</MudTh>
+                            <MudTh>Actions</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Product">@context.Sku — @context.Name</MudTd>
+                            <MudTd DataLabel="Identity">
+                                <details><summary>@context.Category / @context.BaseUnit</summary><p>@context.Manufacturer / @context.RegistrationReference</p><p>Source: @context.Source / @context.SourceVersion</p><p>Permitted Use: @context.PermittedUse</p><p>Whole Container Only: @context.WholeContainerOnly</p></details>
+                            </MudTd>
+                            <MudTd DataLabel="Review">@(context.ApprovedBy is null ? "Draft" : "Commercial Identity Approved")</MudTd>
+                            <MudTd DataLabel="Actions">
+                                <TableRowActions CanView="false"
+                                                 CanEdit="false"
+                                                 CanDelete="false"
+                                                 ExtraActions="@(context.ApprovedBy is null && Can("catalog.approve") ? new[] {  "Approve Product" }  : Array.Empty<string>())"
+                                                 OnExtraAction="@(_ => ApproveAsync("products", context.Id))" />
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-actions">
+                        <button disabled="@(_productPage == 0)"
+                                @onclick="@(async () => { _productPage--; await ProductsAsync(); })">Previous Products</button><button disabled="@(!_moreProducts)" @onclick="@(async () => { _productPage++; await ProductsAsync(); })">Next Products</button>
+                    </div>
+                    @if (Can("catalog.approve"))
+                    {
+                        <h3>Immutable Pack For Selected Approved Product</h3>
+                        <form class="stock-fields"
+                              @onsubmit="PackAsync"
+                              @onsubmit:preventDefault>
+                            <label>Pack Name<input required
+                                                   @bind="_packName"
+                                                   maxlength="100" />
+                            </label><label>Base Units Per Pack<input type="number"
+                                                                     min="1"
+                                                                     step="1"
+                                                                     @bind="_unitsPerPack" />
+                            </label><label>Barcode<input @bind="_barcode"
+                                                         maxlength="80" />
+                            </label>
+                            <MudButton Disabled="_busy"
+                                       ButtonType="ButtonType.Submit"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       StartIcon="@Icons.Material.Filled.Save">Save Pack Definition</MudButton>
+                        </form>
+                    }
+                    <MudTable RowsPerPage="50"
+                              Items="_packs"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Pack</MudTh>
+                            <MudTh>Conversion</MudTh>
+                            <MudTh>Barcode</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Pack">@context.Name</MudTd>
+                            <MudTd DataLabel="Conversion">@context.UnitsPerPack @context.BaseUnit</MudTd>
+                            <MudTd DataLabel="Barcode">@context.Barcode</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-fields">
+                        <label>Scan Or Enter Barcode<input @bind="_scan"
+                                                           maxlength="80" />
+                        </label><button @onclick="ScanAsync">Find Pack</button>
+                    </div>
+                </MudTabPanel>
+                <MudTabPanel Text="Batches">
+                    @if (Can("stock.manage"))
+                    {
+                        <h3>Batch For Selected Owner And Product</h3>
+                        <form class="stock-fields"
+                              @onsubmit="BatchAsync"
+                              @onsubmit:preventDefault>
+                            <label>Manufacturer Lot<input required
+                                                          @bind="_lot"
+                                                          maxlength="80" />
+                            </label><label>Verified Expiry Date<input type="date"
+                                                                      required
+                                                                      @bind="_expiry" />
+                            </label>
+                            <MudButton Disabled="_busy"
+                                       ButtonType="ButtonType.Submit"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       StartIcon="@Icons.Material.Filled.Save">Save Batch</MudButton>
+                        </form>
+                    }
+                    <label>Restriction Reason<input @bind="_restrictionReason"
+                                                    maxlength="240" />
+                    </label>
+                    <MudTable RowsPerPage="50"
+                              Items="_batches"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Lot</MudTh>
+                            <MudTh>Expiry</MudTh>
+                            <MudTh>Restriction</MudTh>
+                            <MudTh>Actions</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Lot">@context.Lot</MudTd>
+                            <MudTd DataLabel="Expiry">@context.ExpiryDate.ToString("yyyy-MM-dd")</MudTd>
+                            <MudTd DataLabel="Restriction">@(context.IsBlocked ? context.RestrictionReason : "No Batch Restriction")</MudTd>
+                            <MudTd DataLabel="Actions">
+                                <TableRowActions CanView="false"
+                                                 CanEdit="false"
+                                                 CanDelete="false"
+                                                 ExtraActions="@(Can("stock.approve") ? new[] {  context.IsBlocked ? "Release Restriction" : "Block Batch" }  : Array.Empty<string>())"
+                                                 OnExtraAction="@(_ => RestrictAsync(context))" />
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-actions">
+                        <button disabled="@(_batchPage == 0)"
+                                @onclick="@(async () => { _batchPage--; await ProductDetailsAsync(); })">Previous Batches</button><button disabled="@(!_moreBatches)" @onclick="@(async () => { _batchPage++; await ProductDetailsAsync(); })">Next Batches</button>
+                    </div>
+                </MudTabPanel>
+                <MudTabPanel Text="Receipts & Counts">
+                    @if (Can("stock.manage"))
+                    {
+                        <div class="stock-fields">
+                            <label>Document Kind<select @bind="_kind"><option>Opening</option><option>Receipt</option><option>Adjustment</option></select></label><label>Source Reference<input @bind="_reference"
+                                                                                                                                                                                                                      maxlength="100" />
+                            </label><label>Reason Or Supplier Reference<input @bind="_reason"
+                                                                              maxlength="240" />
+                            </label>
+                        </div>
+                        <p>Use the selected location. Opening and receipt quantities add stock; an adjustment quantity is the physical count. A second person reviews the resulting variance before posting.</p>
+                        <form @onsubmit="StageAsync"
+                              @onsubmit:preventDefault>
+                            @foreach (var line in _lines)
+                            {
+                                <div class="stock-fields"
+                                     @key="line">
+                                    <label>Batch<select @bind="line.BatchId"><option value="@Guid.Empty">Choose Batch</option>@foreach (var item in _batches)
+                                            {
+                                                <option value="@item.Id">@item.Lot — @item.ExpiryDate</option>
+                                            }
+                                        </select></label><label>Quantity<input type="number"
+                                                                               min="0"
+                                                                               step="1"
+                                                                               @bind="line.Quantity" />
+                                    </label><label>Quantity Unit<select @bind="line.PackId"><option value="">Product Base Units</option>@foreach (var pack in _packs)
+                                            {
+                                                <option value="@pack.Id">@pack.Name (@pack.UnitsPerPack @pack.BaseUnit)</option>
+                                            }
+                                        </select></label><label>Cost Per Base Unit (KES)<input type="number"
+                                                                                               min="0"
+                                                                                               step="0.000001"
+                                                                                               @bind="line.BaseUnitCost" />
+                                    </label><button type="button" @onclick="@(() => _lines.Remove(line))">Remove Row</button>
+                                </div>
+                            }
+                            <div class="stock-actions">
+                                <button type="button"
+                                        disabled="@(_lines.Count >= 100)"
+                                        @onclick="@(() => _lines.Add(new StockLineDraft()))">Add Row</button>
+                                <MudButton Disabled="_busy"
+                                           ButtonType="ButtonType.Submit"
+                                           Variant="Variant.Filled"
+                                           Color="Color.Success"
+                                           StartIcon="@Icons.Material.Filled.Save">Save Review Draft</MudButton>
+                            </div>
+                        </form>
+                        <details><summary>Opening Stock CSV Import</summary><p>UTF-8, at most 64 KiB and 100 rows. Columns: Sku,Lot,ExpiryDate,BaseQuantity,BaseUnitCost. Dates use yyyy-MM-dd; cost is KES per base unit. The selected location, source reference and reason above are saved with the import.</p>
+                            <InputFile OnChange="SelectImport"
+                                       accept=".csv,text/csv" />
+                            <button disabled="_busy"
+                                    @onclick="ImportAsync">Validate And Save Preview</button><p>Preview creates a review draft and any missing batch identities. It changes no stock quantities.</p></details>
+                    }
+                    <MudTable RowsPerPage="50"
+                              Items="_documents"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Reference</MudTh>
+                            <MudTh>Reviewed Lines</MudTh>
+                            <MudTh>Status</MudTh>
+                            <MudTh>Actions</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Reference">@context.Reference — @context.Kind<br />@LocationName(context.LocationId)</MudTd>
+                            <MudTd DataLabel="Reviewed Lines">@foreach (var line in context.Lines)
+                                {
+                                    <p>@line.ProductSnapshot: @line.Delta @line.BaseUnit (entered @line.EnteredQuantity × @line.PackFactor), unit cost @line.BaseUnitCost KES</p>
+                                }
+                            </MudTd>
+                            <MudTd DataLabel="Status">@(context.CancelledAt.HasValue ? "Rejected: " + context.CancellationReason : context.PostedBy is not null ? "Posted" : Mine(context.CreatedBy) ? "Awaiting Another Approver" : "Awaiting Review")<p>@context.Reason</p>@context.ApprovalEvidence</MudTd>
+                            <MudTd DataLabel="Actions">
+                                <TableRowActions CanView="false"
+                                                 CanEdit="false"
+                                                 CanDelete="false"
+                                                 ExtraActions="DocumentActions(context)"
+                                                 OnExtraAction="@(action => DocumentActionAsync(context, action))" />
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-actions">
+                        <button disabled="@(_documentPage == 0)"
+                                @onclick="@(async () => { _documentPage--; await DocumentsAsync(); })">Previous Documents</button><button disabled="@(!_moreDocuments)" @onclick="@(async () => { _documentPage++; await DocumentsAsync(); })">Next Documents</button>
+                    </div>
+                </MudTabPanel>
+                <MudTabPanel Text="Transfers">
+                    @if (Can("stock.transfer"))
+                    {
+                        <div class="stock-fields">
+                            <label>Transfer Reference<input @bind="_reference"
+                                                            maxlength="100" />
+                            </label><label>Destination<select @bind="_destinationId"><option value="@Guid.Empty">Choose Destination</option>@foreach (var item in _locations)
+                                    {
+                                        <option value="@item.Id">@item.Name — @item.Kind</option>
+                                    }
+                                </select></label>
+                        </div>
+                        <p>The selected location at the top is the source. Quantities below are base units. Stock stays at source until approved and issued.</p>
+                        <form @onsubmit="TransferAsync"
+                              @onsubmit:preventDefault>@foreach (var line in _transferLines)
+                            {
+                                <div class="stock-fields"
+                                     @key="line">
+                                    <label>Batch<select @bind="line.BatchId"><option value="@Guid.Empty">Choose Batch</option>@foreach (var item in _batches)
+                                            {
+                                                <option value="@item.Id">@item.Lot</option>
+                                            }
+                                        </select></label><label>Base Quantity<input type="number"
+                                                                                    min="1"
+                                                                                    step="1"
+                                                                                    @bind="line.Quantity" />
+                                    </label><button type="button" @onclick="@(() => _transferLines.Remove(line))">Remove Row</button>
+                                </div>
+                            }
+                            <div class="stock-actions">
+                                <button type="button"
+                                        disabled="@(_transferLines.Count >= 100)"
+                                        @onclick="@(() => _transferLines.Add(new StockLineDraft()))">Add Row</button>
+                                <MudButton Disabled="_busy"
+                                           ButtonType="ButtonType.Submit"
+                                           Variant="Variant.Filled"
+                                           Color="Color.Success"
+                                           StartIcon="@Icons.Material.Filled.Save">Request Transfer</MudButton>
+                            </div>
+                        </form>
+                    }
+                    <MudTable RowsPerPage="50"
+                              Items="_transfers"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Reference</MudTh>
+                            <MudTh>Custody</MudTh>
+                            <MudTh>Status</MudTh>
+                            <MudTh>Actions</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Reference">@context.Reference<br />@LocationName(context.SourceId) → @LocationName(context.DestinationId)</MudTd>
+                            <MudTd DataLabel="Custody">@foreach (var line in context.Lines)
+                                {
+                                    <p>@line.ProductSnapshot: requested @line.Quantity, received @line.Received @line.BaseUnit, @(context.IssuedAt.HasValue ? line.Quantity - line.Received : 0) in transit</p>
+                                }
+                            </MudTd>
+                            <MudTd DataLabel="Status">@(context.CancelledAt.HasValue ? "Cancelled" : context.IssuedAt.HasValue ? context.Lines.All(item => item.Quantity == item.Received) ? "Received" : "In Transit / Unresolved" : context.ApprovedBy is not null ? "Approved" : "Awaiting Another Approver")</MudTd>
+                            <MudTd DataLabel="Actions">
+                                <TableRowActions CanView="false"
+                                                 CanEdit="false"
+                                                 CanDelete="false"
+                                                 ExtraActions="TransferActions(context)"
+                                                 OnExtraAction="@(action => TransferActionAsync(context, action))" />
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-actions">
+                        <button disabled="@(_transferPage == 0)"
+                                @onclick="@(async () => { _transferPage--; await TransfersAsync(); })">Previous Transfers</button><button disabled="@(!_moreTransfers)" @onclick="@(async () => { _transferPage++; await TransfersAsync(); })">Next Transfers</button>
+                    </div>
+                    @if (Can("stock.transfer"))
+                    {
+                        <h3>Receive Issued Stock</h3>
+                        <form @onsubmit="ReceiveAsync"
+                              @onsubmit:preventDefault>
+                            <div class="stock-fields">
+                                <label>Transfer<select @bind="_receiveTransferId"><option value="@Guid.Empty">Choose Issued Transfer</option>@foreach (var item in _transfers.Where(item => item.IssuedAt.HasValue && item.Lines.Any(line => line.Received < line.Quantity)))
+                                        {
+                                            <option value="@item.Id">@item.Reference</option>
+                                        }
+                                    </select></label><label>Receipt Reference (unique per transfer)<input @bind="_receiveReference"
+                                                                                                          maxlength="100" />
+                                </label><label>Quarantine Alternative<select @bind="_quarantineId"><option value="">Designated Destination</option>@foreach (var item in _locations.Where(item => item.Kind == "Quarantine"))
+                                        {
+                                            <option value="@item.Id">@item.Name</option>
+                                        }
+                                    </select></label>
+                            </div>@foreach (var line in _receiveLines)
+                            {
+                                <div class="stock-fields"
+                                     @key="line">
+                                    <label>Batch<select @bind="line.BatchId"><option value="@Guid.Empty">Choose Batch</option>@foreach (var item in _batches)
+                                            {
+                                                <option value="@item.Id">@item.Lot</option>
+                                            }
+                                        </select></label><label>Received Base Quantity<input type="number"
+                                                                                             min="1"
+                                                                                             step="1"
+                                                                                             @bind="line.Quantity" />
+                                    </label><button type="button" @onclick="@(() => _receiveLines.Remove(line))">Remove Row</button>
+                                </div>
+                            }
+                            <div class="stock-actions">
+                                <button type="button"
+                                        disabled="@(_receiveLines.Count >= 100)"
+                                        @onclick="@(() => _receiveLines.Add(new StockLineDraft()))">Add Row</button>
+                                <MudButton Disabled="_busy"
+                                           ButtonType="ButtonType.Submit"
+                                           Variant="Variant.Filled"
+                                           Color="Color.Success"
+                                           StartIcon="@Icons.Material.Filled.Save">Receive Actual Quantity</MudButton>
+                            </div>
+                        </form>
+                    }
+                </MudTabPanel>
+                <MudTabPanel Text="Reconciliation">
+                    <p>Projection and ledger must agree for every location/batch. In-transit quantities remain on the transfer view until actual receipt. Eligibility is a conservative storage preview, not dispensing authority.</p>
+                    <div class="stock-actions">
+                        <label>
+                            <input type="checkbox"
+                                   @bind="_eligibleOnly" /> Eligible Stock At Selected Location</label><button @onclick="@(async () => { _balancePage = 0; await BalancesAsync(); await MovementsAsync(); })">Check Balances</button>
+                    </div>
+                    <MudTable RowsPerPage="50"
+                              Items="_balances"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Product / Batch</MudTh>
+                            <MudTh>Location</MudTh>
+                            <MudTh>Projection</MudTh>
+                            <MudTh>Ledger</MudTh>
+                            <MudTh>Reconciliation</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Product / Batch">@context.ProductName / @BatchName(context.BatchId)<br />@context.BaseUnit — @context.ExpiryDate</MudTd>
+                            <MudTd DataLabel="Location">@LocationName(context.LocationId) — @context.LocationKind</MudTd>
+                            <MudTd DataLabel="Projection">@context.Quantity</MudTd>
+                            <MudTd DataLabel="Ledger">@context.LedgerQuantity</MudTd>
+                            <MudTd DataLabel="Reconciliation">@(context.Quantity == context.LedgerQuantity ? "Matched" : "Mismatch — Posting Blocked")</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-actions">
+                        <button disabled="@(_balancePage == 0)"
+                                @onclick="@(async () => { _balancePage--; await BalancesAsync(); })">Previous Balances</button><button disabled="@(!_moreBalances)" @onclick="@(async () => { _balancePage++; await BalancesAsync(); })">Next Balances</button>
+                    </div>
+                    <MudTable RowsPerPage="50"
+                              Items="_movements"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Time (UTC)</MudTh>
+                            <MudTh>Posted Product Snapshot</MudTh>
+                            <MudTh>Change</MudTh>
+                            <MudTh>Location</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Time (UTC)">@context.OccurredAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                            <MudTd DataLabel="Posted Product Snapshot">@context.ProductSnapshot</MudTd>
+                            <MudTd DataLabel="Change">@context.Delta @context.BaseUnit</MudTd>
+                            <MudTd DataLabel="Location">@LocationName(context.LocationId)</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-actions">
+                        <button disabled="@(_movementPage == 0)"
+                                @onclick="@(async () => { _movementPage--; await MovementsAsync(); })">Previous Movements</button><button disabled="@(!_moreMovements)" @onclick="@(async () => { _movementPage++; await MovementsAsync(); })">Next Movements</button>
+                    </div>
+                </MudTabPanel>
+            </MudTabs>
+        </MudPaper>
+    </section>
+}

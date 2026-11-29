@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.Domain.Features.Operations.Branches.Entities;
 using LP.Domain.Features.Operations.Enrollment.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,10 @@ internal sealed class PharmacyBranchConfiguration : IEntityTypeConfiguration<Pha
     public void Configure(EntityTypeBuilder<PharmacyBranch> builder)
     {
         builder.ToTable("Branches", "operations");
+        builder.Property(item => item.TimeZoneId).HasMaxLength(100).HasDefaultValue("Africa/Nairobi");
+        builder.HasOne<LegalOwner>().WithMany().HasForeignKey(item => new { item.TenantId, item.LegalOwnerId })
+            .HasPrincipalKey(owner => new { owner.TenantId, owner.Id }).OnDelete(DeleteBehavior.Restrict);
+
         builder.HasKey(item => item.Id);
         builder.HasAlternateKey(item => new { item.TenantId, item.Id });
         builder.Property(item => item.Code).HasMaxLength(20).IsRequired();

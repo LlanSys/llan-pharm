@@ -100,3 +100,12 @@ The owner completed clone naming and PostgreSQL selection at E:\Projects\LlanPha
 ## Enrollment implementation checkpoint
 
 Initial chain/branch/till enrollment now has explicit chain permissions, a management screen, P-256 browser proof, hashed single-use invitations, tenant-isolated PostgreSQL persistence, revocation and local receipt binding. Implementation and local verification are complete: 302 unit, 68 architecture, nine scoped integration and 14 storage-browser cases passed; a dedicated rerun also proves enrollment retry after an actual browser process restart. See [milestone evidence](../development/branch-till-enrollment.md). This does not close all Stage 2 failure proofs, authorize real checkout, or resolve clinical/financial decisions. Branch staff scope and legal ownership remain subsequent product work.
+
+
+## Legal ownership, catalog and stock checkpoint — 30 November 2026
+
+Implementation milestone 3 is complete as a Stage 3 foundation slice. Operations now owns legal entities, fixed initial branch ownership/time zones, reviewed local catalog and exact packs, opening-stock preview/import, atomic quantity ledgers, count adjustment review, restrictions/quarantine and same-owner transfer custody with partial receipts. Operation replay and normalized source-reference uniqueness prevent duplicate quantity effects, including after browser operation state is lost.
+
+Local verification passed: full Release build, 308 unit, 69 architecture and 11 stock PostgreSQL/API/component cases; eight existing enrollment/readiness regressions also passed earlier in the milestone. Desktop/narrow static component layouts were inspected. See [scope, migration/run instructions, tradeoffs and evidence](../development/catalog-stock-foundation.md). Human signed-in acceptance and deployment remain separate.
+
+This does not complete Stage 3 procurement, catalog lifecycle, non-expiring-stock policy, valuation, financial opening balances or stocktake orchestration. Signed bounded stock/staff authority remains the next dependent slice before real independent offline checkout. Clinical, tax, retention and recovery decisions remain under their existing owners.
