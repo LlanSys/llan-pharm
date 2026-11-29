@@ -1,129 +1,45 @@
 # LlanPharm
 
-> Current work: [domain-neutral refactor plan](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
+LlanPharm is a multi-tenant pharmacy chain application with multiple branches and independently operating offline tills. Windows web and installed PWA operation is the first till target. Mobile apps and customer ordering are deferred.
 
-LlanPharm is a reusable enterprise .NET template for building production-minded systems from a modular monolith starting point.
+## Current implementation
 
-It is designed to be cloned, renamed, configured, and extended into a real application without redoing the core plumbing every time.
+The renamed PostgreSQL-only StarterTemplate foundation is present. The first product slice adds a separate offline-capable Blazor WebAssembly client with a real device-storage readiness screen and tested local transaction primitives. Enrollment, clinical dispensing, production checkout, cloud synchronization and pharmacy accounting are not implemented yet.
 
-## What Is Included
+- [Requirements and design pack](docs/planning/README.md)
+- [Implementation evidence and limits](docs/development/offline-till-foundation.md)
+- [Delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md)
+- [Clone provenance and acceptance record](docs/development/llanpharm-clone-record.md)
 
-- `.NET 10` backend with Clean Architecture boundaries.
-- Modular monolith structure with bounded-context feature folders.
-- Current bounded contexts: `IAM`, `Shared`, and `ControlPlane`.
-- API, Blazor Web UI (Interactive Server), Application, Domain, Infrastructure, Persistence, and SharedKernel projects.
-- IAM/Auth baseline with local accounts, JWT/cookie-compatible flows, refresh tokens, MFA/TOTP, sessions, lockout, permission authorization, grant/revoke access, profile image upload, and inactivity handling.
-- EF Core persistence with per-context `DBContext` types, tenant filters, soft delete, audit stamping, explicit configurations, repositories, unit of work, and migration bundles.
-- MassTransit with EF outbox, RabbitMQ local transport, and Azure Service Bus production transport configuration.
-- Local Docker platform for RabbitMQ, Redis, Mailpit, Azurite, optional Seq, and optional SQL Server.
-- Output caching, response compression, rate limiting, health checks, feature flags, SignalR baseline, QuestPDF reporting abstraction, and payment gateway abstraction.
-- Architecture tests and naming/convention guardrails that run in CI.
+## Applications
 
-## Clone And Rename
+| Application | Purpose |
+| --- | --- |
+| LP.Api | Permission-protected backend and retained platform capabilities |
+| LP.UI.Blazor | Connected management portal using Interactive Server rendering |
+| LP.UI.Till | Blazor WebAssembly PWA for independent client execution |
 
-Clone the template from GitHub, then rename it before doing anything else in the new folder. Run with `-WhatIf` first to preview the changes:
+The cloud solution retains the verified .NET 10 template baseline and centralized package policy. The latest-runtime compatibility decision is tracked as DEC 16. MassTransit remains on the approved 8.x pin.
 
-```powershell
-git clone https://github.com/LlanSys/llan-pharm.git E:\Repos\InsurHub
-cd E:\Repos\InsurHub
-.\scripts\rename-template.ps1 -NewName InsurHub -NamespacePrefix IH -DatabaseProvider PostgreSql -ResetGitHistory -WhatIf
-.\scripts\rename-template.ps1 -NewName InsurHub -NamespacePrefix IH -DatabaseProvider PostgreSql -ResetGitHistory
-git remote add origin <new-remote-url>
-git push -u origin main
-```
-
-This produces names such as `IH.Domain`, `IH.Application`, and `IH.Api`.
-
-- `-DatabaseProvider` is required. `SqlServer` or `PostgreSql` keeps only that provider; `Both` keeps both. See [database provider selection](docs/architecture/database-provider-selection.md).
-- `-ResetGitHistory` replaces the template's git history with a fresh repository that has one initial commit, ready for the new remote.
-
-Clone from GitHub rather than copying a local LlanPharm folder. A copy can bring along branches, uncommitted changes, build output and local `.env` values, and `-ResetGitHistory` refuses to run when there are uncommitted changes.
-
-Then work through the [downstream configuration checklist](docs/development/downstream-configuration-checklist.md).
-
-Read [Renaming the template](docs/development/renaming-the-template.md) before cloning for a real product, especially the `DataProtection:ApplicationName` warning.
-
-## Local Development Quick Start
-
-1. Start Docker Desktop.
-2. Run the local platform setup from the repository root:
+## Build
 
 ```powershell
-.\scripts\setup-local-platform.ps1
+dotnet restore LlanPharm.slnx -p:CI=true
+dotnet build LlanPharm.slnx -c Release --no-restore -p:UseSharedCompilation=false
+dotnet test tests/LP.Tests.Unit/LP.Tests.Unit.csproj -c Release --no-build
+dotnet test tests/LP.Tests.Architecture/LP.Tests.Architecture.csproj -c Release --no-build
 ```
 
-3. Configure SQL Server connection and required secrets with `dotnet user-secrets`.
-4. Run `LP.Api` and `LP.UI.Blazor` from Visual Studio.
-5. Open Mailpit at `http://localhost:8030` to inspect captured local emails.
+For offline browser verification, follow the [till instructions](docs/development/offline-till-foundation.md). Use a published build; the development service worker deliberately does not cache the application.
 
-The local setup uses:
+## Local platform
 
-- RabbitMQ for messaging.
-- Redis for distributed cache.
-- Mailpit for email capture.
-- Azurite for Blob-compatible profile image storage.
-- Local SQL Server or optional SQL Server container.
+Use the retained [setup guidance](docs/development/starter-setup.md) and [downstream checklist](docs/development/downstream-configuration-checklist.md). The clone has independent host secret IDs and allocated API/management ports. Configure its own user-secrets and database; do not copy another application's credentials or data.
 
-See [Local Platform](docs/development/local-platform.md) and [Environment Configuration Checklist](docs/development/environment-configuration-checklist.md).
+Use the local endpoint audit before starting Docker infrastructure. Run application hosts from Visual Studio. Keep real payment, fiscal, messaging, identity-provider and cloud deployment verification separate from local builds and synthetic tests.
 
-## Verification
+## Architecture
 
-Before opening a PR, run:
+Use Clean Architecture boundaries and context-owned vertical slices within a modular monolith. Product features consume IAM through stable identifiers and contracts. The offline client does not reference backend projects or carry cloud credentials. The local journal and cloud database have separate ownership and synchronization contracts.
 
-```powershell
-dotnet build src\Backend\Api\LP.Api\LP.Api.csproj --no-restore -p:UseSharedCompilation=false
-dotnet test tests\LP.Tests.Architecture\LP.Tests.Architecture.csproj --no-restore -p:UseSharedCompilation=false
-```
-
-Useful additional checks:
-
-```powershell
-dotnet test tests/LP.Tests.Unit/LP.Tests.Unit.csproj --no-restore -p:UseSharedCompilation=false
-.\scripts\test-local-messaging.ps1
-```
-
-## Azure And Production Configuration
-
-Azure deployment support is present but intentionally gated.
-
-- Keep local development on user-secrets plus Docker services.
-- Keep production secrets in Azure Key Vault or App Service settings.
-- Prefer managed identity for Azure Blob, Key Vault, Redis, and App Service integration.
-- Enable deployment only when the GitHub repository variable `AZURE_DEPLOYMENT_ENABLED` is set to `true`.
-
-See:
-
-- [Azure Storage Configuration](docs/development/azure-storage-configuration.md)
-- [Azure CI/CD Configuration](docs/development/azure-cicd-configuration.md)
-- [CI/CD Workflow](docs/development/ci-cd-workflow.md)
-- [Deployment Options](docs/development/deployment-options.md)
-
-## Documentation Map
-
-- [Architecture Plan](PLAN.md)
-- [Execution Strategy](PLAN_EXECUTION_STRATEGY.md)
-- [Feature Folder Convention](docs/architecture/feature-folder-convention.md)
-- [Persistence Standards](docs/architecture/persistence-standards.md)
-- [UI To Backend Flow](docs/architecture/ui-to-backend-flow.md)
-- [Configuration Code Conventions](docs/development/configuration-code-conventions.md)
-- [Deployment Options](docs/development/deployment-options.md)
-- [Pull Request Guidelines](docs/development/pull-request-guidelines.md)
-
-## Clone Readiness
-
-The core starter is certified for cloning: the domain-neutral refactor is complete (see the [refactor plan](docs/architecture/domain-neutral-refactor-plan.md)), and every PR forks the template once per database provider to prove the result builds and passes its tests. To configure a clone:
-
-1. Clone from GitHub and rename before the first run (see [Clone And Rename](#clone-and-rename)).
-2. Configure local secrets and the database connection for the chosen provider.
-3. Run the local Docker platform.
-4. Keep product-specific modules in the clone, not in the base template.
-
-Some provider-dependent capabilities still need environment-specific certification in the target application:
-
-- Entra ID AppUser linking flow.
-- Passkeys/WebAuthn.
-- Real Stripe/M-Pesa credentials, callbacks, idempotency, and reconciliation.
-- Azure Service Bus smoke test.
-- Azure deployment smoke test after a valid Azure subscription is available.
-
-These are tracked in [PLAN.md](PLAN.md), so downstream projects can decide whether to complete them in the template first or activate them after cloning.
+Read [AGENTS.md](AGENTS.md) and the current requirements before changing code. The inherited template roadmap is historical platform guidance; the LlanPharm delivery plan controls product scope.

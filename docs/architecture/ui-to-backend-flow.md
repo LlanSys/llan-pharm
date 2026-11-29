@@ -10,7 +10,9 @@ The default product-building flow is:
 
 ## Supported frontend
 
-LP.UI.Blazor is the sole frontend host. It uses global Interactive Server rendering with prerendering disabled. The interactive router restores protected browser tokens before rendering AuthorizeRouteView. The HTTP Razor endpoint serves an anonymous shell, while page policies govern the circuit and permission-protected API endpoints govern all data. No authorized content is prerendered into the shell. Components execute on the server over a SignalR circuit; typed HTTP clients call the separately hosted API. UI service contracts live in the corresponding Blazor feature Contracts/Interfaces folders. API DTOs remain in LP.SharedKernel. No MAUI workloads or separate Razor Class Library are required.
+LP.UI.Blazor is the connected management host. LP.UI.Till is a separate Blazor WebAssembly PWA for independently executing till workflows. Its first slice provides device readiness and local transactional journal primitives without enrollment or sales authorization. Browser-local persistence does not bypass the API authority required for enrollment, stock grants or synchronization. See [offline till foundation](../development/offline-till-foundation.md).
+
+LP.UI.Blazor uses global Interactive Server rendering with prerendering disabled. The interactive router restores protected browser tokens before rendering AuthorizeRouteView. The HTTP Razor endpoint serves an anonymous shell, while page policies govern the circuit and permission-protected API endpoints govern all data. No authorized content is prerendered into the shell. Components execute on the server over a SignalR circuit; typed HTTP clients call the separately hosted API. UI service contracts live in the corresponding Blazor feature Contracts/Interfaces folders. API DTOs remain in LP.SharedKernel. No MAUI workloads or separate Razor Class Library are required.
 
 ## Default Rule
 

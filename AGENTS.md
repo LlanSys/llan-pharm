@@ -1,6 +1,8 @@
 # LlanPharm Agent Instructions
 
-> Current work: [domain-neutral refactor plan](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
+> Product requirements: [planning index](docs/planning/README.md). Active implementation: [offline till foundation](docs/development/offline-till-foundation.md). Pharmacy chain scope and the offline PWA client extend the inherited platform.
+
+> Inherited platform work: [domain-neutral refactor plan](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
 
 Work only in this repository and its configured remote. Downstream setup and ongoing implementation do not depend on another repository or an extraction SHA.
 
@@ -30,7 +32,7 @@ This file is the canonical source of truth and working contract for AI coding to
 - Root namespace prefix: `LP`
 - Rename a clone with `scripts/rename-template.ps1 -NewName <Name> -NamespacePrefix <XX> -DatabaseProvider <SqlServer|PostgreSql|Both> -ResetGitHistory` before anything else, including its first run, commit or deployment. The script keeps only the chosen database provider and replaces the template's git history with a fresh repository. See docs/development/renaming-the-template.md.
 - After protected data has been issued, `DataProtection:ApplicationName` is immutable without an explicit migration or security reset.
-- Target framework: `.NET 10`
+- Target framework: `.NET 10` (inherited verified baseline; latest-runtime compatibility remains DEC 16)
 - Architecture: modular monolith with Clean Architecture boundaries and bounded-context feature folders.
 - Retained platform contexts: `IAM`, `Shared`, and `ControlPlane`. Application business contexts belong in downstream clones.
 
@@ -133,7 +135,8 @@ This file is the canonical source of truth and working contract for AI coding to
 - Authentication pages share AuthLayout and the compact centred auth-card composition, with AuthBrand inside the card. Publish sign-in controls only after workspace/provider initialization; preserve protected prerendering restrictions and avoid same-origin initialization reloads. Keep instructions task-specific; do not expose implementation explanations in product copy.
 - Account actions live in the top-right header, with the user name and no role label. Sidebar navigation uses inset spacing and plain branding.
 
-- The supported frontend is LP.UI.Blazor, a Blazor Web App with global Interactive Server rendering with prerendering disabled so protected browser tokens can be restored after the circuit starts. Clicks before the router is ready are held by wwwroot/js/appStartup.js until Routes sets data-app-ready. Keep that script ahead of blazor.web.js (docs/development/ui-conventions.md, Startup click gate).
+- LP.UI.Till is the independently executing Blazor WebAssembly PWA client. Keep it free of backend project dependencies and cloud credentials. IndexedDB is accessed through a browser module because Blazor cannot use it directly. The first slice is device readiness and tested local journal primitives; enrollment, signed grants, professional authorization and synchronization are not implemented. Do not expose local commit primitives as authorized checkout before these boundaries exist.
+- The connected management frontend is LP.UI.Blazor, a Blazor Web App with global Interactive Server rendering with prerendering disabled so protected browser tokens can be restored after the circuit starts. Clicks before the router is ready are held by wwwroot/js/appStartup.js until Routes sets data-app-ready. Keep that script ahead of blazor.web.js (docs/development/ui-conventions.md, Startup click gate).
 - UI contracts belong in Features/{Context}/{Feature}/Contracts/Interfaces inside LP.UI.Blazor. Shared API DTOs remain in LP.SharedKernel.
 - MAUI and a separate Razor Class Library are not part of this template.
 
