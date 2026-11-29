@@ -21,6 +21,7 @@ using LP.Domain.Features.IAM.Users.Entities;
 using LP.Infrastructure.Features.ControlPlane.Provisioning;
 using LP.Persistence.Features.IAM.DataContext;
 using LP.Persistence.Features.Shared.DataContext;
+using LP.Persistence.Features.Operations.DataContext;
 using LP.Tests.Integration.TestFixtures;
 
 namespace LP.Tests.Integration;
@@ -110,6 +111,10 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         await shared.Database.MigrateAsync();
         await using var sourceShared = CreateShared(sourceConnection, providerName);
         await sourceShared.Database.MigrateAsync();
+        await using var sourceOperations = CreateOperations(sourceConnection);
+        await sourceOperations.Database.MigrateAsync();
+        await using var targetOperations = CreateOperations(targetConnection);
+        await targetOperations.Database.MigrateAsync();
         source.Users.Add(AppUser.CreateSystemUser(DateTimeOffset.UnixEpoch, tenantId, "owner", "owner@example.test", "fixture"));
         source.Users.Add(AppUser.CreateSystemUser(DateTimeOffset.UnixEpoch, otherId, "other", "other@example.test", "fixture"));
         await source.SaveChangesAsync();
@@ -180,6 +185,13 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         throw new NotSupportedException(provider);
     }
 
+    private static OperationsPostgreSqlDBContext CreateOperations(string connection)
+    {
+        return new OperationsPostgreSqlDBContext(new DbContextOptionsBuilder<OperationsPostgreSqlDBContext>()
+            .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Operations")).Options,
+            TimeProvider.System, null!, null!);
+    }
+
     private static SharedDBContext CreateShared(string connection, string provider)
     {
         if (DatabaseProviders.Is(provider, DatabaseProviders.PostgreSql))
@@ -216,6 +228,9 @@ public abstract class TenantDatabaseReadinessTests<TFixture>(TFixture fixture) :
         await iam.Database.MigrateAsync();
         Assert.False((await readiness.VerifyAsync(tenant, connection, provider, CancellationToken.None)).IsSuccess);
         await shared.Database.MigrateAsync();
+        Assert.False((await readiness.VerifyAsync(tenant, connection, provider, CancellationToken.None)).IsSuccess);
+        await using var operations = CreateOperations(connection);
+        await operations.Database.MigrateAsync();
         var verified = await readiness.VerifyAsync(tenant, connection, provider, CancellationToken.None);
         Assert.True(verified.IsSuccess, verified.Message);
 

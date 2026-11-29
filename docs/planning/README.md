@@ -40,3 +40,5 @@ The next revision must record accepted changes in the decision register. A requi
 | Unresolved decisions | DEC 01 through DEC 16 in 09 Delivery and Decisions |
 
 At publication, this document pack represented requirements and design only. The renamed repository now exists; current implementation and pending acceptance work are tracked in the linked evidence record.
+
+Current implementation checkpoint: [chain, branch and till enrollment](../development/branch-till-enrollment.md). This supplements the frozen requirements pack with tested implementation behavior and remaining release boundaries.

@@ -9,6 +9,28 @@ public partial class StorageReadiness
     private TillReadiness? _readiness;
     private bool _busy;
     private string? _error;
+    private string _pairingCode = "";
+
+    private async Task PairAsync()
+    {
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            _readiness = await TillStore.PairAsync(_pairingCode).ConfigureAwait(true);
+            _pairingCode = "";
+        }
+        catch (JSException)
+        {
+            // Pairing errors can contain ceremony material from browser APIs. Show a fixed message without logging it.
+            _error = "Registration could not finish. Check your connection and code with your administrator, then retry in this browser profile.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     private string StorageLabel => _readiness is null
         ? "Checking…"

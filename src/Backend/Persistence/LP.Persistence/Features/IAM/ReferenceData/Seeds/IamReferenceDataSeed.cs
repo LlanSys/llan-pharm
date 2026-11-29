@@ -9,6 +9,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionContext> PermissionContexts =>
     [
+        CreateContext("0194f701-0000-7000-8000-000000000005", "Operations", "Pharmacy Operations", "Branches and till enrollment."),
 
 
         CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10103", "IAM", "Identity and Access", "Users, roles, permissions, sessions, and devices."),
@@ -19,6 +20,8 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionResource> PermissionResources =>
     [
+        CreateResource("0194f701-0000-7000-8000-000000000006", "branches", "Branches", "Operations", "Chain branch structure."),
+        CreateResource("0194f701-0000-7000-8000-000000000007", "tills", "Tills", "Operations", "Branch till enrollment."),
 
 
 
@@ -70,6 +73,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<MenuRoute> MenuRoutes =>
     [
+        CreateRoute("0194f701-0000-7000-8000-000000000009", "branch-tills", "Branches & Tills", "/admin/branches", "AdminCenter"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10601", "dashboard", "Dashboard", "/dashboard", "Sidebar"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10602", "admin-center", "Admin Center", "/admin", "Sidebar"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10603", "solution-overview", "Solution Overview", "/overview", "Sidebar"),

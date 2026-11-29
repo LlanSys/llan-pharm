@@ -96,3 +96,7 @@ Changes retain requirement IDs unless meaning is replaced. Record superseded req
 ## Implementation checkpoint 29 November 2026
 
 The owner completed clone naming and PostgreSQL selection at E:\Projects\LlanPharm. DEC 03 is resolved for this clone. Baseline developer builds and tests have passed; application database, identity browser and deployed acceptance remain pending. A separate PWA client and local storage proof implement part of Stage 2 without enabling real sales. See [implementation evidence](../development/offline-till-foundation.md). Other proposed clinical, financial, retention and offline authority policies remain open.
+
+## Enrollment implementation checkpoint
+
+Initial chain/branch/till enrollment now has explicit chain permissions, a management screen, P-256 browser proof, hashed single-use invitations, tenant-isolated PostgreSQL persistence, revocation and local receipt binding. Implementation and local verification are complete: 302 unit, 68 architecture, nine scoped integration and 14 storage-browser cases passed; a dedicated rerun also proves enrollment retry after an actual browser process restart. See [milestone evidence](../development/branch-till-enrollment.md). This does not close all Stage 2 failure proofs, authorize real checkout, or resolve clinical/financial decisions. Branch staff scope and legal ownership remain subsequent product work.

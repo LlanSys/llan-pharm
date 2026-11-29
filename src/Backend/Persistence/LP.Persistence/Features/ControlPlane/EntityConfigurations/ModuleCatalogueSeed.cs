@@ -34,7 +34,7 @@ internal static class ModuleCatalogueSeed
                 Key = x.Key,
                 Title = x.Description,
                 Kind = ModuleCatalogueKind.Permission,
-                ModuleKey = x.Resource == "payments" ? "payments" : "iam",
+                ModuleKey = x.Context == "Operations" ? "core" : x.Resource == "payments" ? "payments" : "iam",
                 ShowInNavigation = false,
                 CreatedBy = "System",
                 CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
@@ -45,6 +45,10 @@ internal static class ModuleCatalogueSeed
             entries.Add(new ModuleCatalogueEntry { Id = Guid.Parse("0194f700-0000-7000-8000-000000000091"), ModuleKey = "core", Key = "work-tasks", Title = "Tasks", Kind = ModuleCatalogueKind.Page, Path = "/tasks", ShowInNavigation = false, CreatedBy = "System", CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
             entries.Add(new ModuleCatalogueEntry { Id = Guid.Parse("0194f700-0000-7000-8000-000000000021"), ModuleKey = "iam", Key = "iam-administrator", Title = "Tenant Administrator", Kind = ModuleCatalogueKind.RoleTemplate, ShowInNavigation = false, PermissionKeys = entries.Where(x => x.Kind == ModuleCatalogueKind.Permission && x.ModuleKey == "iam").Select(x => x.Key).ToArray(), CreatedBy = "System", CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
             entries.Add(new ModuleCatalogueEntry { Id = Guid.Parse("0194f700-0000-7000-8000-000000000022"), ModuleKey = "payments", Key = "payments-viewer", Title = "Payments Viewer", Kind = ModuleCatalogueKind.RoleTemplate, ShowInNavigation = false, PermissionKeys = ["payments.view"], CreatedBy = "System", CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
+            entries.Add(new ModuleCatalogueEntry { Id = Guid.Parse("0194f701-0000-7000-8000-000000000004"),
+                ModuleKey = "core", Key = "chain-administrator", Title = "Chain Administrator", Kind = ModuleCatalogueKind.RoleTemplate,
+                ShowInNavigation = false, PermissionKeys = ["branches.view", "branches.manage", "tills.manage"], CreatedBy = "System",
+                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
             return entries;
         }
     }

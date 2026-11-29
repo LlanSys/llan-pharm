@@ -11,6 +11,7 @@ using Microsoft.Extensions.Configuration;
 using LP.Persistence.Features.ControlPlane.DataContext;
 using LP.Persistence.Features.IAM.DataContext;
 using LP.Persistence.Features.Shared.DataContext;
+using LP.Persistence.Features.Operations.DataContext;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -182,6 +183,7 @@ public class LlanPharmWebApplicationFactory : WebApplicationFactory<Program>, IA
                 RewireDbContext<ControlPlaneDBContext, ControlPlanePostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<IamDBContext, IamPostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<SharedDBContext, SharedPostgreSqlDBContext>(services, _containerConnectionString);
+                RewireDbContext<OperationsDBContext, OperationsPostgreSqlDBContext>(services, _containerConnectionString);
             }
             services.AddControllers().AddApplicationPart(typeof(NeutralSliceController).Assembly);
             services.AddDbContext<NeutralSliceDBContext>(options => UseContainerDatabase(options, _containerConnectionString));
@@ -266,6 +268,8 @@ public class LlanPharmWebApplicationFactory : WebApplicationFactory<Program>, IA
         await sp.GetRequiredService<ControlPlaneDBContext>().Database.EnsureCreatedAsync();
         await CreateTablesAsync(sp.GetRequiredService<IamDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<SharedDBContext>());
+        await sp.GetRequiredService<OperationsDBContext>().Database.MigrateAsync();
+        await sp.GetRequiredService<OperationsDBContext>().Database.MigrateAsync();
         await CreateTablesAsync(sp.GetRequiredService<NeutralSliceDBContext>());
     }
 

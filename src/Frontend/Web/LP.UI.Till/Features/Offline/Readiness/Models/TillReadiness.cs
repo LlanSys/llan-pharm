@@ -5,4 +5,7 @@ internal sealed record TillReadiness(
     bool PersistentStorage,
     bool Enrolled,
     int PendingOperations,
-    bool NetworkAvailable);
+    bool NetworkAvailable,
+    bool Registered = false,
+    string? BranchName = null,
+    string? DeviceName = null);

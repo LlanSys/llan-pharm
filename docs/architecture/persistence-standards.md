@@ -208,3 +208,9 @@ SQL Server uses native rowversion. PostgreSQL stores a required byte concurrency
 PasskeyChallenge is an explicit exception to soft delete. It is transient, tenant-scoped ceremony state with five-minute expiry. Atomic conditional deletion gives one consumer ownership; failed and malformed attempts consume the challenge. Do not replace this with a distributed-cache read/remove pair.
 
 Shared's initial baseline also installs the provider-specific Quartz schema without the historical reset/drop statements. EF's context history protects repeat execution. Quartz reads DefaultConnection, which must point to the database containing those tables.
+
+## Operations registration retention
+
+PharmacyBranch and TillRegistration retain stable ownership and installation identifiers through deactivation/revocation. EnrollmentAudit is append-only through application endpoints. These three named entities are narrow soft-delete exceptions: no delete API is exposed, and future retirement/recovery must preserve revocation and outstanding-authority evidence. Other Operations entities retain the default soft-delete standard. The architecture suite names these exceptions and forbids delete endpoints on the enrollment controller.
+
+This describes the current lifecycle behavior, not an approved indefinite retention policy. Privacy retention and any future purge workflow remain in the decision register.

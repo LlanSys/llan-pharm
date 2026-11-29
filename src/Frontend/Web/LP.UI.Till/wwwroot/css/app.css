@@ -32,3 +32,7 @@ footer { color: #53675f; padding: 24px; text-align: center; font-size: 12px; }
 #blazor-error-ui { display: none; position: fixed; bottom: 0; padding: 20px; background: #fff1ec; width: 100%; color: #81231f; }
 .reload { color: inherit; margin-left: 12px; }
 @media (max-width: 560px) { .shell { margin-top: 32px; } .status-card { padding: 20px; } .brand-detail { display: block; margin-left: 0; margin-top: 3px; } .actions button { width: 100%; } }
+
+.next-step form { display: grid; gap: 12px; max-width: 640px; }
+.next-step input { padding: 12px; border: 1px solid #8caaa2; border-radius: 6px; font: inherit; width: 100%; box-sizing: border-box; }
+.next-step button { justify-self: start; }

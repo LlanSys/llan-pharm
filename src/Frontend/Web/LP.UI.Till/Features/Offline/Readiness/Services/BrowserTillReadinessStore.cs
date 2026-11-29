@@ -7,6 +7,15 @@ namespace LP.UI.Till.Features.Offline.Readiness.Services;
 internal sealed class BrowserTillReadinessStore(IJSRuntime javascript) : ITillReadinessStore, IAsyncDisposable
 {
     private IJSObjectReference? _module;
+    private IJSObjectReference? _enrollmentModule;
+
+    public async ValueTask<TillReadiness> PairAsync(string code, CancellationToken cancellationToken = default)
+    {
+        _enrollmentModule ??= await javascript.InvokeAsync<IJSObjectReference>("import", cancellationToken,
+            "./js/offline/enrollment-client.js").ConfigureAwait(true);
+
+        return await _enrollmentModule.InvokeAsync<TillReadiness>("pairTill", cancellationToken, code).ConfigureAwait(true);
+    }
 
     public async ValueTask<TillReadiness> ReadAsync(CancellationToken cancellationToken = default)
     {
@@ -30,6 +39,11 @@ internal sealed class BrowserTillReadinessStore(IJSRuntime javascript) : ITillRe
 
     public async ValueTask DisposeAsync()
     {
+        if (_enrollmentModule is not null)
+        {
+            await _enrollmentModule.DisposeAsync().ConfigureAwait(true);
+        }
+
         if (_module is not null)
         {
             await _module.DisposeAsync().ConfigureAwait(true);

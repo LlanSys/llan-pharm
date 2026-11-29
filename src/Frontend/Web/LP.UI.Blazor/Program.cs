@@ -1,3 +1,5 @@
+using LP.UI.Blazor.Features.Operations.Enrollment.Contracts.Interfaces;
+using LP.UI.Blazor.Features.Operations.Enrollment.Services;
 using LP.UI.Blazor.Features.Shared.OrgSettings;
 using LP.SharedKernel.Features.ControlPlane;
 using LP.SharedKernel.Features.IAM.Menus;
@@ -110,6 +112,7 @@ builder.Services.AddScoped<IIamAdminService, IamAdminService>();
 builder.Services.AddScoped<ILookupService, LookupService>();
 builder.Services.AddScoped<IPaymentCheckoutService, PaymentCheckoutService>();
 builder.Services.AddScoped<IOrgSettingsService, OrgSettingsService>();
+builder.Services.AddScoped<IBranchEnrollmentClient, BranchEnrollmentClient>();
 builder.Services.AddScoped<PresentationPreferences>();
 builder.Services.AddSingleton<IAuthenticatorQrCodeService, AuthenticatorQrCodeService>();
 builder.Services.AddScoped<ITenantService, TenantService>();

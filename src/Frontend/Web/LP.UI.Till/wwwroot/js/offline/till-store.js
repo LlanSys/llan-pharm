@@ -305,15 +305,53 @@ export async function openTillStore(name = defaultDatabase) {
                 transaction => requestResult(transaction.objectStore('outbox').getAll(undefined, limit)));
         },
 
+        async prepareEnrollment() {
+            const existing = await transact(database, ['metadata'], 'readonly',
+                transaction => requestResult(transaction.objectStore('metadata').get('pairing-identity')));
+            if (existing) return existing;
+            const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+            const identity = { key: 'pairing-identity', installationId: crypto.randomUUID(), privateKey: keys.privateKey,
+                publicKey: btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('spki', keys.publicKey)))) };
+            return transact(database, ['metadata'], 'readwrite', async transaction => {
+                const metadata = transaction.objectStore('metadata');
+                const concurrent = await requestResult(metadata.get('pairing-identity'));
+                if (concurrent) return concurrent;
+                const installation = await requestResult(metadata.get('installation'));
+                if (installation) fail('already_bound', 'This browser already has a till installation. Contact your administrator.');
+                metadata.add(identity);
+                return identity;
+            });
+        },
+
+        async saveEnrollment(receipt) {
+            const scope = scopeOf(receipt);
+            return transact(database, ['metadata'], 'readwrite', async transaction => {
+                const metadata = transaction.objectStore('metadata');
+                const identity = await requestResult(metadata.get('pairing-identity'));
+                if (!identity || identity.installationId !== scope.installationId)
+                    fail('scope_mismatch', 'This registration does not belong to this browser installation.');
+                const existing = await requestResult(metadata.get('installation'));
+                if (existing && !sameScope(existing.scope, scope))
+                    fail('scope_mismatch', 'This browser is already registered to a different till.');
+                if (!existing) metadata.add({ key: 'installation', scope, lastSequence: 0 });
+                metadata.put({ key: 'registration', receipt });
+                return receipt;
+            });
+        },
+
         async readReadiness() {
             const persistent = await persistentState();
             return transact(database, ['metadata', 'outbox'], 'readonly', async transaction => {
                 const installation = await requestResult(transaction.objectStore('metadata').get('installation'));
                 const pending = await requestResult(transaction.objectStore('outbox').count());
+                const registration = await requestResult(transaction.objectStore('metadata').get('registration'));
                 return {
                     storageAvailable: true,
                     persistentStorage: persistent,
                     enrolled: Boolean(installation),
+                    registered: Boolean(registration),
+                    branchName: registration?.receipt?.branchName ?? null,
+                    deviceName: registration?.receipt?.deviceName ?? null,
                     pendingOperations: pending,
                     networkAvailable: navigator.onLine
                 };

@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "src/Frontend/Web/LP.UI.Till/**"
+      - "src/Backend/**"
+      - "src/Shared/**"
+      - "tests/LP.Tests.Integration/**"
       - "tests/LP.Tests.Browser/**"
       - ".github/workflows/till-ci.yml"
       - "Directory.*.props"
@@ -14,6 +17,9 @@ on:
     branches: [main]
     paths:
       - "src/Frontend/Web/LP.UI.Till/**"
+      - "src/Backend/**"
+      - "src/Shared/**"
+      - "tests/LP.Tests.Integration/**"
       - "tests/LP.Tests.Browser/**"
       - ".github/workflows/till-ci.yml"
       - "Directory.*.props"
@@ -52,10 +58,14 @@ jobs:
       - name: Verify transactional storage and offline reload
         working-directory: tests/LP.Tests.Browser
         run: npm test
+      - name: Verify real API enrollment and lost-response recovery
+        run: dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj -c Release --filter Category=BrowserAcceptance -p:UseSharedCompilation=false
       - name: Retain browser evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: offline-till-evidence
-          path: tmp/verification/till/*.png
+          path: |
+            tmp/verification/till/*.png
+            tmp/verification/enrollment/*.png
           if-no-files-found: ignore

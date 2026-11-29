@@ -40,6 +40,9 @@ internal static class PermissionSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10702", "Shared", "payments", "create", "Initiate payment checkout flows."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10703", "Shared", "payments", "admin", "Manage M-Pesa payment administration actions."),
         Create("0194f700-0000-7000-8000-000000000092", "Shared", "tasks", "assign", "Assign operational tasks within this workspace."),
+        Create("0194f701-0000-7000-8000-000000000001", "Operations", "branches", "view", "View chain branches."),
+        Create("0194f701-0000-7000-8000-000000000002", "Operations", "branches", "manage", "Manage branches across this chain."),
+        Create("0194f701-0000-7000-8000-000000000003", "Operations", "tills", "manage", "Issue and revoke branch till enrollment."),
         .. PlatformItems
     ];
 
@@ -81,7 +84,7 @@ internal static class PermissionSeed
     private static Permission Create(string id, string context, string resource, string action, string description)
     {
         var permission = Permission.Create(context, resource, action, description, context == "ControlPlane" ? "00000000-0000-0000-0000-000000000001" : "System");
-        permission.SetModule(resource == "payments" ? "payments" : "iam");
+        permission.SetModule(context == "Operations" ? "core" : resource == "payments" ? "payments" : "iam");
         permission.Id = Guid.Parse(id);
         permission.TenantId = SeedTenantId;
         permission.CreatedAt = SeedCreatedAt;

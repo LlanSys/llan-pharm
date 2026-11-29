@@ -2,6 +2,8 @@
 
 Date: 29 November 2026
 
+> Historical first-slice record. Initial online enrollment is now implemented by [milestone 2](branch-till-enrollment.md); the limits below describe the original storage proof.
+
 ## Scope
 
 This is the first LlanPharm implementation slice after cloning. It imports the requirements pack, verifies the renamed baseline and introduces a separate Blazor WebAssembly PWA client. The existing Interactive Server application remains the connected management portal.

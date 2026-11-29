@@ -91,14 +91,15 @@ public sealed class PersistenceLayerTests
     public void Declared_DbSet_Entities_Should_Support_Soft_Delete()
     {
         var hardDeleteOnlyEntities = GetDeclaredDbSetEntityTypes()
-            .Where(t => !typeof(ISoftDeletable).IsAssignableFrom(t) && t.Name is not ("PasskeyChallenge" or "SsoAuthorizationCode" or "PlatformStaffChange") &&
+            .Where(t => !typeof(ISoftDeletable).IsAssignableFrom(t) && t.Name is not ("PasskeyChallenge" or "SsoAuthorizationCode" or "PlatformStaffChange"
+                            or "PharmacyBranch" or "TillRegistration" or "EnrollmentAudit") &&
                         !(t.Namespace?.Contains(".ControlPlane.") ?? false) &&
                         !(t.Namespace?.Contains(".Shared.") ?? false))
             .Select(t => t.FullName)
             .ToList();
 
         hardDeleteOnlyEntities.Should().BeEmpty(
-            because: "persisted bounded-context entities should support soft delete by default (excluding ControlPlane, Shared, ephemeral challenges and append-only staff audit records). Missing: {0}",
+            because: "persisted bounded-context entities should support soft delete by default (excluding ControlPlane, Shared, ephemeral challenges, append-only audits and retained through lifecycle transitions branch/installation identities). Missing: {0}",
             string.Join(", ", hardDeleteOnlyEntities));
     }
 
@@ -216,7 +217,8 @@ public sealed class PersistenceLayerTests
         {
             "LP.Persistence.Features.IAM.DataContext",
             "LP.Persistence.Features.Shared.DataContext",
-            "LP.Persistence.Features.ControlPlane.DataContext"
+            "LP.Persistence.Features.ControlPlane.DataContext",
+            "LP.Persistence.Features.Operations.DataContext"
         };
 
         var misplacedTypes = dbContextTypes
@@ -243,6 +245,7 @@ public sealed class PersistenceLayerTests
             "SharedDBContext",
             "IamDBContext",
         "ControlPlaneDBContext",
+            "OperationsDBContext",
         ], because: "the modular monolith requires one DBContext per bounded context.");
     }
 

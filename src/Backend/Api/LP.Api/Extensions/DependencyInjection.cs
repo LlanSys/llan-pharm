@@ -1,3 +1,4 @@
+using LP.SharedKernel.Features.ControlPlane;
 using LP.Persistence.Common.Configuration;
 using LP.Domain.Shared;
 using System.Security.Claims;
@@ -73,6 +74,9 @@ internal static partial class DependencyInjection
         services.AddSignalR();
         services.AddAuthorization(options =>
         {
+            options.AddPolicy("ChainAdministration", policy => policy.RequireAuthenticatedUser()
+                .RequireClaim("mfa_enrolled", "true")
+                .RequireAssertion(context => PlatformAccess.HasMfa(context.User)));
             options.AddPolicy("ProvisioningCallback", policy =>
             {
                 policy.RequireAuthenticatedUser();

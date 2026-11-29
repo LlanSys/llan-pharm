@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using LP.Api.Common.Authorization;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
@@ -22,6 +23,7 @@ public sealed class ApiAuthorizationTests
         "DashboardController.Attention", // Authenticated, module/page guarded actor-scoped snapshot; each category uses native operation authorization before its query.
         "TenantSupportController.Exit", // Live support grant must match the current proxy; self-exit grants no customer authority.
         "StampProvisioningController.Complete", // Dedicated GitHub OIDC policy; ordinary IAM bearer permissions cannot authenticate this endpoint.
+        "TillPairingController.Pair", // Expiring hashed enrollment capability plus possession proof; no staff identity or stock authority.
         "KycSubmissionController.Inspect", // Expiring, hashed workspace submission capability; returns only that issuance's document status.
         "KycSubmissionController.Upload", // Same scoped capability; accepts evidence without granting IAM or download access.
         "AdministratorInvitationController.Inspect",
@@ -120,6 +122,29 @@ public sealed class ApiAuthorizationTests
         unexpectedActions.Should().BeEmpty(
             because: "AuthController must stay limited to authentication/session endpoints. Admin or provisioning endpoints belong in IamAdminController. Found: {0}",
             string.Join(", ", unexpectedActions));
+    }
+
+    [Fact]
+    public void ChainManagementRequiresMfaAndCannotDeleteRetainedIdentities()
+    {
+        var controller = AssemblyReferences.Api.GetTypes().Single(type => type.Name == "BranchEnrollmentController");
+        controller.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be("ChainAdministration");
+        controller.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
+        controller.GetMethods().Where(method => method.GetCustomAttributes<HttpMethodAttribute>().Any())
+            .Should().OnlyContain(method => !method.IsDefined(typeof(HttpDeleteAttribute)) &&
+                !method.IsDefined(typeof(AllowAnonymousAttribute)),
+                "retained branch and installation identities use explicit lifecycle operations");
+    }
+
+    [Fact]
+    public void AnonymousPairingRetainsItsRateAndBodyLimits()
+    {
+        var controller = AssemblyReferences.Api.GetTypes().Single(type => type.Name == "TillPairingController");
+        controller.GetCustomAttribute<AllowAnonymousAttribute>().Should().NotBeNull();
+        var action = controller.GetMethod("Pair")!;
+        action.GetCustomAttribute<EnableRateLimitingAttribute>()!
+            .PolicyName.Should().Be("AuthPolicy");
+        action.GetCustomAttribute<RequestSizeLimitAttribute>().Should().NotBeNull();
     }
 
     private static IEnumerable<(Type Controller, MethodInfo Method)> GetControllerActions()

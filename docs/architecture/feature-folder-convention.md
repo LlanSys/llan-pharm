@@ -11,6 +11,7 @@ Keep feature pages, their adjacent code and typed UI services under the owning f
 ## Retained contexts
 
 - IAM owns accounts, contact profiles, roles, permissions, menus, authentication, MFA, passkeys, sessions and refresh tokens. Accounts have no Employee, Customer or Department dependency.
+- Operations owns pharmacy branch structure, initial till enrollment, registration revocation and enrollment audit. Its tenant is the existing chain workspace; IAM accounts remain independent.
 - Shared owns provider-neutral payments, notification/email infrastructure, reporting, storage, outbox and shared platform capabilities. Payment CustomerReference is a correlation identifier and remains supported.
 - ControlPlane owns tenant registration, administrative approval, deployment stamps, provisioning, suspension and tenant modules. Product-specific compliance policy belongs in the downstream application.
 
@@ -53,7 +54,7 @@ The architecture suite checks compiled use of other contexts' repository contrac
 | Consumer | Dependency and purpose |
 | --- | --- |
 | Shared dashboard and operational tasks | Dashboard summary reads IAM, attention reads ControlPlane, and task assignment records ControlPlane work and checks IAM eligibility. |
-| ControlPlane onboarding, managed support, Demo, staff, and module operations | IAM access supports staged administrator onboarding, scoped workspaces and proxy sessions, platform staff management, and role or entitlement operations. Provisioning readiness checks the IAM and Shared database targets. |
+| ControlPlane onboarding, managed support, Demo, staff, and module operations | IAM access supports staged administrator onboarding, scoped workspaces and proxy sessions, platform staff management, and role or entitlement operations. Provisioning readiness checks IAM, Shared and Operations database targets, including Operations schema currency and foreign-tenant ownership. |
 | IAM session, invitation, and account operations | ControlPlane access checks tenant lifecycle, support grants and session targets, and account admission limits. |
 
 Every DbSet entity has explicit configuration. IAM and Shared queries retain tenant/soft-delete filters; ControlPlane's central registry intentionally spans tenants and is permission-protected. New contexts need their own provider migrations and tenant/audit coverage. Use separate public type files named after each type.

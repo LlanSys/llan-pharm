@@ -1,0 +1,140 @@
+@page "/admin/branches"
+@attribute [Authorize(Policy = "Page:/admin/branches")]
+@using LP.UI.Blazor.Features.Operations.Enrollment.Contracts.Interfaces
+@using LP.SharedKernel.Features.Operations.Enrollment.Dtos
+@inject IBranchEnrollmentClient Enrollment
+@inject IAuthSession AuthSession
+@inject IDialogService Dialogs
+
+<PageTitle>Branches &amp; Tills</PageTitle>
+@if (!CanAdminister)
+{
+    <MudAlert Severity="Severity.Warning">Set up an authenticator in <MudLink Href="/iam/security">account security</MudLink>, then sign in with MFA before managing branches or tills.</MudAlert>
+}
+else
+{
+    <section class="dashboard-page">
+        <MudButton Href="/admin"
+                   Variant="Variant.Text"
+                   StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Class="px-0 mb-4">Back To Admin Center</MudButton>
+        <MudPaper Class="poc-panel"
+                  Elevation="0">
+            <div class="panel-heading">
+                <h2>Branches &amp; Tills</h2>
+                <MudButton OnClick="LoadAsync"
+                           Disabled="_busy"
+                           Variant="Variant.Text">Refresh</MudButton>
+            </div>
+            <MudText Class="mb-3">Register tills within this pharmacy chain. Registration does not assign stock or dispensing access.</MudText>
+            @if (_message is not null)
+            {
+                <MudAlert Severity="Severity.Warning"
+                          Class="mb-3"
+                          Dense="true">@_message</MudAlert>
+            }
+            @if (AuthSession.HasPermission("branches.manage"))
+            {
+                <div class="d-flex flex-wrap gap-3 align-center mb-4">
+                    <MudTextField Immediate="true" @bind-Value="_branchCode"
+                                  Label="Branch code"
+                                  MaxLength="20" />
+                    <MudTextField Immediate="true" @bind-Value="_branchName"
+                                  Label="Branch name"
+                                  MaxLength="120" />
+                    <MudButton OnClick="CreateBranchAsync"
+                               Disabled="@(_busy || string.IsNullOrWhiteSpace(_branchCode) || string.IsNullOrWhiteSpace(_branchName))"
+                               Variant="Variant.Filled"
+                               Color="Color.Primary">Add branch</MudButton>
+                </div>
+            }
+            <MudSelect T="Guid"
+                       Value="_branchId"
+                       ValueChanged="SelectBranchAsync"
+                       Label="Branch"
+                       Disabled="_busy"
+                       Class="mb-4">
+                @foreach (var branch in _branches)
+                {
+                    <MudSelectItem T="Guid"
+                                   Value="branch.Id">@branch.Name (@branch.Code)@(!branch.IsActive ? " — Inactive" : "")</MudSelectItem>
+                }
+            </MudSelect>
+            @if (_branchId != Guid.Empty && AuthSession.HasPermission("branches.manage"))
+            {
+                <MudButton OnClick="DeactivateAsync"
+                           Disabled="@(_busy || !_branches.Any(item => item.Id == _branchId && item.IsActive))"
+                           Color="Color.Warning"
+                           Class="mb-3">Deactivate branch</MudButton>
+            }
+            @if (AuthSession.HasPermission("tills.manage") && _branchId != Guid.Empty)
+            {
+                <div class="d-flex flex-wrap gap-3 align-center mb-4">
+                    <MudTextField Immediate="true" @bind-Value="_tillName"
+                                  Label="Till name"
+                                  MaxLength="80" />
+                    <MudButton OnClick="IssueAsync"
+                               Disabled="@(_busy || string.IsNullOrWhiteSpace(_tillName) || !_branches.Any(item => item.Id == _branchId && item.IsActive))"
+                               Variant="Variant.Filled"
+                               Color="Color.Primary">Issue pairing code</MudButton>
+                </div>
+                @if (_invitation is not null)
+                {
+                    <MudAlert Severity="Severity.Info"
+                              Class="mb-4">
+                        Enter this code on the intended till. It expires at @_invitation.ExpiresAt.ToString("HH:mm 'UTC'") and is shown only here.
+                        <textarea readonly aria-label="Pairing code" rows="3" style="display:block;width:100%;margin-top:8px">@PairingCode</textarea>
+                        <MudButton OnClick="ClearCode"
+                                   Variant="Variant.Text">Hide code</MudButton>
+                    </MudAlert>
+                }
+                <div class="st-table-scroll">
+                    <MudTable Items="_tills"
+                              Dense="true"
+                              Elevation="0"
+                              Loading="_busy"
+                              Breakpoint="Breakpoint.None">
+                        <HeaderContent>
+                            <MudTh>Till</MudTh>
+                            <MudTh>Status</MudTh>
+                            <MudTh>Actions</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd>@context.Name</MudTd>
+                            <MudTd>@context.Status</MudTd>
+                            <MudTd>
+                                <MudButton OnClick="@(() => RevokeAsync(context))"
+                                           Disabled="@(_busy || context.RevokedAt.HasValue)"
+                                           Color="Color.Warning">Revoke</MudButton>
+                            </MudTd>
+                        </RowTemplate>
+                        <NoRecordsContent>
+                            <MudText Class="pa-3">No tills registered for this branch.</MudText>
+                        </NoRecordsContent>
+                    </MudTable>
+                </div>
+                <MudText Typo="Typo.caption"
+                         Class="mt-3">Showing up to 100 tills and the 100 most recent enrollment events. Revocation cannot notify a disconnected till until it reconnects.</MudText>
+                <MudTextField Immediate="true" @bind-Value="_reason"
+                              Label="Reason for revoking a till"
+                              MaxLength="240"
+                              Class="mb-3" />
+                <MudTable Items="_audit"
+                          Dense="true"
+                          Elevation="0"
+                          Breakpoint="Breakpoint.None">
+                    <HeaderContent>
+                        <MudTh>Time (UTC)</MudTh>
+                        <MudTh>Event</MudTh>
+                        <MudTh>Reason</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.OccurredAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                        <MudTd>@context.Action</MudTd>
+                        <MudTd>@context.Reason</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudPaper>
+    </section>
+}
