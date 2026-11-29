@@ -1,0 +1,6 @@
+using MediatR;
+using LP.SharedKernel.Dtos.Common;
+using LP.SharedKernel.Features.ControlPlane.Kyc.Dtos;
+namespace LP.Application.Features.ControlPlane.Kyc.Commands;
+
+public sealed record PublishKycRetentionPolicyCommand(PublishKycRetentionPolicyRequest Request) : IRequest<AppResponse<Guid>>;

@@ -1,0 +1,7 @@
+using MediatR;
+using LP.SharedKernel.Dtos.Common;
+using LP.SharedKernel.Features.ControlPlane.Staff;
+
+namespace LP.Application.Features.ControlPlane.Staff.Commands;
+
+public sealed record InvitePlatformStaffCommand(string UserId, PlatformStaffInvitationRequest Request) : IRequest<AppResponse<bool>>;

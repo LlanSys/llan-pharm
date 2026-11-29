@@ -1,0 +1,19 @@
+using LP.Application.Contracts.Interfaces.Common;
+using LP.Application.Utilities;
+using LP.Domain.Features.IAM.Contracts;
+using LP.SharedKernel.Dtos.Common;
+using LP.SharedKernel.Features.IAM.ReferenceData.Dtos;
+using MediatR;
+using Microsoft.Extensions.Logging;
+
+namespace LP.Application.Features.IAM.ReferenceData.Queries;
+
+
+public sealed record GetIamReferenceDataQuery : IRequest<AppResponse<IamReferenceDataResponse>>, ICachableRequest
+{
+    public bool BypassCache => true;
+    public string CacheGroup => "iam-reference-data";
+    public string Discriminator => CacheKeys.Discriminator("all");
+    public string? CacheUserId => null;
+    public bool IsVersioned => true;
+}

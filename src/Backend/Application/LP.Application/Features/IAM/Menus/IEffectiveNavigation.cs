@@ -1,0 +1,9 @@
+using LP.SharedKernel.Dtos.Common;
+using LP.SharedKernel.Features.IAM.Menus.Dtos;
+namespace LP.Application.Features.IAM.Menus;
+public interface IEffectiveNavigation
+{
+    Task<IReadOnlyList<ResolvedNavigationItem>> GetAsync(CancellationToken cancellationToken = default);
+    Task<AppResponse<MenuResponse>> SaveOverrideAsync(string pageKey, UpdateMenuRequest request, string actor, CancellationToken cancellationToken = default);
+    Task<AppResponse<bool>> ResetOverrideAsync(string pageKey, CancellationToken cancellationToken = default);
+}

@@ -1,0 +1,7 @@
+using LP.Domain.Features.ControlPlane.Support.Entities;
+using LP.SharedKernel.Features.ControlPlane.Support;
+namespace LP.Infrastructure.Features.ControlPlane.Support;
+internal static class SupportMapping
+{
+ internal static SupportGrantResponse ToResponse(SupportGrant g)=>new(g.Id,g.WorkspaceId,g.VendorId,g.Reason,g.PermissionKeys,g.ReadOnly,g.DurationMinutes,g.Status,g.ApprovedBy,g.ExpiresAt);
+}
