@@ -1,6 +1,6 @@
 # LlanPharm - Living Architecture And Delivery Plan
 
-> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest completed product milestone: [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md), following completed [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
+> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest completed product milestone: [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
 
 > Active SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
 
@@ -11,13 +11,17 @@
 
 > Domain-neutral refactor: complete (Phases 0-5 certified); history in [domain-neutral-refactor-plan.md](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
 
-> Last updated: 2026-11-25
+> Last updated: 2026-11-30
 >
 > This file is the canonical roadmap for the LlanPharm solution.
 > It defines the architectural guardrails, execution order, and production-hardening specifications.
 > Update it at the end of every meaningful work session.
 
 ---
+
+## Signed stock allocation foundation — 2026-11-30
+
+The confirmed maximum is 12 hours per working shift. Signed device-bound budgets, immutable windows, retained holds, MFA/stock.allocate management, proof-protected delivery, offline verification and reservation-aware stock operations are implemented and locally verified. Evidence: full Release build, 316 unit, 71 architecture, 30 scoped PostgreSQL/API/migration/browser and 19 Edge module/storage cases passed; final component/layout verification also passed. Three migrations are generated, with no application database update or deployment. See [scope and evidence](docs/development/signed-stock-allocations.md). Staff/professional authority, consumption ingestion, settlement/surrender and recovery must precede authorized checkout; do not enable issuance alongside consumers that ignore holds.
 
 ## Database provider selection at fork time — 2026-11-25
 

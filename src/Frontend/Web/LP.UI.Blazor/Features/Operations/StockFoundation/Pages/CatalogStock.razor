@@ -1,5 +1,6 @@
 @page "/operations/stock"
 @attribute [Authorize(Policy = "Page:/operations/stock")]
+@using LP.SharedKernel.Features.Operations.StockAuthority.Dtos
 @using LP.SharedKernel.Features.Operations.StockFoundation.Dtos
 @using LP.UI.Blazor.Features.Operations.StockFoundation.Contracts.Interfaces
 @using LP.UI.Blazor.Features.Operations.StockFoundation.Models
@@ -56,7 +57,7 @@ else
             <MudText Typo="Typo.caption">Reference lists show 50 records per page. Change Reference Page for older owners, branches, ingredients, formulations and locations.</MudText>
             <div class="stock-actions">
                 <button disabled="@(_busy || _referencePage == 0)"
-                        @onclick="@(async () => { _referencePage--; await LoadAsync(); })">Previous Reference Page</button><span>@(_referencePage + 1)</span><button disabled="_busy" @onclick="@(async () => { _referencePage++; await LoadAsync(); })">Next Reference Page</button>
+                        @onclick="@(async () => { _referencePage--; await LoadAsync(); })">Previous Reference Page</button><span>@(_referencePage + 1)</span><button disabled="@_busy" @onclick="@(async () => { _referencePage++; await LoadAsync(); })">Next Reference Page</button>
             </div>
             <MudTabs Elevation="0"
                      Class="mt-4"
@@ -471,7 +472,7 @@ else
                         <details><summary>Opening Stock CSV Import</summary><p>UTF-8, at most 64 KiB and 100 rows. Columns: Sku,Lot,ExpiryDate,BaseQuantity,BaseUnitCost. Dates use yyyy-MM-dd; cost is KES per base unit. The selected location, source reference and reason above are saved with the import.</p>
                             <InputFile OnChange="SelectImport"
                                        accept=".csv,text/csv" />
-                            <button disabled="_busy"
+                            <button disabled="@_busy"
                                     @onclick="ImportAsync">Validate And Save Preview</button><p>Preview creates a review draft and any missing batch identities. It changes no stock quantities.</p></details>
                     }
                     <MudTable RowsPerPage="50"
@@ -639,6 +640,8 @@ else
                             <MudTh>Location</MudTh>
                             <MudTh>Projection</MudTh>
                             <MudTh>Ledger</MudTh>
+                            <MudTh>Reserved</MudTh>
+                            <MudTh>Unallocated</MudTh>
                             <MudTh>Reconciliation</MudTh>
                         </HeaderContent>
                         <RowTemplate>
@@ -646,7 +649,9 @@ else
                             <MudTd DataLabel="Location">@LocationName(context.LocationId) — @context.LocationKind</MudTd>
                             <MudTd DataLabel="Projection">@context.Quantity</MudTd>
                             <MudTd DataLabel="Ledger">@context.LedgerQuantity</MudTd>
-                            <MudTd DataLabel="Reconciliation">@(context.Quantity == context.LedgerQuantity ? "Matched" : "Mismatch — Posting Blocked")</MudTd>
+                            <MudTd DataLabel="Reserved">@context.HeldQuantity</MudTd>
+                            <MudTd DataLabel="Unallocated">@context.UnallocatedQuantity</MudTd>
+                            <MudTd DataLabel="Reconciliation">@(context.Quantity == context.LedgerQuantity && context.UnallocatedQuantity >= 0 ? "Matched" : "Mismatch — Posting Blocked")</MudTd>
                         </RowTemplate>
                     </MudTable>
                     <div class="stock-actions">
@@ -673,6 +678,142 @@ else
                     <div class="stock-actions">
                         <button disabled="@(_movementPage == 0)"
                                 @onclick="@(async () => { _movementPage--; await MovementsAsync(); })">Previous Movements</button><button disabled="@(!_moreMovements)" @onclick="@(async () => { _movementPage++; await MovementsAsync(); })">Next Movements</button>
+                    </div>
+                </MudTabPanel>
+                <MudTabPanel Text="Till Allocations">
+                    <MudAlert Severity="Severity.Info"
+                              Dense="true"
+                              Class="mb-3">A working shift lasts up to 12 hours. Expired or revoked allocations remain reserved until settlement. Stock budgets alone do not authorize sales.</MudAlert>
+                    @if (_signing?.Configured != true)
+                    {
+                        <MudAlert Severity="Severity.Warning"
+                                  Dense="true">Allocation signing needs administrator setup before stock can be issued.</MudAlert>
+                    }
+                    <div class="stock-actions">
+                        <button disabled="@_busy"
+                                @onclick="AuthorityAsync">Refresh Allocation Lists</button>
+                        <button disabled="@(_tillPage == 0 || _busy)"
+                                @onclick="@(async () => { _tillPage--; await AuthorityAsync(); })">Previous Tills</button>
+                        <button disabled="@(!_moreTills || _busy)"
+                                @onclick="@(async () => { _tillPage++; await AuthorityAsync(); })">Next Tills</button>
+                    </div>
+                    @if (Can("stock.allocate"))
+                    {
+                        <h3>Open Working Shift</h3>
+                        <form @onsubmit="OpenWindowAsync"
+                              @onsubmit:preventDefault>
+                            <div class="stock-fields">
+                                <label>Registered Till<select @bind="_allocationDevice"><option value="@Guid.Empty">Choose Till</option>@foreach (var item in _allocationTills)
+                                        {
+                                            <option value="@item.Id">@item.Name</option>
+                                        }
+                                    </select></label>
+                                <label>Shift Reference<input @bind="_windowReference"
+                                                             maxlength="100" />
+                                </label>
+                                <label>Shift Duration (minutes)<input type="number"
+                                                                      min="1"
+                                                                      max="720"
+                                                                      @bind="_windowMinutes" />
+                                </label>
+                            </div>
+                            <MudButton ButtonType="ButtonType.Submit"
+                                       Disabled="_busy"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       StartIcon="@Icons.Material.Filled.Save">Open Shift</MudButton>
+                        </form>
+                        <h3>Allocate Stock</h3>
+                        <p>Choose the source location above. Quantity uses the product's base unit and must remain eligible through shift end.</p>
+                        <form @onsubmit="AllocateAsync"
+                              @onsubmit:preventDefault>
+                            <div class="stock-fields">
+                                <label>Working Shift<select @bind="_allocationWindow"><option value="@Guid.Empty">Choose Shift</option>@foreach (var item in _windows.Where(x => !x.ClosedAt.HasValue))
+                                        {
+                                            <option value="@item.Id">@item.Reference — @TillName(item.DeviceId)</option>
+                                        }
+                                    </select></label>
+                                <label>Batch<select @bind="_allocationBatch"><option value="@Guid.Empty">Choose Batch</option>@foreach (var item in _batches)
+                                        {
+                                            <option value="@item.Id">@item.Lot</option>
+                                        }
+                                    </select></label>
+                                <label>Base Quantity<input type="number"
+                                                           min="1"
+                                                           max="1000000000"
+                                                           @bind="_allocationQuantity" />
+                                </label>
+                                <label>Allocation Reference<input @bind="_allocationReference"
+                                                                  maxlength="100" />
+                                </label>
+                            </div>
+                            <MudButton ButtonType="ButtonType.Submit"
+                                       Disabled="@(_busy || _signing?.Configured != true)"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       StartIcon="@Icons.Material.Filled.Save">Allocate Stock</MudButton>
+                        </form>
+                        <label>Closure / Revocation Reason<input @bind="_authorityReason"
+                                                                 maxlength="1000" />
+                        </label>
+                    }
+                    <h3>Working Shifts</h3>
+                    <MudTable Items="_windows"
+                              RowsPerPage="50"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Reference</MudTh>
+                            <MudTh>Till</MudTh>
+                            <MudTh>Starts (UTC)</MudTh>
+                            <MudTh>Ends (UTC)</MudTh>
+                            <MudTh>Actions</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Reference">@context.Reference</MudTd>
+                            <MudTd DataLabel="Till">@TillName(context.DeviceId)</MudTd>
+                            <MudTd DataLabel="Starts (UTC)">@context.StartsAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                            <MudTd DataLabel="Ends (UTC)">@context.ExpiresAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                            <MudTd DataLabel="Actions">
+                                <TableRowActions ExtraActions="@(Can("stock.allocate") && !context.ClosedAt.HasValue ? new[] {  "Close Unused Shift" }  : Array.Empty<string>())"
+                                                 OnExtraAction="@(_ => CloseWindowAsync(context.Id))" />
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-actions">
+                        <button disabled="@(_windowPage == 0 || _busy)"
+                                @onclick="@(async () => { _windowPage--; await AuthorityAsync(); })">Previous Shifts</button><button disabled="@(!_moreWindows || _busy)" @onclick="@(async () => { _windowPage++; await AuthorityAsync(); })">Next Shifts</button>
+                    </div>
+                    <h3>Stock Allocations</h3>
+                    <MudTable Items="_allocations"
+                              RowsPerPage="50"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Reference</MudTh>
+                            <MudTh>Till</MudTh>
+                            <MudTh>Location / Batch</MudTh>
+                            <MudTh>Reserved</MudTh>
+                            <MudTh>Ends (UTC)</MudTh>
+                            <MudTh>State</MudTh>
+                            <MudTh>Actions</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Reference">@context.Reference</MudTd>
+                            <MudTd DataLabel="Till">@TillName(context.DeviceId)</MudTd>
+                            <MudTd DataLabel="Location / Batch">@LocationName(context.LocationId) / @BatchName(context.BatchId)</MudTd>
+                            <MudTd DataLabel="Reserved">@context.Quantity</MudTd>
+                            <MudTd DataLabel="Ends (UTC)">@context.ExpiresAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                            <MudTd DataLabel="State">@(context.RevokedAt.HasValue ? "Revoked — Held" : "Issued — Held")</MudTd>
+                            <MudTd DataLabel="Actions">
+                                <TableRowActions ExtraActions="@(Can("stock.allocate") && !context.RevokedAt.HasValue ? new[] {  "Revoke Allocation" }  : Array.Empty<string>())"
+                                                 OnExtraAction="@(_ => RevokeAllocationAsync(context.Id))" />
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-actions">
+                        <button disabled="@(_allocationPage == 0 || _busy)"
+                                @onclick="@(async () => { _allocationPage--; await AuthorityAsync(); })">Previous Allocations</button><button disabled="@(!_moreAllocations || _busy)" @onclick="@(async () => { _allocationPage++; await AuthorityAsync(); })">Next Allocations</button>
                     </div>
                 </MudTabPanel>
             </MudTabs>

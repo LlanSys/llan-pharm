@@ -16,7 +16,7 @@ namespace LP.Tests.Integration.Features.Operations;
 public sealed partial class StockFoundationTests(LlanPharmWebApplicationFactory factory)
 {
     private const string Root = "/api/v1/operations/stock/";
-    private const string Permissions = "branches.view,branches.manage,catalog.view,catalog.manage,catalog.approve,stock.view,stock.manage,stock.approve,stock.transfer";
+    private const string Permissions = "branches.view,branches.manage,catalog.view,catalog.manage,catalog.approve,stock.view,stock.manage,stock.approve,stock.transfer,stock.allocate,tills.manage";
     [Fact]
     public async Task TenantPermissionsMfaAndLegalOwnershipAreEnforced()
     {
@@ -94,6 +94,8 @@ public sealed partial class StockFoundationTests(LlanPharmWebApplicationFactory 
         await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => Post(data.Reviewer, $"documents/{id}/post", new ApprovalRequest("Verified stock sheets"))));
         var position = Assert.Single((await Read<BalanceResponse>(data.Creator, "balances")).Items);
         Assert.Equal(200, position.Quantity);
+        Assert.Equal(0, position.HeldQuantity);
+        Assert.Equal(200, position.UnallocatedQuantity);
         Assert.Equal(position.Quantity, position.LedgerQuantity);
         var movement = Assert.Single((await Read<MovementResponse>(data.Creator, "movements")).Items);
         Assert.Equal(200, movement.Delta);
@@ -268,12 +270,22 @@ public sealed partial class StockFoundationTests(LlanPharmWebApplicationFactory 
             data.DestinationId, "SOURCE-REFERENCE", [new(data.BatchId, 100)]);
 
         var transfer = await Post(data.Creator, "transfers", request);
-        var repeatedTransfer = request with { OperationId = Guid.CreateVersion7(), Reference = " source-reference " };
+        var repeatedTransfer = request with
+        {
+            OperationId = Guid.CreateVersion7(),
+            Reference = " source-reference "
+        };
+
         using var duplicateTransfer = await data.Creator.PostAsJsonAsync(Root + "transfers", repeatedTransfer);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, duplicateTransfer.StatusCode);
         var stockReceipt = Document(data.LocationId, data.BatchId, "Receipt", " CARRIER-1 ", 5);
         await Post(data.Creator, "documents", stockReceipt);
-        var repeatedDocument = stockReceipt with { OperationId = Guid.CreateVersion7(), Reference = "carrier-1" };
+        var repeatedDocument = stockReceipt with
+        {
+            OperationId = Guid.CreateVersion7(),
+            Reference = "carrier-1"
+        };
+
         using var duplicateDocument = await data.Creator.PostAsJsonAsync(Root + "documents", repeatedDocument);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, duplicateDocument.StatusCode);
         await Post(data.Reviewer, $"transfers/{transfer}/approve", new ApprovalRequest("Checked shipment"));
@@ -281,7 +293,12 @@ public sealed partial class StockFoundationTests(LlanPharmWebApplicationFactory 
         var first = new ReceiveStockTransferRequest(Guid.CreateVersion7(), " RECEIPT-40 ",
             [new(data.BatchId, 40)]);
 
-        var second = first with { OperationId = Guid.CreateVersion7(), Reference = "receipt-40" };
+        var second = first with
+        {
+            OperationId = Guid.CreateVersion7(),
+            Reference = "receipt-40"
+        };
+
         var route = Root + $"transfers/{transfer}/receive";
         var attempts = await Task.WhenAll(data.Creator.PostAsJsonAsync(route, first),
             data.Creator.PostAsJsonAsync(route, second));
@@ -293,7 +310,12 @@ public sealed partial class StockFoundationTests(LlanPharmWebApplicationFactory 
         {
             attempt.Dispose();
         }
-        var changed = first with { OperationId = Guid.CreateVersion7(), Lines = [new(data.BatchId, 5)] };
+        var changed = first with
+        {
+            OperationId = Guid.CreateVersion7(),
+            Lines = [new(data.BatchId, 5)]
+        };
+
         using var duplicate = await data.Creator.PostAsJsonAsync(route, changed);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, duplicate.StatusCode);
         var custody = Assert.Single((await Read<StockTransferResponse>(data.Creator, "transfers")).Items);

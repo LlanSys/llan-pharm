@@ -1,3 +1,5 @@
+using System.Globalization;
+using LP.UI.Till.Features.Operations.StockAuthority.Models;
 using LP.UI.Till.Features.Offline.Readiness.Models;
 using LP.UI.Till.Features.Offline.Readiness.Services;
 using Microsoft.JSInterop;
@@ -6,6 +8,57 @@ namespace LP.UI.Till.Features.Offline.Readiness.Pages;
 
 public partial class StorageReadiness
 {
+    private StockAuthorityStatus? _authority;
+    private static string AuthorityTime(string? value)
+    {
+        if (value is null)
+        {
+            return "None";
+        }
+        return DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+            ? parsed.ToUniversalTime().ToString("dd MMM yyyy HH:mm 'UTC'", CultureInfo.InvariantCulture) : "Unavailable";
+    }
+    private static string AuthorityState(string state)
+    {
+        return state switch
+        {
+            "Issued" => "Reserved",
+            "ExpiredHeld" => "Expired — Stock Held",
+            "RevokedHeld" => "Revoked — Stock Held",
+            "RestrictedHeld" => "Restricted — Stock Held",
+            "Blocked" => "Access Blocked — Stock Held",
+            _ => "Unavailable"
+        };
+    }
+    private async Task ReadAuthorityAsync()
+    {
+        await AuthorityAsync(null);
+    }
+    private async Task RefreshAuthorityAsync(int page)
+    {
+        await AuthorityAsync(page);
+    }
+    private async Task AuthorityAsync(int? page)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            _authority = page.HasValue ? await AuthorityStore.RefreshAsync(page.Value) : await AuthorityStore.ReadAsync();
+        }
+        catch (JSException)
+        {
+            // Ceremony failures are translated without exposing proof material or a signing key.
+            _error = "Allocations could not be verified. Check your connection and device clock, then contact your administrator if this continues.";
+        }
+        finally { _busy = false; }
+    }
     private TillReadiness? _readiness;
     private bool _busy;
     private string? _error;

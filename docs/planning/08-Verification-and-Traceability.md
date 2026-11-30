@@ -343,3 +343,7 @@ Validate unique SRS and acceptance IDs all BR parents design files relative link
 ## Stock foundation implementation evidence — 30 November 2026
 
 [Milestone 3](../development/catalog-stock-foundation.md) records tested boundaries for SRS-TEN-03, CAT-01/02/03/05/06, INV-01/02/06 and the delivered parts of INV-07/PUR-07. The record distinguishes physical custody/source costs from clinical supply and financial valuation, and lists the remaining portions of those requirements. Eleven current stock API/PostgreSQL/component cases passed, including concurrent quantity effects, stale counts, cross-tenant/owner fences, receipt replay after client state loss and retired-catalog history. These local tests do not represent complete requirement approval or pilot acceptance.
+
+## Signed allocation implementation evidence — 30 November 2026
+
+[Milestone 4](../development/signed-stock-allocations.md) verifies the central reservation/delivery portion of SRS-INV-04, retained-quantity safeguards relevant to INV-05, the confirmed 12-hour duration portion of NFR-03 and limited current-device/clock checks relevant to SYN-09. The current 30-case PostgreSQL/API/migration/browser suite and 19 Edge module/storage cases pass, alongside 316 unit and 71 architecture tests. Actual published-PWA acceptance includes downloading .NET-signed budgets and reopening the browser offline. Completed-sale consumption, surrender, privileged rollback/cloud restore protection, the proposed 10000-operation outage workload and professional approval are not claimed complete.

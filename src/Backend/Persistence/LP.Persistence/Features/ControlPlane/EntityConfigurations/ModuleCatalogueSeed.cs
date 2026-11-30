@@ -45,10 +45,20 @@ internal static class ModuleCatalogueSeed
             entries.Add(new ModuleCatalogueEntry { Id = Guid.Parse("0194f700-0000-7000-8000-000000000091"), ModuleKey = "core", Key = "work-tasks", Title = "Tasks", Kind = ModuleCatalogueKind.Page, Path = "/tasks", ShowInNavigation = false, CreatedBy = "System", CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
             entries.Add(new ModuleCatalogueEntry { Id = Guid.Parse("0194f700-0000-7000-8000-000000000021"), ModuleKey = "iam", Key = "iam-administrator", Title = "Tenant Administrator", Kind = ModuleCatalogueKind.RoleTemplate, ShowInNavigation = false, PermissionKeys = entries.Where(x => x.Kind == ModuleCatalogueKind.Permission && x.ModuleKey == "iam").Select(x => x.Key).ToArray(), CreatedBy = "System", CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
             entries.Add(new ModuleCatalogueEntry { Id = Guid.Parse("0194f700-0000-7000-8000-000000000022"), ModuleKey = "payments", Key = "payments-viewer", Title = "Payments Viewer", Kind = ModuleCatalogueKind.RoleTemplate, ShowInNavigation = false, PermissionKeys = ["payments.view"], CreatedBy = "System", CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
-            entries.Add(new ModuleCatalogueEntry { Id = Guid.Parse("0194f701-0000-7000-8000-000000000004"),
-                ModuleKey = "core", Key = "chain-administrator", Title = "Chain Administrator", Kind = ModuleCatalogueKind.RoleTemplate,
-                ShowInNavigation = false, Version = 2, PermissionKeys = ["branches.view", "branches.manage", "tills.manage", "catalog.view", "catalog.manage", "catalog.approve", "stock.view", "stock.manage", "stock.approve", "stock.transfer"], CreatedBy = "System",
-                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
+            entries.Add(new ModuleCatalogueEntry
+            {
+                Id = Guid.Parse("0194f701-0000-7000-8000-000000000004"),
+                ModuleKey = "core",
+                Key = "chain-administrator",
+                Title = "Chain Administrator",
+                Kind = ModuleCatalogueKind.RoleTemplate,
+                ShowInNavigation = false,
+                Version = 3,
+                PermissionKeys = ["branches.view", "branches.manage", "tills.manage", "catalog.view", "catalog.manage", "catalog.approve", "stock.view", "stock.manage", "stock.approve", "stock.transfer", "stock.allocate"],
+                CreatedBy = "System",
+                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+            });
+
             return entries;
         }
     }

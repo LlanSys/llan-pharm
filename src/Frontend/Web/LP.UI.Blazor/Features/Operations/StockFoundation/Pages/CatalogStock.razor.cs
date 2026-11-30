@@ -53,22 +53,47 @@ public partial class CatalogStock
 
     protected override async Task OnInitializedAsync()
     {
-        if (Ready) { await LoadAsync(); }
+        if (Ready)
+        {
+            await LoadAsync();
+        }
     }
-    private bool Can(string permission) => AuthSession.HasPermission(permission);
-    private string LocationName(Guid id) => _locations.FirstOrDefault(item => item.Id == id)?.Name ?? "Location outside this reference page";
-    private string BatchName(Guid id) => _batches.FirstOrDefault(item => item.Id == id)?.Lot ?? "Batch outside this page";
-    private bool Mine(string actor) => actor == AuthSession.CurrentUser?.AppUserId;
+    private bool Can(string permission)
+    {
+        return AuthSession.HasPermission(permission);
+    }
+
+    private string LocationName(Guid id)
+    {
+        return _locations.FirstOrDefault(item => item.Id == id)?.Name ?? "Location outside this reference page";
+    }
+
+    private string BatchName(Guid id)
+    {
+        return _batches.FirstOrDefault(item => item.Id == id)?.Lot ?? "Batch outside this page";
+    }
+
+    private bool Mine(string actor)
+    {
+        return actor == AuthSession.CurrentUser?.AppUserId;
+    }
+
     private async Task<IReadOnlyList<T>> ReadAsync<T>(string route, string query = "")
     {
         var result = await Api.ListAsync<T>(route, query);
 
-        if (!result.IsSuccess) { _message = UserMessageSanitizer.Normalize(result.Message, "Could not load this stock view."); }
+        if (!result.IsSuccess)
+        {
+            _message = UserMessageSanitizer.Normalize(result.Message, "Could not load this stock view.");
+        }
         return result.Data?.Items ?? [];
     }
     private async Task<bool> ChangeAsync<T>(string route, T request)
     {
-        if (_busy) { return false; }
+        if (_busy)
+        {
+            return false;
+        }
         _busy = true;
         _message = null;
 
@@ -91,11 +116,17 @@ public partial class CatalogStock
     }
     private async Task LoadAsync()
     {
-        if (_busy) { return; }
+        if (_busy)
+        {
+            return;
+        }
         _busy = true;
         _message = null;
 
-        try { await LoadCoreAsync(); }
+        try
+        {
+            await LoadCoreAsync();
+        }
         finally { _busy = false; }
     }
     private async Task LoadCoreAsync()
@@ -120,50 +151,79 @@ public partial class CatalogStock
         await TransfersAsync();
         await BalancesAsync();
         await MovementsAsync();
+        await AuthorityAsync();
     }
     private async Task ProductsAsync()
     {
         var result = await Api.ListAsync<ProductResponse>("products", $"?page={_productPage}&search={Uri.EscapeDataString(_search)}");
-        _products = result.Data?.Items ?? []; _moreProducts = result.Data?.HasMore == true;
+        _products = result.Data?.Items ?? [];
+        _moreProducts = result.Data?.HasMore == true;
 
-        if (!result.IsSuccess) { _message = UserMessageSanitizer.Normalize(result.Message, "Could not load products."); }
+        if (!result.IsSuccess)
+        {
+            _message = UserMessageSanitizer.Normalize(result.Message, "Could not load products.");
+        }
     }
     private async Task ProductDetailsAsync()
     {
         var filter = _productId == Guid.Empty ? "" : "&productId=" + _productId.ToString("D");
 
-        if (Can("catalog.view")) { _packs = await ReadAsync<PackResponse>("packs", "?page=0" + filter); }
+        if (Can("catalog.view"))
+        {
+            _packs = await ReadAsync<PackResponse>("packs", "?page=0" + filter);
+        }
         var result = await Api.ListAsync<BatchResponse>("batches", $"?page={_batchPage}" + filter);
-        _batches = result.Data?.Items ?? []; _moreBatches = result.Data?.HasMore == true;
+        _batches = result.Data?.Items ?? [];
+        _moreBatches = result.Data?.HasMore == true;
     }
     private async Task DocumentsAsync()
     {
         var result = await Api.ListAsync<StockDocumentResponse>("documents", $"?page={_documentPage}");
-        _documents = result.Data?.Items ?? []; _moreDocuments = result.Data?.HasMore == true;
+        _documents = result.Data?.Items ?? [];
+        _moreDocuments = result.Data?.HasMore == true;
     }
     private async Task TransfersAsync()
     {
         var result = await Api.ListAsync<StockTransferResponse>("transfers", $"?page={_transferPage}");
-        _transfers = result.Data?.Items ?? []; _moreTransfers = result.Data?.HasMore == true;
+        _transfers = result.Data?.Items ?? [];
+        _moreTransfers = result.Data?.HasMore == true;
     }
     private async Task BalancesAsync()
     {
-        if (_eligibleOnly && _locationId == Guid.Empty) { _message = "Choose a location for an eligibility preview."; return; }
+        if (_eligibleOnly && _locationId == Guid.Empty)
+        {
+            _message = "Choose a location for an eligibility preview.";
+            return;
+        }
         var filter = _locationId == Guid.Empty ? "" : "&locationId=" + _locationId.ToString("D");
         var result = await Api.ListAsync<BalanceResponse>("balances", $"?page={_balancePage}&eligibleOnly={_eligibleOnly.ToString().ToLowerInvariant()}" + filter);
-        _balances = result.Data?.Items ?? []; _moreBalances = result.Data?.HasMore == true;
+        _balances = result.Data?.Items ?? [];
+        _moreBalances = result.Data?.HasMore == true;
 
-        if (!result.IsSuccess) { _message = UserMessageSanitizer.Normalize(result.Message, "Could not load reconciliation."); }
+        if (!result.IsSuccess)
+        {
+            _message = UserMessageSanitizer.Normalize(result.Message, "Could not load reconciliation.");
+        }
     }
     private async Task MovementsAsync()
     {
         var filter = _locationId == Guid.Empty ? "" : "&locationId=" + _locationId.ToString("D");
         var result = await Api.ListAsync<MovementResponse>("movements", $"?page={_movementPage}" + filter);
-        _movements = result.Data?.Items ?? []; _moreMovements = result.Data?.HasMore == true;
+        _movements = result.Data?.Items ?? [];
+        _moreMovements = result.Data?.HasMore == true;
     }
-    private async Task OwnerAsync() { await ChangeAsync("owners", new CreateLegalOwnerRequest(_ownerCode, _ownerName, _registration)); }
-    private async Task BindAsync() { await ChangeAsync($"branches/{_branchId:D}/owner", new BindBranchOwnerRequest(_ownerId, _zone)); }
-    private async Task IngredientAsync() { await ChangeAsync("ingredients", new CreateIngredientRequest(_ingredientCode, _ingredientName)); }
+    private async Task OwnerAsync()
+    {
+        await ChangeAsync("owners", new CreateLegalOwnerRequest(_ownerCode, _ownerName, _registration));
+    }
+    private async Task BindAsync()
+    {
+        await ChangeAsync($"branches/{_branchId:D}/owner", new BindBranchOwnerRequest(_ownerId, _zone));
+    }
+    private async Task IngredientAsync()
+    {
+        await ChangeAsync("ingredients", new CreateIngredientRequest(_ingredientCode, _ingredientName));
+    }
     private async Task FormulationAsync()
     {
         await ChangeAsync("formulations", new CreateFormulationRequest(_formName, _dosageForm, _route, _release, _source, _sourceVersion, _permittedUse,
@@ -178,23 +238,46 @@ public partial class CatalogStock
     {
         var product = _products.FirstOrDefault(item => item.Id == _productId);
 
-        if (product is null) { _message = "Select an approved product."; return; }
+        if (product is null)
+        {
+            _message = "Select an approved product.";
+            return;
+        }
         await ChangeAsync("packs", new CreatePackRequest(product.Id, _packName, _unitsPerPack, product.BaseUnit, _barcode));
     }
-    private async Task LocationAsync() { await ChangeAsync("locations", new CreateLocationRequest(_branchId, _locationCode, _locationName, _locationKind)); }
+    private async Task LocationAsync()
+    {
+        await ChangeAsync("locations", new CreateLocationRequest(_branchId, _locationCode, _locationName, _locationKind));
+    }
     private async Task BatchAsync()
     {
-        if (!_expiry.HasValue) { _message = "Enter the verified manufacturer expiry date."; return; }
+        if (!_expiry.HasValue)
+        {
+            _message = "Enter the verified manufacturer expiry date.";
+            return;
+        }
         await ChangeAsync("batches", new CreateBatchRequest(_ownerId, _productId, _lot, _expiry.Value));
     }
-    private async Task RestrictAsync(BatchResponse batch) { await ChangeAsync($"batches/{batch.Id:D}/restriction", new BatchRestrictionRequest(Guid.CreateVersion7(), !batch.IsBlocked, _restrictionReason)); }
-    private async Task ApproveAsync(string resource, Guid id) { await ChangeAsync($"{resource}/{id:D}/" + (resource == "formulations" ? "verify" : "approve"), new ApprovalRequest(_evidence)); }
+    private async Task RestrictAsync(BatchResponse batch)
+    {
+        await ChangeAsync($"batches/{batch.Id:D}/restriction", new BatchRestrictionRequest(Guid.CreateVersion7(), !batch.IsBlocked, _restrictionReason));
+    }
+    private async Task ApproveAsync(string resource, Guid id)
+    {
+        await ChangeAsync($"{resource}/{id:D}/" + (resource == "formulations" ? "verify" : "approve"), new ApprovalRequest(_evidence));
+    }
     private async Task StageAsync()
     {
         if (await ChangeAsync("documents", new CreateStockDocumentRequest(_documentOperation, _locationId, _kind, _reference, _reason,
-            _lines.Select(item => new StockInputLine(item.BatchId, item.Quantity, item.PackId, item.BaseUnitCost)).ToArray()))) { _documentOperation = Guid.CreateVersion7(); }
+            _lines.Select(item => new StockInputLine(item.BatchId, item.Quantity, item.PackId, item.BaseUnitCost)).ToArray())))
+        {
+            _documentOperation = Guid.CreateVersion7();
+        }
     }
-    private async Task PostAsync(Guid id) { await ChangeAsync($"documents/{id:D}/post", new ApprovalRequest(_evidence)); }
+    private async Task PostAsync(Guid id)
+    {
+        await ChangeAsync($"documents/{id:D}/post", new ApprovalRequest(_evidence));
+    }
     private async Task RejectAsync(string resource, Guid id)
     {
         await ChangeAsync($"{resource}/{id:D}/" + (resource == "documents" ? "reject" : "cancel"), new RejectStockWorkRequest(_reason));
@@ -202,31 +285,53 @@ public partial class CatalogStock
     private async Task TransferAsync()
     {
         if (await ChangeAsync("transfers", new CreateStockTransferRequest(_transferOperation, _locationId, _destinationId, _reference,
-            _transferLines.Select(item => new TransferQuantityLine(item.BatchId, item.Quantity)).ToArray()))) { _transferOperation = Guid.CreateVersion7(); }
+            _transferLines.Select(item => new TransferQuantityLine(item.BatchId, item.Quantity)).ToArray())))
+        {
+            _transferOperation = Guid.CreateVersion7();
+        }
     }
     private async Task IssueAsync(Guid id)
     {
-        if (_busy) { return; }
+        if (_busy)
+        {
+            return;
+        }
         _busy = true;
 
         try
         {
             var result = await Api.IssueAsync(id);
 
-            if (result.IsSuccess) { await LoadCoreAsync(); }
-            else { _message = UserMessageSanitizer.Normalize(result.Message, "Transfer issue failed."); }
+            if (result.IsSuccess)
+            {
+                await LoadCoreAsync();
+            }
+            else
+            {
+                _message = UserMessageSanitizer.Normalize(result.Message, "Transfer issue failed.");
+            }
         }
         finally { _busy = false; }
     }
     private async Task ReceiveAsync()
     {
         if (await ChangeAsync($"transfers/{_receiveTransferId:D}/receive", new ReceiveStockTransferRequest(_receiveOperation, _receiveReference,
-            _receiveLines.Select(item => new TransferQuantityLine(item.BatchId, item.Quantity)).ToArray(), _quarantineId))) { _receiveOperation = Guid.CreateVersion7(); }
+            _receiveLines.Select(item => new TransferQuantityLine(item.BatchId, item.Quantity)).ToArray(), _quarantineId)))
+        {
+            _receiveOperation = Guid.CreateVersion7();
+        }
     }
-    private void SelectImport(InputFileChangeEventArgs args) { _importFile = args.File; }
+    private void SelectImport(InputFileChangeEventArgs args)
+    {
+        _importFile = args.File;
+    }
     private async Task ImportAsync()
     {
-        if (_importFile is null) { _message = "Choose a stock CSV file first."; return; }
+        if (_importFile is null)
+        {
+            _message = "Choose a stock CSV file first.";
+            return;
+        }
 
         try
         {
@@ -235,7 +340,10 @@ public partial class CatalogStock
             var content = await reader.ReadToEndAsync();
             var rows = OpeningStockCsv.Read(new StringReader(content));
 
-            if (await ChangeAsync("opening-import/preview", new PreviewOpeningImportRequest(_importOperation, _locationId, _reference, _reason, rows))) { _importOperation = Guid.CreateVersion7(); }
+            if (await ChangeAsync("opening-import/preview", new PreviewOpeningImportRequest(_importOperation, _locationId, _reference, _reason, rows)))
+            {
+                _importOperation = Guid.CreateVersion7();
+            }
         }
         catch (Exception error) when (error is FormatException or MalformedLineException or IOException)
         {
@@ -245,12 +353,21 @@ public partial class CatalogStock
     }
     private string[] DocumentActions(StockDocumentResponse row)
     {
-        if (row.CancelledAt.HasValue || row.PostedBy is not null) { return []; }
+        if (row.CancelledAt.HasValue || row.PostedBy is not null)
+        {
+            return [];
+        }
         var actions = new List<string>();
 
-        if (Can("stock.approve") && !Mine(row.CreatedBy)) { actions.Add("Post Reviewed Stock"); }
+        if (Can("stock.approve") && !Mine(row.CreatedBy))
+        {
+            actions.Add("Post Reviewed Stock");
+        }
 
-        if (Can("stock.manage")) { actions.Add("Reject Draft"); }
+        if (Can("stock.manage"))
+        {
+            actions.Add("Reject Draft");
+        }
         return actions.ToArray();
     }
     private Task DocumentActionAsync(StockDocumentResponse row, string action)
@@ -259,14 +376,26 @@ public partial class CatalogStock
     }
     private string[] TransferActions(StockTransferResponse row)
     {
-        if (row.CancelledAt.HasValue) { return []; }
+        if (row.CancelledAt.HasValue)
+        {
+            return [];
+        }
         var actions = new List<string>();
 
-        if (row.ApprovedBy is null && Can("stock.approve") && !Mine(row.CreatedBy)) { actions.Add("Approve"); }
+        if (row.ApprovedBy is null && Can("stock.approve") && !Mine(row.CreatedBy))
+        {
+            actions.Add("Approve");
+        }
 
-        if (row.IssuedAt is null && row.ApprovedBy is not null && Can("stock.transfer")) { actions.Add("Issue Approved Stock"); }
+        if (row.IssuedAt is null && row.ApprovedBy is not null && Can("stock.transfer"))
+        {
+            actions.Add("Issue Approved Stock");
+        }
 
-        if (row.IssuedAt is null && Can("stock.transfer")) { actions.Add("Cancel Draft"); }
+        if (row.IssuedAt is null && Can("stock.transfer"))
+        {
+            actions.Add("Cancel Draft");
+        }
         return actions.ToArray();
     }
     private Task TransferActionAsync(StockTransferResponse row, string action)
@@ -287,10 +416,16 @@ public partial class CatalogStock
             _productId = pack.ProductId;
             await ProductDetailsAsync();
 
-            if (!_packs.Any(item => item.Id == pack.Id)) { _packs = [pack, .. _packs]; }
+            if (!_packs.Any(item => item.Id == pack.Id))
+            {
+                _packs = [pack, .. _packs];
+            }
             _lines[0].PackId = pack.Id;
             _message = $"Pack selected: {pack.Name}, {pack.UnitsPerPack} {pack.BaseUnit} per pack.";
         }
-        else { _message = UserMessageSanitizer.Normalize(result.Message, "The barcode is unavailable."); }
+        else
+        {
+            _message = UserMessageSanitizer.Normalize(result.Message, "The barcode is unavailable.");
+        }
     }
 }

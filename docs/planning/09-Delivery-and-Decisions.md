@@ -19,6 +19,8 @@ Complete the documentation baseline before cloning or implementing product workf
 | CONF 07 | Dedicated mobile apps and customer ordering are lower priority |
 | CONF 08 | StarterTemplate is the cloud baseline after documentation |
 | CONF 09 | Arbitrary supported split tender combinations and pharmacy specific stock and prescription detail are required |
+| CONF 10 | Maximum offline duration is 12 hours per working shift, confirmed 30 November 2026 |
+| CONF 11 | Signed stock budgets may be delivered through read-only device-proof endpoints; management requires MFA and stock.allocate, and expiry/revocation does not release stock, approved 30 November 2026 |
 
 ## Proposed decisions requiring review
 
@@ -27,8 +29,8 @@ Complete the documentation baseline before cloning or implementing product workf
 | DEC 01 | ISD means Initial System Design in this pack | Product owner before baseline approval |
 | DEC 02 | Use Blazor WebAssembly PWA for tills retaining connected Blazor portal | Architect after durability and hardware proof |
 | DEC 03 | Select one cloud database provider PostgreSQL proposed SQL Server alternative | Product owner and operations before clone rename |
-| DEC 04 | Allocate finite batch selling authority to each offline till | Inventory owner before offline implementation |
-| DEC 05 | Maximum offline duration 12 hours with high risk workflows restricted | Pharmacist security and operations before pilot |
+| DEC 04 | Finite signed till stock budgets and reservation/device-delivery boundary approved by owner on 30 November 2026; authorized consumption and settlement remain separate gates | Inventory owner before checkout and pilot |
+| DEC 05 | Maximum offline duration 12 hours per working shift confirmed by owner on 30 November 2026; high risk workflow restrictions remain under review | Pharmacist security and operations before pilot |
 | DEC 06 | Moving weighted average costing by legal entity and product | Accountant before inventory and ledger implementation |
 | DEC 07 | Define fiscal provider route merchant registrations and outage document policy | Tax owner before production integration |
 | DEC 08 | Confirm authorized catalog interaction data rights update and freshness rules | Pharmacist and data steward before import |
@@ -109,3 +111,7 @@ Implementation milestone 3 is complete as a Stage 3 foundation slice. Operations
 Local verification passed: full Release build, 308 unit, 69 architecture and 11 stock PostgreSQL/API/component cases; eight existing enrollment/readiness regressions also passed earlier in the milestone. Desktop/narrow static component layouts were inspected. See [scope, migration/run instructions, tradeoffs and evidence](../development/catalog-stock-foundation.md). Human signed-in acceptance and deployment remain separate.
 
 This does not complete Stage 3 procurement, catalog lifecycle, non-expiring-stock policy, valuation, financial opening balances or stocktake orchestration. Signed bounded stock/staff authority remains the next dependent slice before real independent offline checkout. Clinical, tax, retention and recovery decisions remain under their existing owners.
+
+## Signed allocation checkpoint — 30 November 2026
+
+[Milestone 4](../development/signed-stock-allocations.md) is implemented and locally verified: 316 unit, 71 architecture, 30 PostgreSQL/API/migration/browser and 19 Edge module/storage cases passed, plus final component/layout checks. The owner confirmed the fixed 12-hour working-shift maximum and explicitly approved the device-proof API and reservation rules. Signed budgets remain separate from consumable sale authority. Expiry/revocation cannot release stock; consumption, settlement, staff/professional authorization and restore fencing remain prerequisite work before checkout/pilot acceptance. No application database or deployment was changed.

@@ -2,6 +2,7 @@ using LP.SharedKernel.Dtos.Common;
 using LP.SharedKernel.Features.Operations.StockFoundation.Dtos;
 
 namespace LP.Application.Features.Operations.StockFoundation;
+
 internal sealed partial class StockFoundationHandler
 {
     public async Task<AppResponse<PackResponse>> Handle(FindPackQuery command, CancellationToken ct)
@@ -101,6 +102,6 @@ internal sealed partial class StockFoundationHandler
         }
 
         var rows = await unit.StockLedger.ReadAsync(command.LocationId, command.Page, date, ct).ConfigureAwait(false);
-        return AppResponses.Success(Page(rows.Select(item => new BalanceResponse(item.LocationId, item.BatchId, item.Quantity, item.LedgerQuantity, item.ProductName, item.BaseUnit, item.ExpiryDate, item.IsBlocked, item.LocationKind)).ToArray()));
+        return AppResponses.Success(Page(rows.Select(item => new BalanceResponse(item.LocationId, item.BatchId, item.Quantity, item.LedgerQuantity, item.ProductName, item.BaseUnit, item.ExpiryDate, item.IsBlocked, item.LocationKind, item.HeldQuantity)).ToArray()));
     }
 }

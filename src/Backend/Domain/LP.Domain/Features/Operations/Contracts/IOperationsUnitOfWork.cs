@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.StockAuthority.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Contracts;
 using LP.Domain.Shared.Contracts;
@@ -8,21 +9,77 @@ namespace LP.Domain.Features.Operations.Contracts;
 
 public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
 {
-    IRepository<PharmacyBranch> Branches { get; }
-    IRepository<TillRegistration> Tills { get; }
-    IRepository<EnrollmentAudit> Audit { get; }
-    IStockLedgerReader StockLedger { get; }
-    IRepository<LegalOwner> LegalOwners { get; }
-    IRepository<CatalogIngredient> CatalogIngredients { get; }
-    IRepository<CatalogFormulation> CatalogFormulations { get; }
-    IRepository<CatalogProduct> CatalogProducts { get; }
-    IRepository<ProductPack> ProductPacks { get; }
-    IRepository<StockLocation> StockLocations { get; }
-    IRepository<StockBatch> StockBatches { get; }
-    IRepository<StockBalance> StockBalances { get; }
-    IRepository<StockDocument> StockDocuments { get; }
-    IRepository<StockTransfer> StockTransfers { get; }
-    IRepository<InventoryEvent> InventoryEvents { get; }
-    IRepository<StockMovement> StockMovements { get; }
+    IRepository<PharmacyBranch> Branches
+    {
+        get;
+    }
+    IRepository<TillRegistration> Tills
+    {
+        get;
+    }
+    IRepository<EnrollmentAudit> Audit
+    {
+        get;
+    }
+    IStockLedgerReader StockLedger
+    {
+        get;
+    }
+    IRepository<LegalOwner> LegalOwners
+    {
+        get;
+    }
+    IRepository<CatalogIngredient> CatalogIngredients
+    {
+        get;
+    }
+    IRepository<CatalogFormulation> CatalogFormulations
+    {
+        get;
+    }
+    IRepository<CatalogProduct> CatalogProducts
+    {
+        get;
+    }
+    IRepository<ProductPack> ProductPacks
+    {
+        get;
+    }
+    IRepository<StockLocation> StockLocations
+    {
+        get;
+    }
+    IRepository<StockBatch> StockBatches
+    {
+        get;
+    }
+    IRepository<StockBalance> StockBalances
+    {
+        get;
+    }
+    IRepository<StockDocument> StockDocuments
+    {
+        get;
+    }
+    IRepository<StockTransfer> StockTransfers
+    {
+        get;
+    }
+    IRepository<InventoryEvent> InventoryEvents
+    {
+        get;
+    }
+    IRepository<StockMovement> StockMovements
+    {
+        get;
+    }
+    IRepository<StockAuthorityWindow> AuthorityWindows
+    {
+        get;
+    }
+    IRepository<StockAllocation> StockAllocations
+    {
+        get;
+    }
     Task LockTenantAsync(CancellationToken cancellationToken);
 }

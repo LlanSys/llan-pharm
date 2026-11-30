@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.StockAuthority.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Contracts;
 using LP.Persistence.Features.Operations.StockFoundation.Repositories;
@@ -37,6 +38,9 @@ public sealed class OperationsUnitOfWork(OperationsDBContext db, IPublisher publ
     public IRepository<StockTransfer> StockTransfers { get; } = new Repository<StockTransfer>(db);
     public IRepository<InventoryEvent> InventoryEvents { get; } = new Repository<InventoryEvent>(db);
     public IRepository<StockMovement> StockMovements { get; } = new Repository<StockMovement>(db);
+
+    public IRepository<StockAuthorityWindow> AuthorityWindows { get; } = new Repository<StockAuthorityWindow>(db);
+    public IRepository<StockAllocation> StockAllocations { get; } = new Repository<StockAllocation>(db);
 
     public async Task LockTenantAsync(CancellationToken cancellationToken)
     {

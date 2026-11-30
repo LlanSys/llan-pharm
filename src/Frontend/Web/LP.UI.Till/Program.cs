@@ -1,3 +1,5 @@
+using LP.UI.Till.Features.Operations.StockAuthority.Contracts.Interfaces;
+using LP.UI.Till.Features.Operations.StockAuthority.Services;
 using LP.UI.Till;
 using LP.UI.Till.Features.Offline.Readiness.Contracts.Interfaces;
 using LP.UI.Till.Features.Offline.Readiness.Services;
@@ -8,6 +10,7 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<ITillStockAuthorityStore, BrowserStockAuthorityStore>();
 builder.Services.AddScoped<ITillReadinessStore, BrowserTillReadinessStore>();
 
 await builder.Build().RunAsync().ConfigureAwait(true);

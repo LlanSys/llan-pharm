@@ -2,9 +2,12 @@ using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.SharedKernel.Dtos.Common;
 
 namespace LP.Application.Features.Operations.StockFoundation;
+
 internal sealed partial class StockFoundationHandler
 {
-    public Task<AppResponse<Guid>> Handle(CreateStockTransferCommand command, CancellationToken ct) => WriteAsync(async () =>
+    public Task<AppResponse<Guid>> Handle(CreateStockTransferCommand command, CancellationToken ct)
+    {
+        return WriteAsync(async () =>
     {
         var r = command.Request;
         var canonical = Canonical(r);
@@ -15,7 +18,7 @@ internal sealed partial class StockFoundationHandler
             return prior.Canonical == canonical ? AppResponses.Success(prior.Id) : Fail("That transfer operation has different content.");
         }
 
-        if (await unit.StockDocuments.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await unit.InventoryEvents.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false))
+        if (await unit.StockDocuments.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await unit.InventoryEvents.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await AuthorityOperationTakenAsync(r.OperationId, ct).ConfigureAwait(false))
         {
             return Fail("That operation identifier is already in use.");
         }
@@ -69,194 +72,217 @@ internal sealed partial class StockFoundationHandler
         await unit.StockTransfers.CreateAsync(row, ct).ConfigureAwait(false);
         return await SaveAsync(row.Id, ct).ConfigureAwait(false);
     }, ct);
-    public Task<AppResponse<Guid>> Handle(ApproveStockTransferCommand command, CancellationToken ct) => WriteAsync(async () =>
+    }
+
+    public Task<AppResponse<Guid>> Handle(ApproveStockTransferCommand command, CancellationToken ct)
     {
-        var row = await unit.StockTransfers.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
-
-        if (row is null || !row.Approve(Actor, command.Request.Evidence, Now))
+        return WriteAsync(async () =>
         {
-            return Fail("A different authorized approver must approve this transfer.");
-        }
+            var row = await unit.StockTransfers.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
 
-        await unit.StockTransfers.UpdateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
-    public Task<AppResponse<Guid>> Handle(IssueStockTransferCommand command, CancellationToken ct) => WriteAsync(async () =>
+            if (row is null || !row.Approve(Actor, command.Request.Evidence, Now))
+            {
+                return Fail("A different authorized approver must approve this transfer.");
+            }
+
+            await unit.StockTransfers.UpdateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(IssueStockTransferCommand command, CancellationToken ct)
     {
-        var row = await unit.StockTransfers.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
-
-        if (row is null)
+        return WriteAsync(async () =>
         {
-            return Fail("The transfer is unavailable.");
-        }
+            var row = await unit.StockTransfers.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
 
-        if (row.IssuedAt.HasValue)
-        {
-            return AppResponses.Success(row.Id);
-        }
-
-        if (row.CancelledAt.HasValue)
-        {
-            return Fail("The transfer was cancelled.");
-        }
-
-        if (!row.ApprovedAt.HasValue)
-        {
-            return Fail("Approve the transfer before issuing stock.");
-        }
-
-        var source = await ActiveLocationAsync(row.SourceId, ct).ConfigureAwait(false);
-        var destination = await ActiveLocationAsync(row.DestinationId, ct).ConfigureAwait(false);
-
-        if (source is null || destination is null || source.LegalOwnerId != row.LegalOwnerId || destination.LegalOwnerId != row.LegalOwnerId)
-        {
-            return Fail("Transfer ownership or branch access is unavailable.");
-        }
-
-        var ids = row.Lines.Select(item => item.BatchId).ToArray();
-        var batches = await unit.StockBatches.ListAsync(query => query.Where(item => ids.Contains(item.Id) && item.LegalOwnerId == row.LegalOwnerId), ct).ConfigureAwait(false);
-
-        if (batches.Count != ids.Length)
-        {
-            return Fail("A batch is unavailable for this transfer.");
-        }
-
-        var(positions, consistent) = await PositionsAsync([source.Id], ids, ct).ConfigureAwait(false);
-
-        if (!consistent)
-        {
-            return Fail("Stock and ledger do not reconcile. Transfer issue is blocked.");
-        }
-
-        var now = Now;
-        var date = await BusinessDateAsync(destination, now, ct).ConfigureAwait(false);
-
-        if (destination.Kind == "Available" && !await ProductsApprovedAsync(batches, ct).ConfigureAwait(false))
-        {
-            return Fail("A transfer product is retired or not approved for available storage.");
-        }
-
-        foreach (var line in row.Lines)
-        {
-            if ((positions.GetValueOrDefault((source.Id, line.BatchId))?.Quantity ?? 0) < line.Quantity)
+            if (row is null)
             {
-                return Fail("Transfer quantity exceeds the remaining source stock.");
+                return Fail("The transfer is unavailable.");
             }
 
-            if (destination.Kind == "Available" && !batches.Single(item => item.Id == line.BatchId).IsEligible(date))
+            if (row.IssuedAt.HasValue)
             {
-                return Fail("Restricted or expiring batches must move into quarantine.");
+                return AppResponses.Success(row.Id);
             }
-        }
 
-        var operationId = Guid.CreateVersion7();
-        row.Issue(operationId, now);
-        await unit.InventoryEvents.CreateAsync(new InventoryEvent(operationId, "TransferIssued", row.Id, row.Canonical, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+            if (row.CancelledAt.HasValue)
+            {
+                return Fail("The transfer was cancelled.");
+            }
 
-        foreach (var line in row.Lines)
-        {
-            await ApplyAsync(positions, source.Id, line.BatchId, -line.Quantity, ct).ConfigureAwait(false);
-            await unit.StockMovements.CreateAsync(new StockMovement(operationId, row.LegalOwnerId, source.Id, line.BatchId, -line.Quantity, line.ProductSnapshot, line.BaseUnit, null, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
-        }
+            if (!row.ApprovedAt.HasValue)
+            {
+                return Fail("Approve the transfer before issuing stock.");
+            }
 
-        await unit.StockTransfers.UpdateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
-    public Task<AppResponse<Guid>> Handle(ReceiveStockTransferCommand command, CancellationToken ct) => WriteAsync(async () =>
+            var source = await ActiveLocationAsync(row.SourceId, ct).ConfigureAwait(false);
+            var destination = await ActiveLocationAsync(row.DestinationId, ct).ConfigureAwait(false);
+
+            if (source is null || destination is null || source.LegalOwnerId != row.LegalOwnerId || destination.LegalOwnerId != row.LegalOwnerId)
+            {
+                return Fail("Transfer ownership or branch access is unavailable.");
+            }
+
+            var ids = row.Lines.Select(item => item.BatchId).ToArray();
+            var batches = await unit.StockBatches.ListAsync(query => query.Where(item => ids.Contains(item.Id) && item.LegalOwnerId == row.LegalOwnerId), ct).ConfigureAwait(false);
+
+            if (batches.Count != ids.Length)
+            {
+                return Fail("A batch is unavailable for this transfer.");
+            }
+
+            var (positions, consistent) = await PositionsAsync([source.Id], ids, ct).ConfigureAwait(false);
+
+            if (!consistent)
+            {
+                return Fail("Stock and ledger do not reconcile. Transfer issue is blocked.");
+            }
+
+            var heldRows = await unit.StockAllocations.ListAsync(q => q.Where(x => x.LocationId == source.Id && ids.Contains(x.BatchId))
+                .GroupBy(x => x.BatchId).Select(g => new { BatchId = g.Key, Quantity = g.Sum(x => x.Quantity) }), ct).ConfigureAwait(false);
+
+            var held = heldRows.ToDictionary(x => x.BatchId, x => x.Quantity);
+
+            if (row.Lines.Any(line => line.Quantity > (positions.GetValueOrDefault((source.Id, line.BatchId))?.Quantity ?? 0)
+                - held.GetValueOrDefault(line.BatchId)))
+            {
+                return Fail("Transfer quantity exceeds stock not reserved for offline tills.");
+            }
+            var now = Now;
+            var date = await BusinessDateAsync(destination, now, ct).ConfigureAwait(false);
+
+            if (destination.Kind == "Available" && !await ProductsApprovedAsync(batches, ct).ConfigureAwait(false))
+            {
+                return Fail("A transfer product is retired or not approved for available storage.");
+            }
+
+            foreach (var line in row.Lines)
+            {
+                if ((positions.GetValueOrDefault((source.Id, line.BatchId))?.Quantity ?? 0) < line.Quantity)
+                {
+                    return Fail("Transfer quantity exceeds the remaining source stock.");
+                }
+
+                if (destination.Kind == "Available" && !batches.Single(item => item.Id == line.BatchId).IsEligible(date))
+                {
+                    return Fail("Restricted or expiring batches must move into quarantine.");
+                }
+            }
+
+            var operationId = Guid.CreateVersion7();
+            row.Issue(operationId, now);
+            await unit.InventoryEvents.CreateAsync(new InventoryEvent(operationId, "TransferIssued", row.Id, row.Canonical, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+
+            foreach (var line in row.Lines)
+            {
+                await ApplyAsync(positions, source.Id, line.BatchId, -line.Quantity, ct).ConfigureAwait(false);
+                await unit.StockMovements.CreateAsync(new StockMovement(operationId, row.LegalOwnerId, source.Id, line.BatchId, -line.Quantity, line.ProductSnapshot, line.BaseUnit, null, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+            }
+
+            await unit.StockTransfers.UpdateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(ReceiveStockTransferCommand command, CancellationToken ct)
     {
-        var r = command.Request;
-        var canonical = Canonical(r);
-        var replay = await ReplayAsync(r.OperationId, "TransferReceived", command.Id, canonical, ct).ConfigureAwait(false);
-
-        if (replay is not null)
+        return WriteAsync(async () =>
         {
-            return replay;
-        }
+            var r = command.Request;
+            var canonical = Canonical(r);
+            var replay = await ReplayAsync(r.OperationId, "TransferReceived", command.Id, canonical, ct).ConfigureAwait(false);
 
-        if (await unit.StockDocuments.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await unit.StockTransfers.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false))
-        {
-            return Fail("That operation identifier is already in use.");
-        }
-
-        var normalizedReference = r.Reference.Trim().ToUpperInvariant();
-
-        if (await unit.InventoryEvents.AnyAsync(item => item.Kind == "TransferReceived" &&
-            item.SourceId == command.Id && item.Reference == normalizedReference, ct).ConfigureAwait(false))
-        {
-            return Fail("This receipt reference was already recorded for the transfer. Refresh custody before retrying.");
-        }
-
-        var row = await unit.StockTransfers.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
-
-        if (row is null || !row.IssuedAt.HasValue)
-        {
-            return Fail("Only issued stock can be received.");
-        }
-
-        var destination = await ActiveLocationAsync(row.DestinationId, ct).ConfigureAwait(false);
-        var location = r.QuarantineLocationId.HasValue ? await ActiveLocationAsync(r.QuarantineLocationId.Value, ct).ConfigureAwait(false) : destination;
-
-        if (destination is null || location is null || location.LegalOwnerId != row.LegalOwnerId || (r.QuarantineLocationId.HasValue && (location.BranchId != destination.BranchId || location.Kind != "Quarantine")))
-        {
-            return Fail("Receive at the designated destination, or its branch's quarantine location.");
-        }
-
-        var ids = r.Lines.Select(item => item.BatchId).ToArray();
-
-        if (ids.Distinct().Count() != ids.Length)
-        {
-            return Fail("List each received batch once.");
-        }
-
-        var batches = await unit.StockBatches.ListAsync(query => query.Where(item => ids.Contains(item.Id) && item.LegalOwnerId == row.LegalOwnerId), ct).ConfigureAwait(false);
-        var(positions, consistent) = await PositionsAsync([location.Id], ids, ct).ConfigureAwait(false);
-
-        if (!consistent)
-        {
-            return Fail("Stock and ledger do not reconcile. Receipt is blocked.");
-        }
-
-        var now = Now;
-        var date = await BusinessDateAsync(location, now, ct).ConfigureAwait(false);
-
-        if (location.Kind == "Available" && !await ProductsApprovedAsync(batches, ct).ConfigureAwait(false))
-        {
-            return Fail("A received product is retired or not approved. Receive physical custody into quarantine.");
-        }
-
-        foreach (var line in r.Lines)
-        {
-            var planned = row.Lines.SingleOrDefault(item => item.BatchId == line.BatchId);
-
-            if (planned is null || line.Quantity > planned.Quantity - planned.Received)
+            if (replay is not null)
             {
-                return Fail("Receipt exceeds the issued quantity still in transit.");
+                return replay;
             }
 
-            var batch = batches.SingleOrDefault(item => item.Id == line.BatchId);
-
-            if (batch is null || (location.Kind == "Available" && !batch.IsEligible(date)))
+            if (await unit.StockDocuments.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await unit.StockTransfers.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await AuthorityOperationTakenAsync(r.OperationId, ct).ConfigureAwait(false))
             {
-                return Fail("Receive this batch into branch quarantine because its eligibility changed in transit.");
+                return Fail("That operation identifier is already in use.");
             }
 
-            if (!(positions.GetValueOrDefault((location.Id, line.BatchId)) ?? new StockBalance(location.Id, line.BatchId, Actor)).CanApply(line.Quantity))
+            var normalizedReference = r.Reference.Trim().ToUpperInvariant();
+
+            if (await unit.InventoryEvents.AnyAsync(item => item.Kind == "TransferReceived" &&
+                item.SourceId == command.Id && item.Reference == normalizedReference, ct).ConfigureAwait(false))
             {
-                return Fail("Receipt exceeds supported stock capacity.");
+                return Fail("This receipt reference was already recorded for the transfer. Refresh custody before retrying.");
             }
-        }
 
-        await unit.InventoryEvents.CreateAsync(new InventoryEvent(r.OperationId, "TransferReceived", row.Id, canonical, Actor, now, r.Reference) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+            var row = await unit.StockTransfers.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
 
-        foreach (var line in r.Lines)
-        {
-            var planned = row.Lines.Single(item => item.BatchId == line.BatchId);
-            planned.Receive(line.Quantity);
-            await ApplyAsync(positions, location.Id, line.BatchId, line.Quantity, ct).ConfigureAwait(false);
-            await unit.StockMovements.CreateAsync(new StockMovement(r.OperationId, row.LegalOwnerId, location.Id, line.BatchId, line.Quantity, planned.ProductSnapshot, planned.BaseUnit, null, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
-        }
+            if (row is null || !row.IssuedAt.HasValue)
+            {
+                return Fail("Only issued stock can be received.");
+            }
 
-        await unit.StockTransfers.UpdateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
+            var destination = await ActiveLocationAsync(row.DestinationId, ct).ConfigureAwait(false);
+            var location = r.QuarantineLocationId.HasValue ? await ActiveLocationAsync(r.QuarantineLocationId.Value, ct).ConfigureAwait(false) : destination;
+
+            if (destination is null || location is null || location.LegalOwnerId != row.LegalOwnerId || (r.QuarantineLocationId.HasValue && (location.BranchId != destination.BranchId || location.Kind != "Quarantine")))
+            {
+                return Fail("Receive at the designated destination, or its branch's quarantine location.");
+            }
+
+            var ids = r.Lines.Select(item => item.BatchId).ToArray();
+
+            if (ids.Distinct().Count() != ids.Length)
+            {
+                return Fail("List each received batch once.");
+            }
+
+            var batches = await unit.StockBatches.ListAsync(query => query.Where(item => ids.Contains(item.Id) && item.LegalOwnerId == row.LegalOwnerId), ct).ConfigureAwait(false);
+            var (positions, consistent) = await PositionsAsync([location.Id], ids, ct).ConfigureAwait(false);
+
+            if (!consistent)
+            {
+                return Fail("Stock and ledger do not reconcile. Receipt is blocked.");
+            }
+
+            var now = Now;
+            var date = await BusinessDateAsync(location, now, ct).ConfigureAwait(false);
+
+            if (location.Kind == "Available" && !await ProductsApprovedAsync(batches, ct).ConfigureAwait(false))
+            {
+                return Fail("A received product is retired or not approved. Receive physical custody into quarantine.");
+            }
+
+            foreach (var line in r.Lines)
+            {
+                var planned = row.Lines.SingleOrDefault(item => item.BatchId == line.BatchId);
+
+                if (planned is null || line.Quantity > planned.Quantity - planned.Received)
+                {
+                    return Fail("Receipt exceeds the issued quantity still in transit.");
+                }
+
+                var batch = batches.SingleOrDefault(item => item.Id == line.BatchId);
+
+                if (batch is null || (location.Kind == "Available" && !batch.IsEligible(date)))
+                {
+                    return Fail("Receive this batch into branch quarantine because its eligibility changed in transit.");
+                }
+
+                if (!(positions.GetValueOrDefault((location.Id, line.BatchId)) ?? new StockBalance(location.Id, line.BatchId, Actor)).CanApply(line.Quantity))
+                {
+                    return Fail("Receipt exceeds supported stock capacity.");
+                }
+            }
+
+            await unit.InventoryEvents.CreateAsync(new InventoryEvent(r.OperationId, "TransferReceived", row.Id, canonical, Actor, now, r.Reference) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+
+            foreach (var line in r.Lines)
+            {
+                var planned = row.Lines.Single(item => item.BatchId == line.BatchId);
+                planned.Receive(line.Quantity);
+                await ApplyAsync(positions, location.Id, line.BatchId, line.Quantity, ct).ConfigureAwait(false);
+                await unit.StockMovements.CreateAsync(new StockMovement(r.OperationId, row.LegalOwnerId, location.Id, line.BatchId, line.Quantity, planned.ProductSnapshot, planned.BaseUnit, null, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+            }
+
+            await unit.StockTransfers.UpdateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
 }

@@ -2,9 +2,12 @@ using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.SharedKernel.Dtos.Common;
 
 namespace LP.Application.Features.Operations.StockFoundation;
+
 internal sealed partial class StockFoundationHandler
 {
-    public Task<AppResponse<Guid>> Handle(PreviewOpeningImportCommand command, CancellationToken ct) => WriteAsync(async () =>
+    public Task<AppResponse<Guid>> Handle(PreviewOpeningImportCommand command, CancellationToken ct)
+    {
+        return WriteAsync(async () =>
     {
         var r = command.Request;
         var canonical = Canonical(r);
@@ -15,7 +18,7 @@ internal sealed partial class StockFoundationHandler
             return prior.Canonical == canonical ? AppResponses.Success(prior.Id) : Fail("That import identifier already has different content.");
         }
 
-        if (await unit.InventoryEvents.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await unit.StockTransfers.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false))
+        if (await unit.InventoryEvents.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await unit.StockTransfers.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await AuthorityOperationTakenAsync(r.OperationId, ct).ConfigureAwait(false))
         {
             return Fail("That import identifier is already in use.");
         }
@@ -73,7 +76,7 @@ internal sealed partial class StockFoundationHandler
         }
 
         var ids = batches.Select(item => item.Id).ToArray();
-        var(positions, consistent) = await PositionsAsync([location.Id], ids, ct).ConfigureAwait(false);
+        var (positions, consistent) = await PositionsAsync([location.Id], ids, ct).ConfigureAwait(false);
 
         if (!consistent)
         {
@@ -119,4 +122,5 @@ internal sealed partial class StockFoundationHandler
         await unit.StockDocuments.CreateAsync(row, ct).ConfigureAwait(false);
         return await SaveAsync(row.Id, ct).ConfigureAwait(false);
     }, ct);
+    }
 }

@@ -8,6 +8,7 @@ on:
       - "src/Backend/**"
       - "src/Shared/**"
       - "tests/LP.Tests.Integration/**"
+      - "tests/LP.Tests.Unit/Domain/Operations/**"
       - "tests/LP.Tests.Browser/**"
       - ".github/workflows/till-ci.yml"
       - "Directory.*.props"
@@ -20,6 +21,7 @@ on:
       - "src/Backend/**"
       - "src/Shared/**"
       - "tests/LP.Tests.Integration/**"
+      - "tests/LP.Tests.Unit/Domain/Operations/**"
       - "tests/LP.Tests.Browser/**"
       - ".github/workflows/till-ci.yml"
       - "Directory.*.props"
@@ -55,10 +57,12 @@ jobs:
       - name: Install Chromium
         working-directory: tests/LP.Tests.Browser
         run: npx playwright install --with-deps chromium
+      - name: Generate and verify signed allocation fixture
+        run: dotnet test tests/LP.Tests.Unit/LP.Tests.Unit.csproj -c Release --filter FullyQualifiedName~StockAuthorityInvariantTests -p:UseSharedCompilation=false
       - name: Verify transactional storage and offline reload
         working-directory: tests/LP.Tests.Browser
         run: npm test
-      - name: Verify real API enrollment and lost-response recovery
+      - name: Verify real API enrollment, allocation and offline recovery
         run: dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj -c Release --filter Category=BrowserAcceptance -p:UseSharedCompilation=false
       - name: Retain browser evidence
         if: always()
@@ -68,4 +72,5 @@ jobs:
           path: |
             tmp/verification/till/*.png
             tmp/verification/enrollment/*.png
+            tmp/verification/authority/*.png
           if-no-files-found: ignore

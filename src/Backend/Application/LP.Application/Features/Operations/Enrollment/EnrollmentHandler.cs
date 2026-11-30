@@ -153,6 +153,10 @@ internal sealed class EnrollmentHandler(IOperationsUnitOfWork unit, ICurrentTena
                 var locations = (await unit.StockLocations.ListAsync(query => query.Where(item => item.BranchId == branch.Id)
                     .Select(item => item.Id), ct).ConfigureAwait(false)).ToArray();
 
+                if (await unit.AuthorityWindows.AnyAsync(x => x.BranchId == branch.Id && !x.ClosedAt.HasValue, ct).ConfigureAwait(false))
+                {
+                    return AppResponses.Failure<bool>("Close empty allocation windows or settle outstanding till authority before branch deactivation.");
+                }
                 var ledgerStock = await unit.StockMovements.FirstOrDefaultAsync(query => query.Where(item => locations.Contains(item.LocationId))
                     .GroupBy(item => new { item.LocationId, item.BatchId }).Where(group => group.Sum(item => item.Delta) != 0)
                     .Select(group => (Guid?)group.Key.BatchId), ct).ConfigureAwait(false);

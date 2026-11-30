@@ -1,4 +1,6 @@
 @page "/"
+@using LP.UI.Till.Features.Operations.StockAuthority.Contracts.Interfaces
+@inject ITillStockAuthorityStore AuthorityStore
 @inject ITillReadinessStore TillStore
 @inject ILogger<StorageReadiness> Logger
 
@@ -59,7 +61,7 @@
             @if (_readiness?.Registered == true)
             {
                 <p><strong>@_readiness.DeviceName</strong> is registered with <strong>@_readiness.BranchName</strong> in this browser profile.</p>
-                <p>This is the saved registration. Current server access must be checked when connecting. No stock or sales access has been assigned.</p>
+                <p>This is the saved registration. Current server access must be checked when connecting. Registration alone does not enable sales or dispensing.</p>
             }
             else
             {
@@ -69,7 +71,8 @@
                     <label for="pairing-code">Pairing code</label>
                     <input id="pairing-code"
                            type="password"
-                           @bind="_pairingCode" @bind:event="oninput"
+                           @bind="_pairingCode"
+                           @bind:event="oninput"
                            maxlength="138"
                            autocomplete="off"
                            spellcheck="false"
@@ -80,6 +83,34 @@
                 <p>No stock or sales access is assigned by registration.</p>
             }
         </section>
+        @if (_readiness?.Registered == true)
+        {
+            <section class="status-card"
+                     aria-labelledby="authority-heading">
+                <h2 id="authority-heading">Stock allocations</h2>
+                <p>Download your till's signed stock budgets while connected. A budget alone does not enable sales or dispensing.</p>
+                <div class="actions">
+                    <button disabled="@_busy"
+                            @onclick="ReadAuthorityAsync">Check saved allocations</button>
+                    <button disabled="@_busy"
+                            @onclick="@(() => RefreshAuthorityAsync(0))">Refresh first page</button>
+                    @if (_authority?.HasMore == true)
+                    {
+                        <button disabled="@_busy"
+                                @onclick="@(() => RefreshAuthorityAsync(_authority.Page + 1))">Download next page</button>
+                    }
+                </div>
+                @if (_authority is not null)
+                {
+                    <p role="status">@_authority.Message</p>
+                    <p>Last server contact: @AuthorityTime(_authority.LastContact)</p>
+                    @foreach (var item in _authority.Items)
+                    {
+                        <p><strong>@item.ProductName</strong> · @item.Lot · @item.Quantity @item.BaseUnit · @AuthorityState(item.State) · expires @AuthorityTime(item.ExpiresAt)</p>
+                    }
+                }
+            </section>
+        }
     </main>
     <footer>Pharmacy operations, with a record for every movement.</footer>
 </div>

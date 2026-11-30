@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.RateLimiting;
 using LP.Api.Common.Authorization;
 using FluentAssertions;
@@ -23,6 +24,8 @@ public sealed class ApiAuthorizationTests
         "DashboardController.Attention", // Authenticated, module/page guarded actor-scoped snapshot; each category uses native operation authorization before its query.
         "TenantSupportController.Exit", // Live support grant must match the current proxy; self-exit grants no customer authority.
         "StampProvisioningController.Complete", // Dedicated GitHub OIDC policy; ordinary IAM bearer permissions cannot authenticate this endpoint.
+        "StockAllocationDeliveryController.Challenge", // Scoped expiring challenge; no stock/identity mutations or customer projection.
+        "StockAllocationDeliveryController.Download", // Current enrolled-device signature plus scoped challenge; read-only own-device budgets.
         "TillPairingController.Pair", // Expiring hashed enrollment capability plus possession proof; no staff identity or stock authority.
         "KycSubmissionController.Inspect", // Expiring, hashed workspace submission capability; returns only that issuance's document status.
         "KycSubmissionController.Upload", // Same scoped capability; accepts evidence without granting IAM or download access.
@@ -127,6 +130,7 @@ public sealed class ApiAuthorizationTests
     [Theory]
     [InlineData("BranchEnrollmentController")]
     [InlineData("StockFoundationController")]
+    [InlineData("StockAuthorityController")]
     public void ChainManagementRequiresMfaAndCannotDeleteRetainedIdentities(string controllerName)
     {
         var controller = AssemblyReferences.Api.GetTypes().Single(type => type.Name == controllerName);
@@ -148,6 +152,18 @@ public sealed class ApiAuthorizationTests
             .PolicyName.Should().Be("AuthPolicy");
 
         action.GetCustomAttribute<RequestSizeLimitAttribute>().Should().NotBeNull();
+    }
+
+    [Fact]
+    public void DeviceBudgetDeliveryIsReadOnlyBoundedAndRateLimited()
+    {
+        var controller = AssemblyReferences.Api.GetTypes().Single(type => type.Name == "StockAllocationDeliveryController");
+        controller.GetCustomAttribute<AllowAnonymousAttribute>().Should().NotBeNull();
+        controller.GetCustomAttribute<EnableRateLimitingAttribute>()!.PolicyName.Should().Be("AuthPolicy");
+        ((IRequestSizeLimitMetadata)controller.GetCustomAttribute<RequestSizeLimitAttribute>()!).MaxRequestBodySize.Should().Be(4096);
+        controller.GetCustomAttribute<ResponseCacheAttribute>()!.NoStore.Should().BeTrue();
+        controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Select(method => method.Name).Should().BeEquivalentTo("Challenge", "Download");
     }
 
     private static IEnumerable<(Type Controller, MethodInfo Method)> GetControllerActions()

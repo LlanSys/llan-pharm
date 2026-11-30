@@ -6,9 +6,15 @@ using LP.UI.Blazor.Features.Operations.StockFoundation.Contracts.Interfaces;
 using Microsoft.Extensions.Options;
 
 namespace LP.UI.Blazor.Features.Operations.StockFoundation.Services;
+
 internal sealed class StockFoundationClient(IBackendApiClient api, IOptions<BackendApiSettings> settings) : IStockFoundationClient
 {
     private string Root => $"api/v{settings.Value.Version}/operations/stock/";
+
+    public Task<AppResponse<T>> GetAsync<T>(string resource, CancellationToken ct = default)
+    {
+        return api.SendAsync<T>(HttpMethod.Get, Root + resource, cancellationToken: ct);
+    }
 
     public Task<AppResponse<PageResponse<T>>> ListAsync<T>(string resource, string query = "", CancellationToken ct = default)
     {

@@ -93,7 +93,7 @@ public sealed class PersistenceLayerTests
         var hardDeleteOnlyEntities = GetDeclaredDbSetEntityTypes()
             .Where(t => !typeof(ISoftDeletable).IsAssignableFrom(t) && t.Name is not ("PasskeyChallenge" or "SsoAuthorizationCode" or "PlatformStaffChange"
                             or "PharmacyBranch" or "TillRegistration" or "EnrollmentAudit"
-                            or "StockBalance" or "StockDocument" or "StockDocumentLine" or "StockTransfer" or "StockTransferLine" or "InventoryEvent" or "StockMovement") &&
+                            or "StockBalance" or "StockDocument" or "StockDocumentLine" or "StockTransfer" or "StockTransferLine" or "InventoryEvent" or "StockMovement" or "StockAuthorityWindow" or "StockAllocation") &&
                         !(t.Namespace?.Contains(".ControlPlane.") ?? false) &&
                         !(t.Namespace?.Contains(".Shared.") ?? false))
             .Select(t => t.FullName)

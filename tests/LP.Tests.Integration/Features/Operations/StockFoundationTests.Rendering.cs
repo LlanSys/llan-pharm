@@ -47,6 +47,8 @@ public sealed partial class StockFoundationTests
         Assert.Contains("Synthetic owner", html, StringComparison.Ordinal);
         Assert.Contains("Source store", html, StringComparison.Ordinal);
         Assert.Contains("Reconciliation", html, StringComparison.Ordinal);
+        Assert.Contains("Till Allocations", html, StringComparison.Ordinal);
+        Assert.Contains("Unallocated", html, StringComparison.Ordinal);
         var repository = new DirectoryInfo(AppContext.BaseDirectory);
 
         while (repository is not null && !File.Exists(Path.Combine(repository.FullName, "LlanPharm.slnx")))
@@ -82,6 +84,10 @@ public sealed partial class StockFoundationTests
 
     private sealed class ApiBackedStockClient(HttpClient api) : StockClient
     {
+        public async Task<AppResponse<T>> GetAsync<T>(string resource, CancellationToken ct = default)
+        {
+            return (await api.GetFromJsonAsync<AppResponse<T>>(Root + resource, ct))!;
+        }
         public async Task<AppResponse<PageResponse<T>>> ListAsync<T>(string resource, string query = "", CancellationToken ct = default)
         {
             using var response = await api.GetAsync(Root + resource + query, ct);

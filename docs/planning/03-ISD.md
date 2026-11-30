@@ -86,4 +86,4 @@ Apply expand and contract server changes compatible with supported old clients. 
 
 ## Design consequences
 
-This architecture preserves one product codebase and shared .NET skills but adds a distributed consistency problem at every till. Stock allocations can reduce sale availability during outages. Offline users cannot receive instant revocations or recalls. These are accepted physical constraints; concrete tolerances and policy values remain open for review.
+This architecture preserves one product codebase and shared .NET skills but adds a distributed consistency problem at every till. Stock allocations can reduce sale availability during outages. Offline users cannot receive instant revocations or recalls. These are accepted physical constraints. The owner confirmed a maximum offline window of 12 hours per working shift on 30 November 2026; other tolerances and professional/freshness policies remain open for review. The current [signed-allocation milestone](../development/signed-stock-allocations.md) delivers budgets and retained reservations, with consumption and staff authorization still gated.

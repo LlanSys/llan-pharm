@@ -3,12 +3,19 @@ using LP.Persistence.Features.Operations.DataContext;
 using Microsoft.EntityFrameworkCore;
 
 namespace LP.Persistence.Features.Operations.StockFoundation.Repositories;
+
 internal sealed class StockLedgerReader(OperationsDBContext db) : IStockLedgerReader
 {
     public async Task<IReadOnlyList<StockPosition>> ReadAsync(Guid? locationId, int page, DateOnly? eligibleAfter, CancellationToken ct)
     {
-        var ledger = db.StockMovements.GroupBy(item => new { item.LocationId, item.BatchId }).Select(group => new { group.Key.LocationId, group.Key.BatchId, Quantity = group.Sum(item => item.Delta) });
-        var keys = db.StockBalances.Select(item => new { item.LocationId, item.BatchId }).Union(db.StockMovements.Select(item => new { item.LocationId, item.BatchId }));
+        var ledger = db.StockMovements.GroupBy(item => new { item.LocationId, item.BatchId })
+            .Select(group => new { group.Key.LocationId, group.Key.BatchId, Quantity = (long?)group.Sum(item => item.Delta) });
+        // Issued allocations stay held through expiry/revocation until future reconciliation settles them.
+        var held = db.StockAllocations.GroupBy(item => new { item.LocationId, item.BatchId })
+            .Select(group => new { group.Key.LocationId, group.Key.BatchId, Quantity = (long?)group.Sum(item => item.Quantity) });
+
+        var keys = db.StockBalances.Select(item => new { item.LocationId, item.BatchId })
+            .Union(db.StockMovements.Select(item => new { item.LocationId, item.BatchId }));
         // Historical reconciliation must survive catalog retirement; tenant predicates remain explicit.
         var locations = db.StockLocations.IgnoreQueryFilters().Where(item => item.TenantId == db.CurrentTenantId);
         var batches = db.StockBatches.IgnoreQueryFilters().Where(item => item.TenantId == db.CurrentTenantId);
@@ -19,23 +26,33 @@ internal sealed class StockLedgerReader(OperationsDBContext db) : IStockLedgerRe
             {
                 balance.LocationId,
                 balance.BatchId
-            }
-
-            into balances
-            from balance in balances.DefaultIfEmpty()join history in ledger on key equals new
+            } into balances
+            from balance in balances.DefaultIfEmpty()
+            join history in ledger on key equals new
             {
                 history.LocationId,
                 history.BatchId
-            }
-
-            into histories
-            from history in histories.DefaultIfEmpty()join location in locations on key.LocationId equals location.Id
+            } into histories
+            from history in histories.DefaultIfEmpty()
+            join reservation in held on key equals new
+            {
+                reservation.LocationId,
+                reservation.BatchId
+            } into reservations
+            from reservation in reservations.DefaultIfEmpty()
+            join location in locations on key.LocationId equals location.Id
             join branch in db.Branches on location.BranchId equals branch.Id
             join batch in batches on key.BatchId equals batch.Id
             join product in products on batch.ProductId equals product.Id
             where !locationId.HasValue || location.Id == locationId.Value
-            where !eligibleAfter.HasValue || (branch.IsActive && !location.IsDeleted && !batch.IsDeleted && !product.IsDeleted && product.ApprovedAt.HasValue && location.Kind == "Available" && !batch.IsBlocked && batch.ExpiryDate > eligibleAfter.Value && balance.Quantity > 0)orderby batch.ExpiryDate, location.Id, batch.Id
-            select new StockPosition(location.Id, batch.Id, balance == null ? 0 : balance.Quantity, history == null ? 0 : history.Quantity, product.Name, product.BaseUnit, batch.ExpiryDate, batch.IsBlocked, location.Kind);
+            where !eligibleAfter.HasValue || (branch.IsActive && !location.IsDeleted && !batch.IsDeleted
+                && !product.IsDeleted && product.ApprovedAt.HasValue && location.Kind == "Available"
+                && !batch.IsBlocked && batch.ExpiryDate > eligibleAfter.Value
+                && balance.Quantity > (reservation.Quantity ?? 0))
+            orderby batch.ExpiryDate, location.Id, batch.Id
+            select new StockPosition(location.Id, batch.Id, balance == null ? 0 : balance.Quantity,
+                history.Quantity ?? 0, product.Name, product.BaseUnit, batch.ExpiryDate,
+                batch.IsBlocked, location.Kind, reservation.Quantity ?? 0);
 
         return await query.Skip(page * 50).Take(51).ToListAsync(ct).ConfigureAwait(false);
     }

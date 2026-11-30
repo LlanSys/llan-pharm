@@ -746,7 +746,7 @@ Acceptance AT-NFR-02: Publish the load profile measured latency backlog recovery
 
 ID: SRS-NFR-03. Priority: Must. Business: BR 06. Design: 08-Verification-and-Traceability.md. Proposed value: DEC 05.
 
-The proposed client target is 12 hours offline and at least 10000 queued small sale operations subject to validated quota available authority and policy.
+The owner confirmed a maximum offline window of 12 hours per working shift on 30 November 2026. The proposed capacity target remains at least 10000 queued small sale operations, subject to validated quota, available authority and policy. Confirmed duration is not evidence that checkout or that workload has passed acceptance.
 
 Acceptance AT-NFR-03: Run the defined outage workload and confirm preserved operations local totals and reconciled upload after reconnect.
 

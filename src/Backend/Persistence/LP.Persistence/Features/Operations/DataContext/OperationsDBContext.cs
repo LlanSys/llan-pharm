@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.StockAuthority.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.Domain.Features.Operations.Branches.Entities;
 using LP.Domain.Features.Operations.Enrollment.Entities;
@@ -26,6 +27,9 @@ public class OperationsDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<StockTransfer> StockTransfers => Set<StockTransfer>();
     public DbSet<InventoryEvent> InventoryEvents => Set<InventoryEvent>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
+    public DbSet<StockAuthorityWindow> AuthorityWindows => Set<StockAuthorityWindow>();
+    public DbSet<StockAllocation> StockAllocations => Set<StockAllocation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

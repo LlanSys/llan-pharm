@@ -339,6 +339,29 @@ export async function openTillStore(name = defaultDatabase) {
             });
         },
 
+        async readAuthorityContext() {
+            return transact(database, ['metadata'], 'readonly', async transaction => {
+                const metadata = transaction.objectStore('metadata');
+                const registration = await requestResult(metadata.get('registration'));
+                const identity = await requestResult(metadata.get('pairing-identity'));
+                const cache = await requestResult(metadata.get('stock-authority'));
+                if (!registration || !identity) fail('not_registered', 'Register this till before obtaining stock allocations.');
+                await requireInstallation(transaction, scopeOf(registration.receipt));
+                return { receipt: registration.receipt, identity, cache: cache ?? null };
+            });
+        },
+
+        async saveAuthorityCache(scope, expectedRevision, cache) {
+            return transact(database, ['metadata'], 'readwrite', async transaction => {
+                await requireInstallation(transaction, scopeOf(scope));
+                const metadata = transaction.objectStore('metadata');
+                const previous = await requestResult(metadata.get('stock-authority'));
+                if ((previous?.revision ?? 0) !== expectedRevision)
+                    fail('cache_changed', 'Allocation data changed in another window. Check it again.');
+                metadata.put({ ...cache, key: 'stock-authority', revision: expectedRevision + 1 });
+            });
+        },
+
         async readReadiness() {
             const persistent = await persistentState();
             return transact(database, ['metadata', 'outbox'], 'readonly', async transaction => {

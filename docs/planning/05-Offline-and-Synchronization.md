@@ -18,6 +18,8 @@ A till must identify online disconnected synchronizing degraded storage policy e
 
 ## Offline authority
 
+The owner confirmed a maximum offline window of 12 hours per working shift on 30 November 2026. A working window has a fixed deadline established online; additional stock allocations do not extend it. A shorter window may be used. Staff/professional authorization, freshness and workflow restrictions remain separate gates. See [signed allocation implementation](../development/signed-stock-allocations.md) for the delivered scope and verification.
+
 Stock grants are scoped to tenant, branch, location, product, batch, device, and installation epoch. Each grant includes ID quantity version issued time relevant restrictions and central signature or equivalent integrity proof. A signature proves issuer and content integrity; it cannot make a compromised client honest or prevent offline replay of a copied local database.
 
 Central allocation serializes against all stock consumers. Local transactions consume only their own remaining allowance. FEFO operates among eligible allocated batches. It cannot claim to choose the earliest expiry across live branch stock while disconnected.

@@ -100,7 +100,7 @@ Money received is not identical to revenue. Supplier cost is not selling price. 
 
 The pilot must demonstrate no duplicate business effects under repeated synchronization, no overselling within issued allowances, no cross tenant access, and recoverable pending work after an application restart. Every test stock movement and payment allocation must reconcile to its ledger and source document. These are acceptance expectations rather than measured production results.
 
-Operational targets for speed, availability, outage duration, and recovery are proposed in the SRS. The pilot chain, pharmacist, accountant, tax owner, and operations lead must validate their respective workflows. No claim of complete regulatory compliance is made by the existence of this specification.
+The owner confirmed a maximum offline window of 12 hours per working shift on 30 November 2026. Other speed, capacity, availability and recovery targets remain proposed in the SRS; professional or payment rules may require connectivity sooner. The pilot chain, pharmacist, accountant, tax owner, and operations lead must validate their respective workflows. No claim of complete regulatory compliance is made by the existence of this specification.
 
 ## Legacy document reconciliation
 

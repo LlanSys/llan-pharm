@@ -2,9 +2,12 @@ using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.SharedKernel.Dtos.Common;
 
 namespace LP.Application.Features.Operations.StockFoundation;
+
 internal sealed partial class StockFoundationHandler
 {
-    public Task<AppResponse<Guid>> Handle(CreateLegalOwnerCommand command, CancellationToken ct) => WriteAsync(async () =>
+    public Task<AppResponse<Guid>> Handle(CreateLegalOwnerCommand command, CancellationToken ct)
+    {
+        return WriteAsync(async () =>
     {
         var request = command.Request;
         var code = request.Code.Trim().ToUpperInvariant();
@@ -22,218 +25,259 @@ internal sealed partial class StockFoundationHandler
         await unit.LegalOwners.CreateAsync(row, ct).ConfigureAwait(false);
         return await SaveAsync(row.Id, ct).ConfigureAwait(false);
     }, ct);
-    public Task<AppResponse<Guid>> Handle(BindBranchOwnerCommand command, CancellationToken ct) => WriteAsync(async () =>
+    }
+
+    public Task<AppResponse<Guid>> Handle(BindBranchOwnerCommand command, CancellationToken ct)
     {
-        var branch = await unit.Branches.FirstOrDefaultAsync(item => item.Id == command.Id && item.IsActive, ct).ConfigureAwait(false);
-
-        if (branch is null || !await unit.LegalOwners.AnyAsync(item => item.Id == command.Request.LegalOwnerId, ct).ConfigureAwait(false))
+        return WriteAsync(async () =>
         {
-            return Fail("The branch or legal owner is unavailable.");
-        }
+            var branch = await unit.Branches.FirstOrDefaultAsync(item => item.Id == command.Id && item.IsActive, ct).ConfigureAwait(false);
 
-        if (branch.LegalOwnerId.HasValue && (branch.LegalOwnerId != command.Request.LegalOwnerId || branch.TimeZoneId != command.Request.TimeZoneId))
-        {
-            return Fail("Existing legal ownership and its stock business time zone cannot be reassigned in this workflow.");
-        }
+            if (branch is null || !await unit.LegalOwners.AnyAsync(item => item.Id == command.Request.LegalOwnerId, ct).ConfigureAwait(false))
+            {
+                return Fail("The branch or legal owner is unavailable.");
+            }
 
-        branch.BindOwner(command.Request.LegalOwnerId, command.Request.TimeZoneId, Actor, Now);
-        await unit.Branches.UpdateAsync(branch, ct).ConfigureAwait(false);
-        return await SaveAsync(branch.Id, ct).ConfigureAwait(false);
-    }, ct);
-    public Task<AppResponse<Guid>> Handle(CreateIngredientCommand command, CancellationToken ct) => WriteAsync(async () =>
+            if (branch.LegalOwnerId.HasValue && (branch.LegalOwnerId != command.Request.LegalOwnerId || branch.TimeZoneId != command.Request.TimeZoneId))
+            {
+                return Fail("Existing legal ownership and its stock business time zone cannot be reassigned in this workflow.");
+            }
+
+            branch.BindOwner(command.Request.LegalOwnerId, command.Request.TimeZoneId, Actor, Now);
+            await unit.Branches.UpdateAsync(branch, ct).ConfigureAwait(false);
+            return await SaveAsync(branch.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(CreateIngredientCommand command, CancellationToken ct)
     {
-        var code = command.Request.Code.Trim().ToUpperInvariant();
-
-        if (await unit.CatalogIngredients.AnyAsync(item => item.Code == code, ct).ConfigureAwait(false))
+        return WriteAsync(async () =>
         {
-            return Fail("That ingredient code is already in use.");
-        }
+            var code = command.Request.Code.Trim().ToUpperInvariant();
 
-        var row = new CatalogIngredient(code, command.Request.Name, Actor)
-        {
-            TenantId = tenant.TenantId
-        };
+            if (await unit.CatalogIngredients.AnyAsync(item => item.Code == code, ct).ConfigureAwait(false))
+            {
+                return Fail("That ingredient code is already in use.");
+            }
 
-        await unit.CatalogIngredients.CreateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
-    public Task<AppResponse<Guid>> Handle(CreateFormulationCommand command, CancellationToken ct) => WriteAsync(async () =>
+            var row = new CatalogIngredient(code, command.Request.Name, Actor)
+            {
+                TenantId = tenant.TenantId
+            };
+
+            await unit.CatalogIngredients.CreateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(CreateFormulationCommand command, CancellationToken ct)
     {
-        var request = command.Request;
-        var ids = request.Components.Select(item => item.IngredientId).ToArray();
-
-        if (ids.Distinct().Count() != ids.Length)
+        return WriteAsync(async () =>
         {
-            return Fail("List each ingredient once in a formulation.");
-        }
+            var request = command.Request;
+            var ids = request.Components.Select(item => item.IngredientId).ToArray();
 
-        var ingredients = await unit.CatalogIngredients.ListAsync(query => query.Where(item => ids.Contains(item.Id)).Select(item => item.Id), ct).ConfigureAwait(false);
+            if (ids.Distinct().Count() != ids.Length)
+            {
+                return Fail("List each ingredient once in a formulation.");
+            }
 
-        if (ingredients.Count != ids.Length)
-        {
-            return Fail("One or more ingredients are unavailable in this chain.");
-        }
+            var ingredients = await unit.CatalogIngredients.ListAsync(query => query.Where(item => ids.Contains(item.Id)).Select(item => item.Id), ct).ConfigureAwait(false);
 
-        var row = new CatalogFormulation(request.Name, request.DosageForm, request.Route, request.Release, request.Source, request.SourceVersion, request.PermittedUse, Actor)
-        {
-            TenantId = tenant.TenantId
-        };
+            if (ingredients.Count != ids.Length)
+            {
+                return Fail("One or more ingredients are unavailable in this chain.");
+            }
 
-        foreach (var component in request.Components)
-        {
-            row.Components.Add(new FormulationComponent(row.Id, component.IngredientId, component.Numerator, component.NumeratorUnit, component.Denominator, component.DenominatorUnit, Actor) { TenantId = tenant.TenantId });
-        }
+            var row = new CatalogFormulation(request.Name, request.DosageForm, request.Route, request.Release, request.Source, request.SourceVersion, request.PermittedUse, Actor)
+            {
+                TenantId = tenant.TenantId
+            };
 
-        await unit.CatalogFormulations.CreateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
-    public Task<AppResponse<Guid>> Handle(VerifyFormulationCommand command, CancellationToken ct) => WriteAsync(async () =>
+            foreach (var component in request.Components)
+            {
+                row.Components.Add(new FormulationComponent(row.Id, component.IngredientId, component.Numerator, component.NumeratorUnit, component.Denominator, component.DenominatorUnit, Actor) { TenantId = tenant.TenantId });
+            }
+
+            await unit.CatalogFormulations.CreateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(VerifyFormulationCommand command, CancellationToken ct)
     {
-        var row = await unit.CatalogFormulations.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
-
-        if (row is null || !row.Verify(Actor, command.Request.Evidence, Now))
+        return WriteAsync(async () =>
         {
-            return Fail("A different authorized reviewer must verify this formulation and its source evidence.");
-        }
+            var row = await unit.CatalogFormulations.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
 
-        await unit.CatalogFormulations.UpdateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
-    public Task<AppResponse<Guid>> Handle(CreateProductCommand command, CancellationToken ct) => WriteAsync(async () =>
+            if (row is null || !row.Verify(Actor, command.Request.Evidence, Now))
+            {
+                return Fail("A different authorized reviewer must verify this formulation and its source evidence.");
+            }
+
+            await unit.CatalogFormulations.UpdateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(CreateProductCommand command, CancellationToken ct)
     {
-        var r = command.Request;
-        var sku = r.Sku.Trim().ToUpperInvariant();
-
-        if (await unit.CatalogProducts.AnyAsync(item => item.Sku == sku, ct).ConfigureAwait(false))
+        return WriteAsync(async () =>
         {
-            return Fail("That SKU is already in use.");
-        }
+            var r = command.Request;
+            var sku = r.Sku.Trim().ToUpperInvariant();
 
-        if (r.FormulationId.HasValue && !await unit.CatalogFormulations.AnyAsync(item => item.Id == r.FormulationId.Value && item.VerifiedAt.HasValue, ct).ConfigureAwait(false))
-        {
-            return Fail("Select a formulation verified for this chain.");
-        }
+            if (await unit.CatalogProducts.AnyAsync(item => item.Sku == sku, ct).ConfigureAwait(false))
+            {
+                return Fail("That SKU is already in use.");
+            }
 
-        var row = new CatalogProduct(sku, r.Name, r.Category, r.BaseUnit, r.FormulationId, r.Manufacturer, r.RegistrationReference, r.WholeContainerOnly, r.Source, r.SourceVersion, r.PermittedUse, Actor)
-        {
-            TenantId = tenant.TenantId
-        };
+            if (r.FormulationId.HasValue && !await unit.CatalogFormulations.AnyAsync(item => item.Id == r.FormulationId.Value && item.VerifiedAt.HasValue, ct).ConfigureAwait(false))
+            {
+                return Fail("Select a formulation verified for this chain.");
+            }
 
-        await unit.CatalogProducts.CreateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
-    public Task<AppResponse<Guid>> Handle(ApproveProductCommand command, CancellationToken ct) => WriteAsync(async () =>
+            var row = new CatalogProduct(sku, r.Name, r.Category, r.BaseUnit, r.FormulationId, r.Manufacturer, r.RegistrationReference, r.WholeContainerOnly, r.Source, r.SourceVersion, r.PermittedUse, Actor)
+            {
+                TenantId = tenant.TenantId
+            };
+
+            await unit.CatalogProducts.CreateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(ApproveProductCommand command, CancellationToken ct)
     {
-        var row = await unit.CatalogProducts.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
-
-        if (row is null || !row.Approve(Actor, command.Request.Evidence, Now))
+        return WriteAsync(async () =>
         {
-            return Fail("A different authorized steward must approve the commercial product and source evidence.");
-        }
+            var row = await unit.CatalogProducts.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
 
-        await unit.CatalogProducts.UpdateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
-    public Task<AppResponse<Guid>> Handle(CreatePackCommand command, CancellationToken ct) => WriteAsync(async () =>
+            if (row is null || !row.Approve(Actor, command.Request.Evidence, Now))
+            {
+                return Fail("A different authorized steward must approve the commercial product and source evidence.");
+            }
+
+            await unit.CatalogProducts.UpdateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(CreatePackCommand command, CancellationToken ct)
     {
-        var r = command.Request;
-        var product = await unit.CatalogProducts.FirstOrDefaultAsync(item => item.Id == r.ProductId && item.ApprovedAt.HasValue, ct).ConfigureAwait(false);
-
-        if (product is null || !string.Equals(product.BaseUnit, r.BaseUnit.Trim(), StringComparison.OrdinalIgnoreCase))
+        return WriteAsync(async () =>
         {
-            return Fail("Pack conversion must use the approved product's exact stock base unit.");
-        }
+            var r = command.Request;
+            var product = await unit.CatalogProducts.FirstOrDefaultAsync(item => item.Id == r.ProductId && item.ApprovedAt.HasValue, ct).ConfigureAwait(false);
 
-        var barcode = string.IsNullOrWhiteSpace(r.Barcode) ? null : r.Barcode.Trim().ToUpperInvariant();
+            if (product is null || !string.Equals(product.BaseUnit, r.BaseUnit.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return Fail("Pack conversion must use the approved product's exact stock base unit.");
+            }
 
-        if (barcode is not null && await unit.ProductPacks.AnyAsync(item => item.Barcode == barcode, ct).ConfigureAwait(false))
-        {
-            return Fail("That barcode already selects another pack.");
-        }
+            var barcode = string.IsNullOrWhiteSpace(r.Barcode) ? null : r.Barcode.Trim().ToUpperInvariant();
 
-        var row = new ProductPack(product.Id, r.Name, r.UnitsPerPack, product.BaseUnit, barcode, Actor)
-        {
-            TenantId = tenant.TenantId
-        };
+            if (barcode is not null && await unit.ProductPacks.AnyAsync(item => item.Barcode == barcode, ct).ConfigureAwait(false))
+            {
+                return Fail("That barcode already selects another pack.");
+            }
 
-        await unit.ProductPacks.CreateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
-    public Task<AppResponse<Guid>> Handle(CreateLocationCommand command, CancellationToken ct) => WriteAsync(async () =>
+            var row = new ProductPack(product.Id, r.Name, r.UnitsPerPack, product.BaseUnit, barcode, Actor)
+            {
+                TenantId = tenant.TenantId
+            };
+
+            await unit.ProductPacks.CreateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(CreateLocationCommand command, CancellationToken ct)
     {
-        var r = command.Request;
-        var branch = await unit.Branches.FirstOrDefaultAsync(item => item.Id == r.BranchId && item.IsActive && item.LegalOwnerId.HasValue, ct).ConfigureAwait(false);
-
-        if (branch is null)
+        return WriteAsync(async () =>
         {
-            return Fail("Bind an active branch to its legal owner before creating stock locations.");
-        }
+            var r = command.Request;
+            var branch = await unit.Branches.FirstOrDefaultAsync(item => item.Id == r.BranchId && item.IsActive && item.LegalOwnerId.HasValue, ct).ConfigureAwait(false);
 
-        var code = r.Code.Trim().ToUpperInvariant();
+            if (branch is null)
+            {
+                return Fail("Bind an active branch to its legal owner before creating stock locations.");
+            }
 
-        if (await unit.StockLocations.AnyAsync(item => item.BranchId == branch.Id && item.Code == code, ct).ConfigureAwait(false))
-        {
-            return Fail("That location code is already in use in this branch.");
-        }
+            var code = r.Code.Trim().ToUpperInvariant();
 
-        var row = new StockLocation(branch.Id, branch.LegalOwnerId!.Value, code, r.Name, r.Kind, Actor)
-        {
-            TenantId = tenant.TenantId
-        };
+            if (await unit.StockLocations.AnyAsync(item => item.BranchId == branch.Id && item.Code == code, ct).ConfigureAwait(false))
+            {
+                return Fail("That location code is already in use in this branch.");
+            }
 
-        await unit.StockLocations.CreateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
-    public Task<AppResponse<Guid>> Handle(CreateBatchCommand command, CancellationToken ct) => WriteAsync(async () =>
+            var row = new StockLocation(branch.Id, branch.LegalOwnerId!.Value, code, r.Name, r.Kind, Actor)
+            {
+                TenantId = tenant.TenantId
+            };
+
+            await unit.StockLocations.CreateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(CreateBatchCommand command, CancellationToken ct)
     {
-        var r = command.Request;
-
-        if (!await unit.LegalOwners.AnyAsync(item => item.Id == r.LegalOwnerId, ct).ConfigureAwait(false) || !await unit.CatalogProducts.AnyAsync(item => item.Id == r.ProductId && item.ApprovedAt.HasValue, ct).ConfigureAwait(false))
+        return WriteAsync(async () =>
         {
-            return Fail("Choose a legal owner and approved product from this chain.");
-        }
+            var r = command.Request;
 
-        var lot = r.Lot.Trim().ToUpperInvariant();
+            if (!await unit.LegalOwners.AnyAsync(item => item.Id == r.LegalOwnerId, ct).ConfigureAwait(false) || !await unit.CatalogProducts.AnyAsync(item => item.Id == r.ProductId && item.ApprovedAt.HasValue, ct).ConfigureAwait(false))
+            {
+                return Fail("Choose a legal owner and approved product from this chain.");
+            }
 
-        if (await unit.StockBatches.AnyAsync(item => item.LegalOwnerId == r.LegalOwnerId && item.ProductId == r.ProductId && item.Lot == lot, ct).ConfigureAwait(false))
-        {
-            return Fail("This owner/product/lot already exists. Its expiry cannot be silently replaced.");
-        }
+            var lot = r.Lot.Trim().ToUpperInvariant();
 
-        var row = new StockBatch(r.LegalOwnerId, r.ProductId, lot, r.ExpiryDate, Actor)
-        {
-            TenantId = tenant.TenantId
-        };
+            if (await unit.StockBatches.AnyAsync(item => item.LegalOwnerId == r.LegalOwnerId && item.ProductId == r.ProductId && item.Lot == lot, ct).ConfigureAwait(false))
+            {
+                return Fail("This owner/product/lot already exists. Its expiry cannot be silently replaced.");
+            }
 
-        await unit.StockBatches.CreateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
-    public Task<AppResponse<Guid>> Handle(RestrictBatchCommand command, CancellationToken ct) => WriteAsync(async () =>
+            var row = new StockBatch(r.LegalOwnerId, r.ProductId, lot, r.ExpiryDate, Actor)
+            {
+                TenantId = tenant.TenantId
+            };
+
+            await unit.StockBatches.CreateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(RestrictBatchCommand command, CancellationToken ct)
     {
-        var canonical = Canonical(command.Request);
-        var replay = await ReplayAsync(command.Request.OperationId, "BatchRestriction", command.Id, canonical, ct).ConfigureAwait(false);
-
-        if (replay is not null)
+        return WriteAsync(async () =>
         {
-            return replay;
-        }
+            var canonical = Canonical(command.Request);
+            var replay = await ReplayAsync(command.Request.OperationId, "BatchRestriction", command.Id, canonical, ct).ConfigureAwait(false);
 
-        if (await unit.StockDocuments.AnyAsync(item => item.Id == command.Request.OperationId, ct).ConfigureAwait(false) || await unit.StockTransfers.AnyAsync(item => item.Id == command.Request.OperationId, ct).ConfigureAwait(false))
-        {
-            return Fail("That operation identifier is already in use.");
-        }
+            if (replay is not null)
+            {
+                return replay;
+            }
 
-        var row = await unit.StockBatches.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
+            if (await unit.StockDocuments.AnyAsync(item => item.Id == command.Request.OperationId, ct).ConfigureAwait(false) || await unit.StockTransfers.AnyAsync(item => item.Id == command.Request.OperationId, ct).ConfigureAwait(false) || await AuthorityOperationTakenAsync(command.Request.OperationId, ct).ConfigureAwait(false))
+            {
+                return Fail("That operation identifier is already in use.");
+            }
 
-        if (row is null)
-        {
-            return Fail("That batch is unavailable.");
-        }
+            var row = await unit.StockBatches.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
 
-        var now = Now;
-        row.Restrict(command.Request.IsBlocked, command.Request.Reason, Actor, now);
-        await unit.StockBatches.UpdateAsync(row, ct).ConfigureAwait(false);
-        await unit.InventoryEvents.CreateAsync(new InventoryEvent(command.Request.OperationId, "BatchRestriction", row.Id, canonical, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
+            if (row is null)
+            {
+                return Fail("That batch is unavailable.");
+            }
+
+            var now = Now;
+            row.Restrict(command.Request.IsBlocked, command.Request.Reason, Actor, now);
+            await unit.StockBatches.UpdateAsync(row, ct).ConfigureAwait(false);
+            await unit.InventoryEvents.CreateAsync(new InventoryEvent(command.Request.OperationId, "BatchRestriction", row.Id, canonical, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
 }

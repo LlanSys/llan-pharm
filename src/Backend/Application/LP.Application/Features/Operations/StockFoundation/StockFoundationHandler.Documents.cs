@@ -2,9 +2,12 @@ using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.SharedKernel.Dtos.Common;
 
 namespace LP.Application.Features.Operations.StockFoundation;
+
 internal sealed partial class StockFoundationHandler
 {
-    public Task<AppResponse<Guid>> Handle(CreateStockDocumentCommand command, CancellationToken ct) => WriteAsync(async () =>
+    public Task<AppResponse<Guid>> Handle(CreateStockDocumentCommand command, CancellationToken ct)
+    {
+        return WriteAsync(async () =>
     {
         var r = command.Request;
         var canonical = Canonical(r);
@@ -15,7 +18,7 @@ internal sealed partial class StockFoundationHandler
             return prior.Canonical == canonical ? AppResponses.Success(prior.Id) : Fail("That operation identifier belongs to different document content.");
         }
 
-        if (await unit.InventoryEvents.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await unit.StockTransfers.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false))
+        if (await unit.InventoryEvents.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await unit.StockTransfers.AnyAsync(item => item.Id == r.OperationId, ct).ConfigureAwait(false) || await AuthorityOperationTakenAsync(r.OperationId, ct).ConfigureAwait(false))
         {
             return Fail("That operation identifier is already in use.");
         }
@@ -56,7 +59,7 @@ internal sealed partial class StockFoundationHandler
 
         var packIds = r.Lines.Where(item => item.PackId.HasValue).Select(item => item.PackId!.Value).Distinct().ToArray();
         var packs = (await unit.ProductPacks.ListAsync(query => query.Where(item => packIds.Contains(item.Id)), ct).ConfigureAwait(false)).ToDictionary(item => item.Id);
-        var(positions, consistent) = await PositionsAsync([location.Id], ids, ct).ConfigureAwait(false);
+        var (positions, consistent) = await PositionsAsync([location.Id], ids, ct).ConfigureAwait(false);
 
         if (!consistent)
         {
@@ -115,86 +118,96 @@ internal sealed partial class StockFoundationHandler
         await unit.StockDocuments.CreateAsync(row, ct).ConfigureAwait(false);
         return await SaveAsync(row.Id, ct).ConfigureAwait(false);
     }, ct);
-    public Task<AppResponse<Guid>> Handle(PostStockDocumentCommand command, CancellationToken ct) => WriteAsync(async () =>
+    }
+
+    public Task<AppResponse<Guid>> Handle(PostStockDocumentCommand command, CancellationToken ct)
     {
-        var row = await unit.StockDocuments.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
-
-        if (row is null)
+        return WriteAsync(async () =>
         {
-            return Fail("The stock document is unavailable.");
-        }
+            var row = await unit.StockDocuments.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
 
-        if (row.PostedAt.HasValue)
-        {
-            return row.ApprovalEvidence == command.Request.Evidence.Trim() ? AppResponses.Success(row.Id) : Fail("Posted approval evidence cannot be replaced.");
-        }
-
-        if (!row.CanPost(Actor, command.Request.Evidence))
-        {
-            return Fail("A different authorized approver must review this document before posting.");
-        }
-
-        var location = await ActiveLocationAsync(row.LocationId, ct).ConfigureAwait(false);
-
-        if (location is null || location.LegalOwnerId != row.LegalOwnerId)
-        {
-            return Fail("The document's branch or legal ownership is unavailable.");
-        }
-
-        var ids = row.Lines.Select(item => item.BatchId).ToArray();
-        var batches = await unit.StockBatches.ListAsync(query => query.Where(item => ids.Contains(item.Id) && item.LegalOwnerId == row.LegalOwnerId), ct).ConfigureAwait(false);
-
-        if (batches.Count != ids.Length)
-        {
-            return Fail("A batch is unavailable or belongs to another legal owner.");
-        }
-
-        var(positions, consistent) = await PositionsAsync([location.Id], ids, ct).ConfigureAwait(false);
-
-        if (!consistent)
-        {
-            return Fail("Stock and ledger do not reconcile. Posting is blocked.");
-        }
-
-        var now = Now;
-        var date = await BusinessDateAsync(location, now, ct).ConfigureAwait(false);
-        var incoming = batches.Where(batch => row.Lines.Any(line => line.BatchId == batch.Id && line.Delta > 0)).ToArray();
-
-        if (location.Kind == "Available" && !await ProductsApprovedAsync(incoming, ct).ConfigureAwait(false))
-        {
-            return Fail("An incoming product is retired or not approved. Review the source and quarantine physical custody.");
-        }
-
-        foreach (var line in row.Lines)
-        {
-            var position = positions.GetValueOrDefault((location.Id, line.BatchId));
-
-            if (line.ExpectedQuantity.HasValue && (position?.Quantity ?? 0) != line.ExpectedQuantity.Value)
+            if (row is null)
             {
-                return Fail("Stock moved after this count/import preview. Reject it and submit a fresh reviewed document.");
+                return Fail("The stock document is unavailable.");
             }
 
-            if (!(position ?? new StockBalance(location.Id, line.BatchId, Actor)).CanApply(line.Delta))
+            if (row.PostedAt.HasValue)
             {
-                return Fail("This posting would create negative stock or overflow.");
+                return row.ApprovalEvidence == command.Request.Evidence.Trim() ? AppResponses.Success(row.Id) : Fail("Posted approval evidence cannot be replaced.");
             }
 
-            if (location.Kind == "Available" && line.Delta > 0 && !batches.Single(item => item.Id == line.BatchId).IsEligible(date))
+            if (!row.CanPost(Actor, command.Request.Evidence))
             {
-                return Fail("Blocked or expiring stock can only be received into quarantine.");
+                return Fail("A different authorized approver must review this document before posting.");
             }
-        }
 
-        await unit.InventoryEvents.CreateAsync(new InventoryEvent(row.Id, "DocumentPosted", row.Id, row.Canonical, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+            var location = await ActiveLocationAsync(row.LocationId, ct).ConfigureAwait(false);
 
-        foreach (var line in row.Lines)
-        {
-            await ApplyAsync(positions, location.Id, line.BatchId, line.Delta, ct).ConfigureAwait(false);
-            await unit.StockMovements.CreateAsync(new StockMovement(row.Id, row.LegalOwnerId, location.Id, line.BatchId, line.Delta, line.ProductSnapshot, line.BaseUnit, row.Kind == "Adjustment" ? null : line.BaseUnitCost, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
-        }
+            if (location is null || location.LegalOwnerId != row.LegalOwnerId)
+            {
+                return Fail("The document's branch or legal ownership is unavailable.");
+            }
 
-        row.MarkPosted(Actor, command.Request.Evidence, now);
-        await unit.StockDocuments.UpdateAsync(row, ct).ConfigureAwait(false);
-        return await SaveAsync(row.Id, ct).ConfigureAwait(false);
-    }, ct);
+            var ids = row.Lines.Select(item => item.BatchId).ToArray();
+            var batches = await unit.StockBatches.ListAsync(query => query.Where(item => ids.Contains(item.Id) && item.LegalOwnerId == row.LegalOwnerId), ct).ConfigureAwait(false);
+
+            if (batches.Count != ids.Length)
+            {
+                return Fail("A batch is unavailable or belongs to another legal owner.");
+            }
+
+            var (positions, consistent) = await PositionsAsync([location.Id], ids, ct).ConfigureAwait(false);
+
+            if (!consistent)
+            {
+                return Fail("Stock and ledger do not reconcile. Posting is blocked.");
+            }
+
+            if (row.Kind == "Adjustment" && await unit.StockAllocations.AnyAsync(
+                x => x.LocationId == location.Id && ids.Contains(x.BatchId), ct).ConfigureAwait(false))
+            {
+                return Fail("Settle outstanding till allocations before posting a count adjustment.");
+            }
+            var now = Now;
+            var date = await BusinessDateAsync(location, now, ct).ConfigureAwait(false);
+            var incoming = batches.Where(batch => row.Lines.Any(line => line.BatchId == batch.Id && line.Delta > 0)).ToArray();
+
+            if (location.Kind == "Available" && !await ProductsApprovedAsync(incoming, ct).ConfigureAwait(false))
+            {
+                return Fail("An incoming product is retired or not approved. Review the source and quarantine physical custody.");
+            }
+
+            foreach (var line in row.Lines)
+            {
+                var position = positions.GetValueOrDefault((location.Id, line.BatchId));
+
+                if (line.ExpectedQuantity.HasValue && (position?.Quantity ?? 0) != line.ExpectedQuantity.Value)
+                {
+                    return Fail("Stock moved after this count/import preview. Reject it and submit a fresh reviewed document.");
+                }
+
+                if (!(position ?? new StockBalance(location.Id, line.BatchId, Actor)).CanApply(line.Delta))
+                {
+                    return Fail("This posting would create negative stock or overflow.");
+                }
+
+                if (location.Kind == "Available" && line.Delta > 0 && !batches.Single(item => item.Id == line.BatchId).IsEligible(date))
+                {
+                    return Fail("Blocked or expiring stock can only be received into quarantine.");
+                }
+            }
+
+            await unit.InventoryEvents.CreateAsync(new InventoryEvent(row.Id, "DocumentPosted", row.Id, row.Canonical, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+
+            foreach (var line in row.Lines)
+            {
+                await ApplyAsync(positions, location.Id, line.BatchId, line.Delta, ct).ConfigureAwait(false);
+                await unit.StockMovements.CreateAsync(new StockMovement(row.Id, row.LegalOwnerId, location.Id, line.BatchId, line.Delta, line.ProductSnapshot, line.BaseUnit, row.Kind == "Adjustment" ? null : line.BaseUnitCost, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+            }
+
+            row.MarkPosted(Actor, command.Request.Evidence, now);
+            await unit.StockDocuments.UpdateAsync(row, ct).ConfigureAwait(false);
+            return await SaveAsync(row.Id, ct).ConfigureAwait(false);
+        }, ct);
+    }
 }

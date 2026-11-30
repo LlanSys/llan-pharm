@@ -1,3 +1,5 @@
+using LP.Application.Features.Operations.StockAuthority.Contracts;
+using LP.Infrastructure.Features.Operations.StockAuthority;
 using LP.Domain.Shared;
 using LP.Application.Features.ControlPlane.Tenants.Contracts;
 using LP.Infrastructure.Features.ControlPlane.Tenants.Services;
@@ -106,6 +108,15 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(configuration, nameof(configuration));
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddOptions<StockAuthoritySettings>()
+            .Bind(configuration.GetSection("StockAuthority"))
+            .Validate(value => !value.Enabled || (!string.IsNullOrWhiteSpace(value.KeyId) && value.KeyId.Length <= 80
+                && !string.IsNullOrWhiteSpace(value.PrivateKeyPkcs8)), "Enabled stock authority requires a key identifier and private key.")
+            .ValidateOnStart();
+
+        services.AddSingleton<IStockAuthorityCryptography,
+            StockAuthorityCryptography>();
+
         services.AddOptions<AdministratorInvitationSettings>()
             .Bind(configuration.GetSection(AdministratorInvitationSettings.SectionName))
             .Validate(settings => settings.ValidityHours is >= 1 and <= 72, "Invitation validity must be between 1 and 72 hours.")

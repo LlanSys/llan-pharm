@@ -7,6 +7,7 @@ using MediatR;
 using System.Text.Json;
 
 namespace LP.Application.Features.Operations.StockFoundation;
+
 internal sealed partial class StockFoundationHandler(
     IOperationsUnitOfWork unit,
     ICurrentTenantProvider tenant,
@@ -48,8 +49,16 @@ internal sealed partial class StockFoundationHandler(
     private string Actor => actor.ActorId;
     private DateTimeOffset Now => clock.GetUtcNow();
 
-    private static string Canonical<T>(T request) => JsonSerializer.Serialize(request);
-    private static AppResponse<Guid> Fail(string message) => AppResponses.Failure<Guid>(message);
+    private static string Canonical<T>(T request)
+    {
+        return JsonSerializer.Serialize(request);
+    }
+
+    private static AppResponse<Guid> Fail(string message)
+    {
+        return AppResponses.Failure<Guid>(message);
+    }
+
     private Task<AppResponse<Guid>> WriteAsync(Func<Task<AppResponse<Guid>>> operation, CancellationToken ct)
     {
         return unit.ExecuteInTransactionAsync(async () =>
@@ -63,6 +72,12 @@ internal sealed partial class StockFoundationHandler(
     {
         await unit.CompleteAsync(ct).ConfigureAwait(false);
         return AppResponses.Success(id);
+    }
+
+    private async Task<bool> AuthorityOperationTakenAsync(Guid id, CancellationToken ct)
+    {
+        return await unit.AuthorityWindows.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
+            || await unit.StockAllocations.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false);
     }
 
     private static PageResponse<T> Page<T>(IReadOnlyList<T> rows)
