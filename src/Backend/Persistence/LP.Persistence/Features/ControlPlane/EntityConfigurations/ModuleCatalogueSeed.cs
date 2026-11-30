@@ -54,7 +54,7 @@ internal static class ModuleCatalogueSeed
                 Kind = ModuleCatalogueKind.RoleTemplate,
                 ShowInNavigation = false,
                 Version = 3,
-                PermissionKeys = ["branches.view", "branches.manage", "tills.manage", "catalog.view", "catalog.manage", "catalog.approve", "stock.view", "stock.manage", "stock.approve", "stock.transfer", "stock.allocate"],
+                PermissionKeys = ["branches.view", "branches.manage", "tills.manage", "catalog.view", "catalog.manage", "catalog.approve", "stock.view", "stock.manage", "stock.approve", "stock.transfer", "stock.allocate", "stock.consume"],
                 CreatedBy = "System",
                 CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
             });

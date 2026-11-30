@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.StockJournal.Entities;
 using LP.Domain.Features.Operations.StockAuthority.Entities;
 using LP.Domain.Features.Operations.Enrollment.Entities;
 using LP.Domain.Features.Operations.Branches.Entities;
@@ -18,6 +19,15 @@ internal sealed class StockAuthorityWindowConfiguration : IEntityTypeConfigurati
         });
 
         builder.HasOne<StockBudgetReturn>().WithMany().HasForeignKey(x => new { x.TenantId, x.Id, x.BudgetReturnId })
+            .HasPrincipalKey(x => new { x.TenantId, x.WindowId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(x => x.Purpose).HasMaxLength(40).HasDefaultValue("stock-budget-only");
+        builder.Property(x => x.JournalHash).HasMaxLength(64).HasDefaultValue(new string('0', 64));
+        builder.Property(x => x.JournalSequence).HasDefaultValue(0L);
+        builder.ToTable("StockAuthorityWindow", "operations", t => t.HasCheckConstraint("CK_StockAuthorityWindow_Journal",
+            "\"Purpose\" IN ('stock-budget-only','inventory-consumption') AND \"JournalSequence\" BETWEEN 0 AND 10000 AND \"JournalHash\" ~ '^[0-9A-F]{64}$' AND (\"SettlementId\" IS NULL OR (\"ClosedAt\" IS NOT NULL AND \"Purpose\" = 'inventory-consumption' AND \"BudgetReturnId\" IS NULL))"));
+
+        builder.HasOne<StockWindowSettlement>().WithMany().HasForeignKey(x => new { x.TenantId, x.Id, x.SettlementId })
             .HasPrincipalKey(x => new { x.TenantId, x.WindowId, x.Id }).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasKey(x => x.Id);

@@ -75,6 +75,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<MenuRoute> MenuRoutes =>
     [
+        CreateRoute("0194f704-0000-7000-8000-000000000010", "offline-staff-access", "Offline Staff Access", "/operations/offline-access", "Sidebar"),
         CreateRoute("0194f702-0000-7000-8000-000000000010", "catalog-stock", "Catalog & Stock", "/operations/stock", "Sidebar"),
         CreateRoute("0194f701-0000-7000-8000-000000000009", "branch-tills", "Branches & Tills", "/admin/branches", "AdminCenter"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10601", "dashboard", "Dashboard", "/dashboard", "Sidebar"),

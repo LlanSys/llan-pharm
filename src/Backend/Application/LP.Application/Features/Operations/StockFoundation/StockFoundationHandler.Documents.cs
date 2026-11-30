@@ -164,7 +164,7 @@ internal sealed partial class StockFoundationHandler
             }
 
             if (row.Kind == "Adjustment" && await unit.StockAllocations.AnyAsync(
-                x => x.LocationId == location.Id && ids.Contains(x.BatchId) && !x.Window.BudgetReturnId.HasValue, ct).ConfigureAwait(false))
+                x => x.LocationId == location.Id && ids.Contains(x.BatchId) && !x.Window.BudgetReturnId.HasValue && !x.Window.SettlementId.HasValue, ct).ConfigureAwait(false))
             {
                 return Fail("Settle outstanding till allocations before posting a count adjustment.");
             }

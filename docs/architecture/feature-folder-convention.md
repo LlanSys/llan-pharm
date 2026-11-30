@@ -70,3 +70,6 @@ Organization settings save/reset traces the production path from a feature-owned
 ## Names and technical identifiers
 
 Prefer feature-specific names where necessary to avoid ambiguity, including AppUserId and TenantId. Custom persistence context types use DB (IamDBContext, DBContextHelper); framework API names remain unchanged. Use Guid.CreateVersion7 for new identifiers and System.Text.Json for contracts.
+
+
+Operations staff authorization uses IAM through the stable `IActiveHumanAccount` application contract. IAM's own infrastructure implements eligibility using its own Unit of Work and tenant scope; Operations does not reference IAM entities or persistence. Branch assignments, offline certificates, consumable inventory grants and reconciliation remain Operations-owned. The standalone till uses lightweight local wire models and a separate inventory journal; published-browser/API acceptance verifies interoperability without bringing backend or server validation dependencies into the PWA.

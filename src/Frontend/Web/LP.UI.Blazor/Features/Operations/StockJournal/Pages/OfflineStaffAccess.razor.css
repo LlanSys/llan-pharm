@@ -1,0 +1,3 @@
+label { display:flex; flex-direction:column; gap:8px; margin:20px 0; }
+textarea { box-sizing:border-box; width:100%; min-width:0; padding:12px; border:1px solid #a7b9b2; border-radius:6px; font:inherit; overflow-wrap:anywhere; }
+p, strong { overflow-wrap:anywhere; }

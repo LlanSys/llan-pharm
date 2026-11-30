@@ -1,3 +1,5 @@
+using LP.Infrastructure.Features.IAM.Users.Contracts.Implementations.Services;
+using LP.Application.Features.IAM.Users.Contracts.Interfaces;
 using LP.Application.Features.Operations.StockAuthority.Contracts;
 using LP.Infrastructure.Features.Operations.StockAuthority;
 using LP.Domain.Shared;
@@ -108,6 +110,9 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(configuration, nameof(configuration));
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<IActiveHumanAccount,
+            ActiveHumanAccount>();
+
         services.AddOptions<StockAuthoritySettings>()
             .Bind(configuration.GetSection("StockAuthority"))
             .Validate(value => !value.Enabled || (!string.IsNullOrWhiteSpace(value.KeyId) && value.KeyId.Length <= 80

@@ -1,6 +1,6 @@
 # LlanPharm - Living Architecture And Delivery Plan
 
-> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest completed product milestone: [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
+> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest implemented product milestone: [offline staff authorization and consumption reconciliation](docs/development/offline-staff-and-consumption.md), following [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
 
 > Active SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
 
@@ -11,13 +11,19 @@
 
 > Domain-neutral refactor: complete (Phases 0-5 certified); history in [domain-neutral-refactor-plan.md](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
 
-> Last updated: 2026-11-30
+> Last updated: 2026-12-01
 >
 > This file is the canonical roadmap for the LlanPharm solution.
 > It defines the architectural guardrails, execution order, and production-hardening specifications.
 > Update it at the end of every meaningful work session.
 
 ---
+
+## Offline staff authorization and consumption reconciliation — 2026-12-01
+
+Implementation milestone 6 delivers the technical inventory path: MFA/stock.consume self-authorization for branch-assigned humans, encrypted local staff keys, bounded offline reauthentication, atomic signed entries/outbox, idempotent quantity ingestion and complete-manifest/final-watermark settlement. Existing budget-only rights remain unspendable. Staff ActorId is retained separately from the system upload actor; use references are unique per window. A reconnect arriving during ongoing work is queued, and missing replies never delete evidence or release stock prematurely.
+
+Local verification passed: Release build/publish, 330 unit, 72 architecture, 52 distinct scoped integration/component/browser and 25 Edge regressions, plus final desktop/narrow layout checks. The scoped run passed 51 cases and the corrected component-fixture assertion passed its focused rerun; details are preserved in the evidence record. See [workflow, evidence and limits](docs/development/offline-staff-and-consumption.md). This is a Stages 2/3 foundation, not delivery Stage 6 completion. Professional dispensing, sales/invoices/payments, hardware, human sign-in/MFA, lost-device recovery, deployed restore and pilot approval remain open. No application database or deployment is changed.
 
 ## Unused stock budget returns — 2026-11-30
 

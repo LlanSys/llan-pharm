@@ -1,0 +1,144 @@
+@page "/inventory-use"
+@using LP.UI.Till.Features.Operations.StockJournal.Contracts.Interfaces
+@inject ITillInventoryJournal Journal
+@inject TimeProvider Clock
+@implements IAsyncDisposable
+<PageTitle>Inventory Use - LlanPharm</PageTitle>
+<div class="page">
+    <header class="brand">
+        <span class="brand-mark"
+              aria-hidden="true">LP</span>
+        <span>LlanPharm <span class="brand-detail">Branch till</span></span>
+    </header>
+    <main class="shell">
+        <section aria-labelledby="inventory-title">
+            <p class="eyebrow">BRANCH INVENTORY</p>
+            <h1 id="inventory-title">Record inventory use</h1>
+            <p class="intro">Use stock assigned to this till. Staff authority and stock rights must both be current. This records quantities; dispensing, invoices and payments require their own workflows.</p>
+            <p><a href="/">Till setup and registration</a></p>
+            @if (_error is not null)
+            {
+                <p role="alert"
+                   class="error">@_error</p>
+            }
+            <div class="status-card">
+                <h2>Inventory shift</h2>
+                <div class="actions">
+                    <button disabled="@_busy"
+                            @onclick="ReadAsync">Check saved inventory</button>
+                    <button disabled="@_busy"
+                            @onclick="@(() => RefreshAsync(0))">Refresh inventory rights</button>
+                    @if (_status?.HasMore == true)
+                    {
+                        <button disabled="@_busy"
+                                @onclick="@(() => RefreshAsync(_status.Page + 1))">Download remaining inventory page</button>
+                    }
+                    <button disabled="@(_busy || _status is null)"
+                            @onclick="SyncAsync">Synchronize inventory</button>
+                </div>
+                @if (_status is not null)
+                {
+                    <dl>
+                        <div>
+                            <dt>Journal state</dt>
+                            <dd>@(_status.Settled ? "Settled — Reservation Released" : _status.Frozen ? "Frozen — Settlement Pending" : _status.Blocked ? "Review Required" : "Open")</dd>
+                        </div>
+                        <div>
+                            <dt>Locally committed</dt>
+                            <dd>@_status.Sequence</dd>
+                        </div>
+                        <div>
+                            <dt>Accepted by server</dt>
+                            <dd>@_status.AcceptedSequence</dd>
+                        </div>
+                        <div>
+                            <dt>Awaiting synchronization</dt>
+                            <dd>@_status.Pending</dd>
+                        </div>
+                        <div>
+                            <dt>Current staff account</dt>
+                            <dd>@(_status.ActorId ?? "Locked")</dd>
+                        </div>
+                    </dl>
+                    <h3>Recent committed entries</h3>
+                    <ol>@foreach (var entry in _status.Entries)
+                        {
+                            <li>@entry.Sequence · @entry.Reference · @entry.OccurredAt.ToString("yyyy-MM-dd HH:mm:ss") UTC · @(entry.Acknowledged ? "Accepted" : "Saved Locally") · @entry.Id</li>
+                        }
+                    </ol>
+                    <ul>@foreach (var grant in _status.Grants)
+                        {
+                            <li>@grant.ProductName · @grant.Lot · @grant.Remaining @grant.BaseUnit remaining · @grant.State</li>
+                        }
+                    </ul>
+                }
+            </div>
+            <div class="status-card inventory-card">
+                <h2>Prepare your staff access</h2>
+                <p>Prepare a local key, then sign in to the connected portal's Offline Staff Access page with your own account and MFA. Your manager must assign you to this branch first.</p>
+                <label>New local staff passphrase<input type="password"
+                                                        autocomplete="new-password"
+                                                        minlength="12"
+                                                        maxlength="128"
+                                                        @bind="_newPassphrase" />
+                </label>
+                <button disabled="@(_busy || _status is null || _status.Frozen)"
+                        @onclick="PrepareAsync">Prepare staff key</button>
+                <button disabled="@(_busy || _status is null || _status.Frozen)"
+                        @onclick="RenewAsync">Renew staff handoff</button>
+                @if (_status?.Handoff is not null)
+                {
+                    <label>Staff key handoff<textarea readonly rows="4" value="@_status.Handoff"></textarea></label>
+                }
+                <label>Signed staff response<textarea rows="4" maxlength="20000" @bind="_staffResponse"></textarea></label>
+                <button disabled="@(_busy || _status is null)"
+                        @onclick="ImportAsync">Save signed staff access</button>
+                <p class="hint">Keep your local passphrase private. Five failed attempts temporarily lock this key for five minutes. Reloading locks the active session; it retains completed work.</p>
+            </div>
+            <div class="status-card inventory-card">
+                <h2>Unlock your staff account</h2>
+                <label>Staff account<select aria-label="Staff account" @bind="_authorityId"><option value="@Guid.Empty">Choose your account</option>@foreach (var staff in _status?.Staff ?? [])
+                        {
+                            <option value="@staff.Id"
+                                    disabled="@(!staff.Available)">@staff.ActorId · expires @staff.ExpiresAt.ToString("yyyy-MM-dd HH:mm") UTC</option>
+                        }
+                    </select></label>
+                <label>Local staff passphrase<input type="password"
+                                                    autocomplete="current-password"
+                                                    maxlength="128"
+                                                    @bind="_passphrase" />
+                </label>
+                <div class="actions">
+                    <button disabled="@(_busy || _status is null || _status.Frozen)"
+                            @onclick="UnlockAsync">Unlock staff access</button><button disabled="@_busy" @onclick="LockAsync">Lock staff access</button>
+                </div>
+                <p class="hint">Reauthenticate at least every five minutes. New work stops at the authority deadline; completed work remains available for upload.</p>
+            </div>
+            <div class="status-card inventory-card">
+                <h2>Record stock use</h2>
+                <label>Assigned stock<select aria-label="Assigned stock" @bind="_grantId"><option value="@Guid.Empty">Choose assigned stock</option>@foreach (var grant in _status?.Grants ?? [])
+                        {
+                            <option value="@grant.Id">@grant.ProductName · @grant.Lot · @grant.Remaining @grant.BaseUnit</option>
+                        }
+                    </select></label>
+                <label>Quantity in base units<input type="number"
+                                                    min="1"
+                                                    max="1000000000"
+                                                    @bind="_quantity" />
+                </label>
+                <label>Use reference<input maxlength="100"
+                                           @bind="_reference" />
+                </label>
+                <button disabled="@(_busy || _status?.ActorId is null || _status.Frozen || _status.Blocked)"
+                        @onclick="ConsumeAsync">Commit inventory use</button>
+                <p class="hint">A completed local entry is durable before confirmation. Reprinting, invoices and clinical supply are separate.</p>
+            </div>
+            <div class="status-card inventory-card">
+                <h2>Close this inventory shift</h2>
+                <p>Freezing is permanent for this shift. Synchronization uploads completed entries before asking the server to release the unused reservation. Keep this browser profile if a reply is lost.</p>
+                <button disabled="@(_busy || _status is null || _status.Settled)"
+                        @onclick="FreezeAsync">Freeze inventory shift</button>
+            </div>
+        </section>
+    </main>
+</div>

@@ -1,0 +1,6 @@
+.inventory-card { margin-top:24px; }
+label { display:flex; flex-direction:column; gap:8px; margin:16px 0; }
+input, select, textarea { box-sizing:border-box; width:100%; min-width:0; max-width:100%; padding:10px; border:1px solid #a7b9b2; border-radius:6px; font:inherit; }
+textarea { overflow-wrap:anywhere; }
+button { margin:4px 0; }
+dd, li { overflow-wrap:anywhere; }

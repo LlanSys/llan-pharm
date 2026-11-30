@@ -42,6 +42,19 @@ public sealed class StockAllocation : BaseEntity
         IssuedAt = issuedAt;
         ExpiresAt = expiresAt;
     }
+    public long ConsumedQuantity
+    {
+        get; private set;
+    }
+    public void Consume(long quantity)
+    {
+        if (quantity < 1 || quantity > Quantity - ConsumedQuantity)
+        {
+            throw new ArgumentOutOfRangeException(nameof(quantity));
+        }
+
+        ConsumedQuantity += quantity;
+    }
     public Guid WindowId
     {
         get; private set;

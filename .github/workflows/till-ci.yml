@@ -58,12 +58,12 @@ jobs:
         working-directory: tests/LP.Tests.Browser
         run: npx playwright install --with-deps chromium
       - name: Generate and verify signed allocation fixture
-        run: dotnet test tests/LP.Tests.Unit/LP.Tests.Unit.csproj -c Release --filter "FullyQualifiedName~StockAuthorityInvariantTests|FullyQualifiedName~UnusedBudgetReturnInvariantTests" -p:UseSharedCompilation=false
+        run: dotnet test tests/LP.Tests.Unit/LP.Tests.Unit.csproj -c Release --filter "FullyQualifiedName~StockAuthorityInvariantTests|FullyQualifiedName~UnusedBudgetReturnInvariantTests|FullyQualifiedName~InventoryJournalInvariantTests" -p:UseSharedCompilation=false
       - name: Verify transactional storage and offline reload
         working-directory: tests/LP.Tests.Browser
         run: npm test
       - name: Verify real API enrollment, allocation and offline recovery
-        run: dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj -c Release --filter Category=BrowserAcceptance -p:UseSharedCompilation=false
+        run: dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj -c Release --filter "Category=BrowserAcceptance|FullyQualifiedName~StockFoundationTests|FullyQualifiedName~OperationsTenantIsolationTests|FullyQualifiedName~FreshStarterPostgreSqlMigrationTests" -p:UseSharedCompilation=false
       - name: Retain browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -74,4 +74,5 @@ jobs:
             tmp/verification/enrollment/*.png
             tmp/verification/authority/*.png
             tmp/verification/budget-returns/*.png
+            tmp/verification/inventory-journal/*.png
           if-no-files-found: ignore

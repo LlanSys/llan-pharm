@@ -700,6 +700,10 @@ else
                     @if (Can("stock.allocate"))
                     {
                         <h3>Open Working Shift</h3>
+                        <label>
+                            <input type="checkbox"
+                                   @bind="_consumableWindow" />Inventory Consumption Shift</label>
+                        <p>Choose explicitly for quantity use with signed staff authority. Existing budget-only shifts cannot authorize consumption.</p>
                         <form @onsubmit="OpenWindowAsync"
                               @onsubmit:preventDefault>
                             <div class="stock-fields">
@@ -793,7 +797,9 @@ else
                             <MudTh>Reference</MudTh>
                             <MudTh>Till</MudTh>
                             <MudTh>Location / Batch</MudTh>
-                            <MudTh>Reserved</MudTh>
+                            <MudTh>Allocated</MudTh>
+                            <MudTh>Consumed</MudTh>
+                            <MudTh>Held</MudTh>
                             <MudTh>Ends (UTC)</MudTh>
                             <MudTh>State</MudTh>
                             <MudTh>Actions</MudTh>
@@ -802,11 +808,13 @@ else
                             <MudTd DataLabel="Reference">@context.Reference</MudTd>
                             <MudTd DataLabel="Till">@TillName(context.DeviceId)</MudTd>
                             <MudTd DataLabel="Location / Batch">@LocationName(context.LocationId) / @BatchName(context.BatchId)</MudTd>
-                            <MudTd DataLabel="Reserved">@context.Quantity</MudTd>
+                            <MudTd DataLabel="Allocated">@context.Quantity</MudTd>
+                            <MudTd DataLabel="Consumed">@context.ConsumedQuantity</MudTd>
+                            <MudTd DataLabel="Held">@(context.BudgetReturnId.HasValue || context.SettlementId.HasValue ? 0 : context.Quantity - context.ConsumedQuantity)</MudTd>
                             <MudTd DataLabel="Ends (UTC)">@context.ExpiresAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
-                            <MudTd DataLabel="State">@(context.BudgetReturnId.HasValue ? "Returned — Released" : context.RevokedAt.HasValue ? "Revoked — Held" : "Issued — Held")</MudTd>
+                            <MudTd DataLabel="State">@(context.SettlementId.HasValue ? "Settled — Released" : context.BudgetReturnId.HasValue ? "Returned — Released" : context.RevokedAt.HasValue ? "Revoked — Held" : "Issued — Held")</MudTd>
                             <MudTd DataLabel="Actions">
-                                <TableRowActions ExtraActions="@(Can("stock.allocate") && !context.RevokedAt.HasValue && !context.BudgetReturnId.HasValue ? new[] {  "Revoke Allocation" }  : Array.Empty<string>())"
+                                <TableRowActions ExtraActions="@(Can("stock.allocate") && !context.RevokedAt.HasValue && !context.BudgetReturnId.HasValue && !context.SettlementId.HasValue ? new[] {  "Revoke Allocation" }  : Array.Empty<string>())"
                                                  OnExtraAction="@(_ => RevokeAllocationAsync(context.Id))" />
                             </MudTd>
                         </RowTemplate>
@@ -832,6 +840,70 @@ else
                                        StartIcon="@Icons.Material.Filled.Save">Complete Unused Return</MudButton>
                         </form>
                     }
+                    <h3>Offline Staff Assignments</h3>
+                    <p>Staff authorize their own keys at <MudLink Href="/operations/offline-access">Offline Staff Access</MudLink>. Assignment alone grants no online permission or clinical authority.</p>
+                    @if (Can("stock.allocate"))
+                    {
+                        <form @onsubmit="AssignStaffAsync"
+                              @onsubmit:preventDefault>
+                            <div class="stock-fields">
+                                <label>Staff Account ID<input maxlength="100"
+                                                              @bind="_staffActor" />
+                                </label><label>Staff Assignment / Revocation Reason<input maxlength="1000"
+                                                                                          @bind="_staffReason" />
+                                </label>
+                            </div>
+                            <MudButton ButtonType="ButtonType.Submit"
+                                       Disabled="_busy"
+                                       Color="Color.Success"
+                                       Variant="Variant.Filled"
+                                       StartIcon="@Icons.Material.Filled.Save">Assign To Selected Branch</MudButton>
+                        </form>
+                    }
+                    <MudTable Items="_staffAssignments"
+                              RowsPerPage="50"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Account</MudTh>
+                            <MudTh>Branch</MudTh>
+                            <MudTh>State</MudTh>
+                            <MudTh>Actions</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Account">@context.ActorId</MudTd>
+                            <MudTd DataLabel="Branch">@context.BranchId</MudTd>
+                            <MudTd DataLabel="State">@(context.RevokedAt.HasValue ? "Revoked" : "Assigned")</MudTd>
+                            <MudTd DataLabel="Actions">
+                                <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("stock.allocate"))"
+                                           OnClick="@(() => RevokeStaffAsync(context.Id))">Revoke Staff Assignment</MudButton>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-actions">
+                        <button disabled="@(_staffPage == 0 || _busy)"
+                                @onclick="@(async () => { _staffPage--; await StaffAsync(); })">Previous Staff</button><button disabled="@(!_moreStaff || _busy)" @onclick="@(async () => { _staffPage++; await StaffAsync(); })">Next Staff</button>
+                    </div>
+                    <h3>Inventory Journal Reconciliation</h3>
+                    <MudTable Items="_inventoryWindows"
+                              RowsPerPage="50"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Shift</MudTh>
+                            <MudTh>Accepted Entries</MudTh>
+                            <MudTh>State</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Shift">@context.Reference</MudTd>
+                            <MudTd DataLabel="Accepted Entries">@context.AcceptedSequence</MudTd>
+                            <MudTd DataLabel="State">@(context.SettlementId.HasValue ? "Settled — Remaining Reservation Released" : "Unsettled — Remaining Reservation Held")</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-actions">
+                        <button disabled="@(_inventoryWindowPage == 0 || _busy)"
+                                @onclick="@(async () => { _inventoryWindowPage--; await StaffAsync(); })">Previous Inventory Shifts</button><button disabled="@(!_moreInventoryWindows || _busy)" @onclick="@(async () => { _inventoryWindowPage++; await StaffAsync(); })">Next Inventory Shifts</button>
+                    </div>
                     <h3>Completed Unused Returns</h3>
                     <MudTable Items="_budgetReturns"
                               RowsPerPage="50"

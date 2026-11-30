@@ -24,6 +24,9 @@ public sealed class ApiAuthorizationTests
         "DashboardController.Attention", // Authenticated, module/page guarded actor-scoped snapshot; each category uses native operation authorization before its query.
         "TenantSupportController.Exit", // Live support grant must match the current proxy; self-exit grants no customer authority.
         "StampProvisioningController.Complete", // Dedicated GitHub OIDC policy; ordinary IAM bearer permissions cannot authenticate this endpoint.
+        "InventoryJournalController.Inspect", // Window-bound current-device proof; scoped signed watermark and staff authority only.
+        "InventoryJournalController.Upload", // Current-device proof binds immutable batch; historical staff signatures and finite own-grant checks before atomic posting.
+        "InventoryJournalController.Settle", // Current-device proof, complete manifest and accepted final chain before retained same-window release.
         "StockAllocationDeliveryController.Challenge", // Scoped expiring challenge; no stock/identity mutations or customer projection.
         "StockAllocationDeliveryController.Download", // Current enrolled-device signature plus scoped challenge; read-only own-device budgets.
         "TillPairingController.Pair", // Expiring hashed enrollment capability plus possession proof; no staff identity or stock authority.

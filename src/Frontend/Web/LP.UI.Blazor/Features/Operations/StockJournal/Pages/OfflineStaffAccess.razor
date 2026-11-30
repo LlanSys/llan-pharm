@@ -1,0 +1,31 @@
+@page "/operations/offline-access"
+@attribute [Authorize(Policy = "Page:/operations/offline-access")]
+@using LP.UI.Blazor.Features.Operations.StockFoundation.Contracts.Interfaces
+@inject IStockFoundationClient Api
+@inject IAuthSession AuthSession
+<PageTitle>Offline Staff Access</PageTitle>
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <h2>Offline Staff Access</h2>
+        <p>Your account ID: <strong>@AuthSession.CurrentUser?.AppUserId</strong></p>
+        <p>Your manager must assign this account to the till's branch. Prepare a staff key in the till's Inventory Use workspace, then paste its handoff here. This authorizes your own account for that fixed shift; clinical dispensing is separate.</p>
+        @if (_message is not null)
+        {
+            <MudAlert Severity="Severity.Info">@_message</MudAlert>
+        }
+        <form @onsubmit="AuthorizeAsync"
+              @onsubmit:preventDefault>
+            <label>Staff Key Handoff<textarea rows="5" maxlength="6000" @bind="_handoff"></textarea></label>
+            <MudButton ButtonType="ButtonType.Submit"
+                       Disabled="@(_busy || AuthSession.CurrentUser is not { TwoFactorEnabled: true, HasMfaProof: true })"
+                       Color="Color.Success"
+                       Variant="Variant.Filled"
+                       StartIcon="@Icons.Material.Filled.Save">Authorize My Shift Key</MudButton>
+        </form>
+        @if (_response is not null)
+        {
+            <label>Signed Staff Response<textarea rows="5" readonly value="@_response"></textarea></label><p>Copy this response back to the same till. Unlock there with the local passphrase; do not send that passphrase here.</p>
+        }
+    </MudPaper>
+</section>

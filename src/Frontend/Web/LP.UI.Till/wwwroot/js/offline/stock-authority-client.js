@@ -52,12 +52,18 @@ async function readPackets(context, pins, pages) {
         for (const item of delivery.items) {
             const grant = await verify(item.grant, pins);
             const issued = Date.parse(grant.issuedAt), expires = Date.parse(grant.expiresAt);
-            if (grant.schemaVersion !== 1 || grant.purpose !== purpose || grant.policyVersion !== 'pilot-12h-v1'
+            if (grant.schemaVersion !== 1 || !((grant.purpose === purpose && grant.policyVersion === 'pilot-12h-v1') || (grant.purpose === 'inventory-consumption' && grant.policyVersion === 'inventory-12h-v1'))
                 || !scopeMatches(grant, scope) || grant.deviceKeyHash !== identityHash
                 || !Number.isSafeInteger(grant.quantity) || grant.quantity < 1 || grant.quantity > 1000000000
                 || !Number.isFinite(issued) || !Number.isFinite(expires) || expires <= issued || expires - issued > maxWindow
-                || !['Issued', 'ExpiredHeld', 'RevokedHeld', 'RestrictedHeld', 'Returned'].includes(item.state))
+                || !['Issued', 'ExpiredHeld', 'RevokedHeld', 'RestrictedHeld', 'Returned', 'Settled'].includes(item.state))
                 fail('invalid_scope', 'An allocation does not match this till, policy or quantity limit.');
+            if (item.state === 'Settled') {
+                const receipt = await verify(item.settlementReceipt, pins);
+                if (grant.purpose !== 'inventory-consumption' || receipt.schemaVersion !== 1 || receipt.purpose !== 'inventory-window-settlement'
+                    || !scopeMatches(receipt, scope) || receipt.windowId !== grant.windowId)
+                    fail('invalid_return', 'The settlement receipt does not belong to this inventory window.');
+            }
             if (item.state === 'Returned') await returnReceipt(item.returnReceipt, pins, scope, grant.windowId);
             const previous = found.get(grant.grantId);
             if (previous && JSON.stringify(previous.envelope) !== JSON.stringify(item.grant))
@@ -156,7 +162,7 @@ export async function readStockAllocations(clientMs, databaseName) {
                 }
             }
             const pending = Object.values(context.returns).find(value => !value.receipt);
-            const activeWindows = new Set(grants.filter(item => item.state !== 'Returned' && !confirmed.has(item.grant.windowId)).map(item => item.grant.windowId));
+            const activeWindows = new Set(grants.filter(item => item.grant.purpose === purpose && item.state !== 'Returned' && !confirmed.has(item.grant.windowId)).map(item => item.grant.windowId));
             try {
                 await store.saveAuthorityCache(context.receipt, cache.revision, { ...cache, lastClientMs: clientMs, lastEffectiveMs: now });
             } catch (error) {
@@ -186,7 +192,7 @@ export async function prepareUnusedBudgetReturn(candidateId, clientMs, databaseN
         if (context.cache.hasMore) fail('incomplete_manifest', 'Download the remaining allocation pages before preparing a return.');
         const all = await readPackets(context, context.cache.pins, context.cache.pages);
         const pending = Object.values(context.returns).find(value => !value.receipt);
-        const eligible = [...new Set(all.filter(item => item.state !== 'Returned' && !context.returns[item.grant.windowId]?.receipt)
+        const eligible = [...new Set(all.filter(item => item.grant.purpose === purpose && item.state !== 'Returned' && !context.returns[item.grant.windowId]?.receipt)
             .map(item => item.grant.windowId))];
         const windowId = pending?.windowId ?? (eligible.length === 1 ? eligible[0] : null);
         if (!windowId) fail('not_ready', 'Refresh one unresolved working shift before preparing a return.');
@@ -209,4 +215,14 @@ export async function prepareUnusedBudgetReturn(candidateId, clientMs, databaseN
         await store.saveBudgetReturnHandoff(context.receipt, windowId, frozen.returnId, handoff);
     } finally { store.close(); }
     return await readStockAllocations(clientMs, databaseName);
+}
+
+export async function verifiedInventoryContext(databaseName) {
+    const store = await openTillStore(databaseName);
+    try {
+        const context = await store.readAuthorityContext();
+        if (!context.cache) fail('not_ready', 'Refresh verified allocations before opening inventory use.');
+        const rows = await readPackets(context, context.cache.pins, context.cache.pages);
+        return { ...context, rows: rows.filter(row => row.grant.purpose === 'inventory-consumption') };
+    } finally { store.close(); }
 }

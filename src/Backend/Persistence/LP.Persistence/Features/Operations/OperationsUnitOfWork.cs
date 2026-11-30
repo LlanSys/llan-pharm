@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.StockJournal.Entities;
 using LP.Domain.Features.Operations.StockAuthority.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Contracts;
@@ -43,6 +44,11 @@ public sealed class OperationsUnitOfWork(OperationsDBContext db, IPublisher publ
     public IRepository<StockAllocation> StockAllocations { get; } = new Repository<StockAllocation>(db);
 
     public IRepository<StockBudgetReturn> StockBudgetReturns { get; } = new Repository<StockBudgetReturn>(db);
+
+    public IRepository<OfflineStaffAssignment> OfflineStaffAssignments { get; } = new Repository<OfflineStaffAssignment>(db);
+    public IRepository<OfflineStaffAuthority> OfflineStaffAuthorities { get; } = new Repository<OfflineStaffAuthority>(db);
+    public IRepository<StockConsumptionEntry> StockConsumptionEntries { get; } = new Repository<StockConsumptionEntry>(db);
+    public IRepository<StockWindowSettlement> StockWindowSettlements { get; } = new Repository<StockWindowSettlement>(db);
 
     public async Task LockTenantAsync(CancellationToken cancellationToken)
     {

@@ -14,6 +14,8 @@ using Microsoft.JSInterop;
 using MudBlazor.Services;
 using NSubstitute;
 using PresentationPreferences = UiAssembly::LP.UI.Blazor.Features.Shared.OrgSettings.PresentationPreferences;
+using StaffPage = UiAssembly::LP.UI.Blazor.Features.Operations.StockJournal.Pages.OfflineStaffAccess;
+using LP.SharedKernel.Features.Operations.StockJournal.Dtos;
 using StockPage = UiAssembly::LP.UI.Blazor.Features.Operations.StockFoundation.Pages.CatalogStock;
 using StockClient = UiAssembly::LP.UI.Blazor.Features.Operations.StockFoundation.Contracts.Interfaces.IStockFoundationClient;
 using AuthSession = UiAssembly::LP.UI.Blazor.Features.IAM.Users.Contracts.Interfaces.IAuthSession;
@@ -33,6 +35,11 @@ public sealed partial class StockFoundationTests
         await Post(data.Creator, "authority/unused-returns", new CompleteUnusedBudgetReturnRequest(
             await ReturnProof(device, data.Tenant, window, ids), "Rendered review evidence"));
 
+        using var staff = await NewJournalStaff(data);
+        await Post(data.Creator, "authority/staff-assignments", new AssignOfflineStaffRequest(Guid.CreateVersion7(), data.BranchId, staff.ActorId, "Rendered staff assignment"));
+        var inventoryWindow = Guid.CreateVersion7();
+        await Post(data.Creator, "authority/windows", new OpenAuthorityWindowRequest(inventoryWindow, device.Id, "RENDERED-INVENTORY", 720, true));
+        await Post(data.Creator, "authority/allocations", new IssueStockAllocationRequest(Guid.CreateVersion7(), inventoryWindow, data.LocationId, data.BatchId, 3, "RENDERED-CONSUMABLE"));
         var auth = Substitute.For<AuthSession>();
         auth.CurrentUser.Returns(new CurrentUserResponse("stock-reviewer", data.Tenant, "reviewer", "reviewer@example.test", "Review", "User", "", true, true, true, null, [], []) { HasMfaProof = true });
         auth.IsAuthenticated.Returns(true);
@@ -56,6 +63,12 @@ public sealed partial class StockFoundationTests
         Assert.Contains("Till Allocations", html, StringComparison.Ordinal);
         Assert.Contains("Rendered review evidence", html, StringComparison.Ordinal);
         Assert.Contains("Unallocated", html, StringComparison.Ordinal);
+        Assert.Contains(staff.ActorId, html, StringComparison.Ordinal);
+        Assert.Contains("Inventory Journal Reconciliation", html, StringComparison.Ordinal);
+        Assert.Contains("RENDERED-CONSUMABLE", html, StringComparison.Ordinal);
+        var staffHtml = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<StaffPage>()).ToHtmlString());
+        Assert.Contains("stock-reviewer", staffHtml, StringComparison.Ordinal);
+        Assert.Contains("Authorize My Shift Key", staffHtml, StringComparison.Ordinal);
         var repository = new DirectoryInfo(AppContext.BaseDirectory);
 
         while (repository is not null && !File.Exists(Path.Combine(repository.FullName, "LlanPharm.slnx")))
@@ -67,6 +80,7 @@ public sealed partial class StockFoundationTests
         var folder = Path.Combine(repository.FullName, "tmp", "verification", "stock");
         Directory.CreateDirectory(folder);
         await File.WriteAllTextAsync(Path.Combine(folder, "stock-workspace.html"), html);
+        await File.WriteAllTextAsync(Path.Combine(folder, "offline-staff-access.html"), staffHtml);
         var csv = StockCsv.Read(new StringReader("Sku,Lot,ExpiryDate,BaseQuantity,BaseUnitCost\nSYN,\"LOT,QUOTED\",2030-12-31,10,2.5\n"));
         Assert.Equal("LOT,QUOTED", Assert.Single(csv).Lot);
         Assert.Throws<FormatException>(() => StockCsv.Read(new StringReader("Sku,Lot,ExpiryDate,BaseQuantity,BaseUnitCost\nSYN,LOT,wrong,1,1\n")));

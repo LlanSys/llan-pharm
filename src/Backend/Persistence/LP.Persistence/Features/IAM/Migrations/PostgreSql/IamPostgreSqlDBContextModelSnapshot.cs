@@ -136,6 +136,27 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f704-0000-7000-8000-000000000011"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Authorize your own inventory shift key.",
+                            DisplayOrder = 4,
+                            Icon = "Key",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "offline-staff-access",
+                            Placement = "Sidebar",
+                            RequiredModule = "core",
+                            RequiredPermissionKey = "stock.consume",
+                            RequiredPermissionKeys = new string[0],
+                            RequiredRoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Title = "Offline Staff Access",
+                            Url = "/operations/offline-access"
+                        },
+                        new
+                        {
                             Id = new Guid("0194f702-0000-7000-8000-000000000011"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1079,6 +1100,22 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                             IsActive = true,
                             IsDeleted = false,
                             Key = "stock.allocate",
+                            ModuleKey = "core",
+                            Resource = "stock",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f704-0000-7000-8000-000000000001"),
+                            Action = "consume",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Record authorized inventory use within assigned branch stock rights.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "stock.consume",
                             ModuleKey = "core",
                             Resource = "stock",
                             RowVersion = new byte[0],
@@ -2086,6 +2123,21 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.ToTable("MenuRoutes", (string)null);
 
                     b.HasData(
+                        new
+                        {
+                            Id = new Guid("0194f704-0000-7000-8000-000000000010"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved application route.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "offline-staff-access",
+                            Label = "Offline Staff Access",
+                            PlacementKey = "Sidebar",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Url = "/operations/offline-access"
+                        },
                         new
                         {
                             Id = new Guid("0194f702-0000-7000-8000-000000000010"),

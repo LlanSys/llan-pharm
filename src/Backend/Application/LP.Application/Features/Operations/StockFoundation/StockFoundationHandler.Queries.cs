@@ -77,7 +77,10 @@ internal sealed partial class StockFoundationHandler
     public async Task<AppResponse<PageResponse<MovementResponse>>> Handle(GetStockMovementsQuery command, CancellationToken ct)
     {
         var rows = await unit.StockMovements.ListAsync(query => query.Where(item => !command.LocationId.HasValue || item.LocationId == command.LocationId.Value).OrderByDescending(item => item.Id).Skip(command.Page * 50).Take(51).Select(item => new MovementResponse(item.Id, item.OperationId, item.LocationId, item.BatchId, item.Delta, item.ProductSnapshot, item.BaseUnit, item.BaseUnitCost, item.CreatedBy, item.OccurredAt)), ct).ConfigureAwait(false);
-        return AppResponses.Success(Page(rows));
+        var operationIds = rows.Select(x => x.OperationId).Distinct().ToArray();
+        var consumption = await unit.StockConsumptionEntries.ListAsync(q => q.Where(x => operationIds.Contains(x.Id)).Select(x => new { x.Id, x.ActorId }), ct).ConfigureAwait(false);
+        var actors = consumption.ToDictionary(x => x.Id, x => x.ActorId);
+        return AppResponses.Success(Page(rows.Select(x => x with { ActorId = actors.GetValueOrDefault(x.OperationId, x.ActorId) }).ToArray()));
     }
 
     public async Task<AppResponse<PageResponse<BalanceResponse>>> Handle(GetStockBalancesQuery command, CancellationToken ct)

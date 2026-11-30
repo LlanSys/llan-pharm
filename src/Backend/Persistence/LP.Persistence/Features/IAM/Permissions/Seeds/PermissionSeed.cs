@@ -51,6 +51,7 @@ internal static class PermissionSeed
         Create("0194f702-0000-7000-8000-000000000006", "Operations", "stock", "approve", "Approve stock postings, transfers and batch restrictions across the chain."),
         Create("0194f702-0000-7000-8000-000000000007", "Operations", "stock", "transfer", "Request, issue and receive transfers within one legal owner."),
         Create("0194f703-0000-7000-8000-000000000001", "Operations", "stock", "allocate", "Issue and revoke bounded till stock allocations."),
+        Create("0194f704-0000-7000-8000-000000000001", "Operations", "stock", "consume", "Record authorized inventory use within assigned branch stock rights."),
         .. PlatformItems
     ];
 

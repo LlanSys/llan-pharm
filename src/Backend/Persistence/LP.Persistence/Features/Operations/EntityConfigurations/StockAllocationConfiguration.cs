@@ -11,6 +11,8 @@ internal sealed class StockAllocationConfiguration : IEntityTypeConfiguration<St
         builder.ToTable("StockAllocation", "operations", table => table.HasCheckConstraint("CK_StockAllocation_QuantityLifetime",
             "\"Quantity\" > 0 AND \"Quantity\" <= 1000000000 AND \"ExpiresAt\" > \"IssuedAt\" AND \"ExpiresAt\" <= \"IssuedAt\" + INTERVAL '12 hours'"));
 
+        builder.Property(x => x.ConsumedQuantity).HasDefaultValue(0L);
+        builder.ToTable("StockAllocation", "operations", t => t.HasCheckConstraint("CK_StockAllocation_Consumed", "\"ConsumedQuantity\" >= 0 AND \"ConsumedQuantity\" <= \"Quantity\""));
         builder.HasKey(x => x.Id);
         builder.HasAlternateKey(x => new { x.TenantId, x.Id });
         builder.HasIndex(x => new { x.TenantId, x.WindowId, x.Reference }).IsUnique();

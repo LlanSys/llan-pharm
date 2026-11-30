@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.StockJournal.Entities;
 using LP.Domain.Features.Operations.StockAuthority.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Contracts;
@@ -85,5 +86,22 @@ public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
     {
         get;
     }
+    IRepository<OfflineStaffAssignment> OfflineStaffAssignments
+    {
+        get;
+    }
+    IRepository<OfflineStaffAuthority> OfflineStaffAuthorities
+    {
+        get;
+    }
+    IRepository<StockConsumptionEntry> StockConsumptionEntries
+    {
+        get;
+    }
+    IRepository<StockWindowSettlement> StockWindowSettlements
+    {
+        get;
+    }
+
     Task LockTenantAsync(CancellationToken cancellationToken);
 }

@@ -35,10 +35,10 @@ The next revision must record accepted changes in the decision register. A requi
 | Pack version | 0.1 |
 | Intended audience | Product owner pharmacist accountant architect implementation team tester and operator |
 | Technical baseline | StarterTemplate cloud foundation with a new offline capable Blazor WebAssembly PWA client |
-| Implementation status | Offline storage, enrollment, catalog/stock and signed-allocation foundations and unused-budget returns implemented and locally verified; checkout and consumable-grant settlement remain pending |
+| Implementation status | Offline storage, enrollment, catalog/stock and signed-allocation foundations and unused-budget returns implemented and locally verified; technical offline staff/consumption and settlement implemented; clinical checkout and deployed recovery remain pending |
 | Approval record | Confirmed product decisions in the decision register; professional and release acceptance remain open |
 | Unresolved decisions | DEC 01 through DEC 16 in 09 Delivery and Decisions |
 
 At publication, this document pack represented requirements and design only. The renamed repository now exists; current implementation and pending acceptance work are tracked in the linked evidence record.
 
-Current implementation checkpoint: [unused stock budget returns](../development/unused-stock-budget-returns.md), following [signed stock allocations](../development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](../development/catalog-stock-foundation.md), following [chain, branch and till enrollment](../development/branch-till-enrollment.md). This supplements the frozen requirements pack with tested implementation behavior and remaining release boundaries.
+Current implementation checkpoint: [offline staff and consumption reconciliation](../development/offline-staff-and-consumption.md), following [unused stock budget returns](../development/unused-stock-budget-returns.md), following [signed stock allocations](../development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](../development/catalog-stock-foundation.md), following [chain, branch and till enrollment](../development/branch-till-enrollment.md). This supplements the frozen requirements pack with tested implementation behavior and remaining release boundaries.

@@ -9,7 +9,7 @@ public sealed class StockAuthorityWindow : BaseEntity
     }
     [SetsRequiredMembers]
     public StockAuthorityWindow(Guid id, Guid branchId, Guid ownerId, Guid deviceId, Guid installationId,
-        string reference, string canonical, string actor, DateTimeOffset startsAt, int minutes)
+        string reference, string canonical, string actor, DateTimeOffset startsAt, int minutes, bool consumable = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reference);
         ArgumentNullException.ThrowIfNull(canonical);
@@ -29,6 +29,41 @@ public sealed class StockAuthorityWindow : BaseEntity
         CreatedBy = actor;
         StartsAt = startsAt;
         ExpiresAt = startsAt.AddMinutes(minutes);
+        Purpose = consumable ? "inventory-consumption" : "stock-budget-only";
+    }
+    public string Purpose { get; private set; } = "stock-budget-only";
+    public long JournalSequence
+    {
+        get; private set;
+    }
+    public string JournalHash { get; private set; } = new('0', 64);
+    public Guid? SettlementId
+    {
+        get; private set;
+    }
+    public void AdvanceJournal(long sequence, string previousHash, string hash)
+    {
+        if (Purpose != "inventory-consumption" || ClosedAt.HasValue || sequence != JournalSequence + 1
+            || sequence > 10000 || previousHash != JournalHash || hash.Length != 64)
+        {
+            throw new InvalidOperationException("The inventory journal cannot advance.");
+        }
+
+        JournalSequence = sequence;
+        JournalHash = hash;
+    }
+    public void CloseAfterSettlement(Guid id, string actor, DateTimeOffset now)
+    {
+        if (Purpose != "inventory-consumption" || id == Guid.Empty || ClosedAt.HasValue)
+        {
+            throw new InvalidOperationException("The inventory window cannot settle.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
+        SettlementId = id;
+        ClosedAt = now;
+        ClosedBy = actor;
+        ClosureReason = "Confirmed inventory journal settlement";
     }
     public Guid BranchId
     {

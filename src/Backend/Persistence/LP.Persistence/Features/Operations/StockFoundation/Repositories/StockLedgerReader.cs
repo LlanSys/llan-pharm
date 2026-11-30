@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Contracts;
 using LP.Persistence.Features.Operations.DataContext;
 using Microsoft.EntityFrameworkCore;
@@ -11,8 +12,8 @@ internal sealed class StockLedgerReader(OperationsDBContext db) : IStockLedgerRe
         var ledger = db.StockMovements.GroupBy(item => new { item.LocationId, item.BatchId })
             .Select(group => new { group.Key.LocationId, group.Key.BatchId, Quantity = (long?)group.Sum(item => item.Delta) });
         // Issued allocations stay held through expiry/revocation until future reconciliation settles them.
-        var held = db.StockAllocations.Where(x => !x.Window.BudgetReturnId.HasValue).GroupBy(item => new { item.LocationId, item.BatchId })
-            .Select(group => new { group.Key.LocationId, group.Key.BatchId, Quantity = (long?)group.Sum(item => item.Quantity) });
+        var held = db.StockAllocations.Where(x => !x.Window.BudgetReturnId.HasValue && !x.Window.SettlementId.HasValue).GroupBy(item => new { item.LocationId, item.BatchId })
+            .Select(group => new { group.Key.LocationId, group.Key.BatchId, Quantity = (long?)group.Sum(item => item.Quantity - item.ConsumedQuantity) });
 
         var keys = db.StockBalances.Select(item => new { item.LocationId, item.BatchId })
             .Union(db.StockMovements.Select(item => new { item.LocationId, item.BatchId }));
@@ -56,14 +57,20 @@ internal sealed class StockLedgerReader(OperationsDBContext db) : IStockLedgerRe
 
         return await query.Skip(page * 50).Take(51).ToListAsync(ct).ConfigureAwait(false);
     }
+    public async Task<IReadOnlyList<StockBalance>> ReadAllocationBalancesAsync(Guid windowId, CancellationToken ct)
+    {
+        var pairs = db.StockAllocations.Where(x => x.WindowId == windowId).Select(x => new { x.LocationId, x.BatchId }).Distinct();
+        var query = from pair in pairs join balance in db.StockBalances.AsTracking() on pair equals new { balance.LocationId, balance.BatchId } select balance;
+        return await query.ToListAsync(ct).ConfigureAwait(false);
+    }
     public async Task<bool> IsAllocationStockConsistentAsync(Guid windowId, CancellationToken ct)
     {
         var pairs = db.StockAllocations.Where(x => x.WindowId == windowId).Select(x => new { x.LocationId, x.BatchId }).Distinct();
         var ledger = db.StockMovements.GroupBy(x => new { x.LocationId, x.BatchId })
             .Select(g => new { g.Key.LocationId, g.Key.BatchId, Quantity = (long?)g.Sum(x => x.Delta) });
 
-        var held = db.StockAllocations.Where(x => !x.Window.BudgetReturnId.HasValue).GroupBy(x => new { x.LocationId, x.BatchId })
-            .Select(g => new { g.Key.LocationId, g.Key.BatchId, Quantity = (long?)g.Sum(x => x.Quantity) });
+        var held = db.StockAllocations.Where(x => !x.Window.BudgetReturnId.HasValue && !x.Window.SettlementId.HasValue).GroupBy(x => new { x.LocationId, x.BatchId })
+            .Select(g => new { g.Key.LocationId, g.Key.BatchId, Quantity = (long?)g.Sum(x => x.Quantity - x.ConsumedQuantity) });
 
         var positions = from pair in pairs
                         join balance in db.StockBalances on pair equals new

@@ -238,6 +238,11 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
+                    b.Property<long>("ConsumedQuantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -322,6 +327,8 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
 
                     b.ToTable("StockAllocation", "operations", t =>
                         {
+                            t.HasCheckConstraint("CK_StockAllocation_Consumed", "\"ConsumedQuantity\" >= 0 AND \"ConsumedQuantity\" <= \"Quantity\"");
+
                             t.HasCheckConstraint("CK_StockAllocation_QuantityLifetime", "\"Quantity\" > 0 AND \"Quantity\" <= 1000000000 AND \"ExpiresAt\" > \"IssuedAt\" AND \"ExpiresAt\" <= \"IssuedAt\" + INTERVAL '12 hours'");
                         });
                 });
@@ -370,8 +377,27 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.Property<Guid>("InstallationId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("JournalHash")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasDefaultValue("0000000000000000000000000000000000000000000000000000000000000000");
+
+                    b.Property<long>("JournalSequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
                     b.Property<Guid>("LegalOwnerId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasDefaultValue("stock-budget-only");
 
                     b.Property<string>("Reference")
                         .IsRequired()
@@ -383,6 +409,9 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .IsRequired()
                         .HasColumnType("bytea")
                         .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid?>("SettlementId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("StartsAt")
                         .HasColumnType("timestamp with time zone");
@@ -411,8 +440,12 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
 
                     b.HasIndex("TenantId", "Id", "BudgetReturnId");
 
+                    b.HasIndex("TenantId", "Id", "SettlementId");
+
                     b.ToTable("StockAuthorityWindow", "operations", t =>
                         {
+                            t.HasCheckConstraint("CK_StockAuthorityWindow_Journal", "\"Purpose\" IN ('stock-budget-only','inventory-consumption') AND \"JournalSequence\" BETWEEN 0 AND 10000 AND \"JournalHash\" ~ '^[0-9A-F]{64}$' AND (\"SettlementId\" IS NULL OR (\"ClosedAt\" IS NOT NULL AND \"Purpose\" = 'inventory-consumption' AND \"BudgetReturnId\" IS NULL))");
+
                             t.HasCheckConstraint("CK_StockAuthorityWindow_Lifetime", "\"ExpiresAt\" > \"StartsAt\" AND \"ExpiresAt\" <= \"StartsAt\" + INTERVAL '12 hours'");
 
                             t.HasCheckConstraint("CK_StockAuthorityWindow_ReturnClosure", "\"BudgetReturnId\" IS NULL OR \"ClosedAt\" IS NOT NULL");
@@ -1671,6 +1704,334 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         });
                 });
 
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockJournal.Entities.OfflineStaffAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("GrantedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevokedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "BranchId", "ActorId")
+                        .IsUnique()
+                        .HasFilter("\"RevokedAt\" IS NULL");
+
+                    b.ToTable("OfflineStaffAssignment", "operations");
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockJournal.Entities.OfflineStaffAuthority", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Canonical")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("IssuedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("KeyId")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasMaxLength(12000)
+                        .HasColumnType("character varying(12000)");
+
+                    b.Property<string>("PublicKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("WindowId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "AssignmentId");
+
+                    b.HasIndex("TenantId", "WindowId", "ActorId");
+
+                    b.ToTable("OfflineStaffAuthority", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_OfflineStaffAuthority_Lifetime", "\"ExpiresAt\" > \"IssuedAt\" AND \"ExpiresAt\" <= \"IssuedAt\" + INTERVAL '12 hours'");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockJournal.Entities.StockConsumptionEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("AuthorityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasMaxLength(40000)
+                        .HasColumnType("character varying(40000)");
+
+                    b.Property<string>("PreviousHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("WindowId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "WindowId", "AuthorityId");
+
+                    b.HasIndex("TenantId", "WindowId", "Reference")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "WindowId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("StockConsumptionEntry", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_StockConsumptionEntry_Sequence", "\"Sequence\" BETWEEN 1 AND 10000 AND \"Hash\" ~ '^[0-9A-F]{64}$' AND \"PreviousHash\" ~ '^[0-9A-F]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockJournal.Entities.StockWindowSettlement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AllocationCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Canonical")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("FinalHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("FinalSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("KeyId")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("ManifestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasMaxLength(12000)
+                        .HasColumnType("character varying(12000)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("WindowId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "WindowId")
+                        .IsUnique();
+
+                    b.ToTable("StockWindowSettlement", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_StockWindowSettlement_Bounds", "\"FinalSequence\" BETWEEN 0 AND 10000 AND \"AllocationCount\" BETWEEN 1 AND 5000 AND \"ManifestHash\" ~ '^[0-9A-F]{64}$' AND \"FinalHash\" ~ '^[0-9A-F]{64}$'");
+                        });
+                });
+
             modelBuilder.Entity("LP.Domain.Features.Operations.Branches.Entities.PharmacyBranch", b =>
                 {
                     b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.LegalOwner", null)
@@ -1735,6 +2096,12 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.HasOne("LP.Domain.Features.Operations.StockAuthority.Entities.StockBudgetReturn", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "Id", "BudgetReturnId")
+                        .HasPrincipalKey("TenantId", "WindowId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LP.Domain.Features.Operations.StockJournal.Entities.StockWindowSettlement", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "Id", "SettlementId")
                         .HasPrincipalKey("TenantId", "WindowId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
@@ -1937,6 +2304,53 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.StockTransfer", null)
                         .WithMany("Lines")
                         .HasForeignKey("TenantId", "TransferId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockJournal.Entities.OfflineStaffAssignment", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.Branches.Entities.PharmacyBranch", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BranchId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockJournal.Entities.OfflineStaffAuthority", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.StockJournal.Entities.OfflineStaffAssignment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "AssignmentId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Operations.StockAuthority.Entities.StockAuthorityWindow", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "WindowId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockJournal.Entities.StockConsumptionEntry", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.StockJournal.Entities.OfflineStaffAuthority", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "WindowId", "AuthorityId")
+                        .HasPrincipalKey("TenantId", "WindowId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockJournal.Entities.StockWindowSettlement", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.StockAuthority.Entities.StockAuthorityWindow", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "WindowId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();

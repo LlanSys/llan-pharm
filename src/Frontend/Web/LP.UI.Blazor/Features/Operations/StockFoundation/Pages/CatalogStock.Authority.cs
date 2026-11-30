@@ -27,6 +27,7 @@ public partial class CatalogStock
 
     private async Task AuthorityAsync()
     {
+        await StaffAsync();
         var info = await Api.GetAsync<StockSigningInfo>("authority/info");
         _signing = info.Data;
         var filter = _branchId == Guid.Empty ? "" : "&branchId=" + _branchId.ToString("D");
@@ -51,7 +52,7 @@ public partial class CatalogStock
     }
     private async Task OpenWindowAsync()
     {
-        if (await ChangeAsync("authority/windows", new OpenAuthorityWindowRequest(_windowOperation, _allocationDevice, _windowReference, _windowMinutes)))
+        if (await ChangeAsync("authority/windows", new OpenAuthorityWindowRequest(_windowOperation, _allocationDevice, _windowReference, _windowMinutes, _consumableWindow)))
         {
             _windowOperation = Guid.CreateVersion7();
         }

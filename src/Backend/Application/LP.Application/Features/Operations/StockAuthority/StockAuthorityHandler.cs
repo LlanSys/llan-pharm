@@ -49,7 +49,11 @@ internal sealed partial class StockAuthorityHandler(IOperationsUnitOfWork unit, 
     }
     private async Task<bool> Taken(Guid id, CancellationToken ct)
     {
-        return await unit.AuthorityWindows.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
+        return await unit.OfflineStaffAssignments.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
+            || await unit.OfflineStaffAuthorities.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
+            || await unit.StockConsumptionEntries.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
+            || await unit.StockWindowSettlements.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
+            || await unit.AuthorityWindows.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
             || await unit.StockAllocations.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
             || await unit.StockBudgetReturns.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
             || await unit.StockDocuments.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
@@ -97,7 +101,7 @@ internal sealed partial class StockAuthorityHandler(IOperationsUnitOfWork unit, 
                 return Fail("That window reference has already been used for this till.");
             }
             var window = new StockAuthorityWindow(request.OperationId, branch.Id, owner, till.Id, installation,
-                request.Reference, canonical, actor.ActorId, Now(), request.DurationMinutes)
+                request.Reference, canonical, actor.ActorId, Now(), request.DurationMinutes, request.Consumable)
             {
                 TenantId = tenant.TenantId
             };
@@ -173,8 +177,8 @@ internal sealed partial class StockAuthorityHandler(IOperationsUnitOfWork unit, 
                 .GroupBy(x => x.BatchId).Select(g => g.Sum(x => x.Delta)), ct).ConfigureAwait(false);
 
             var ledger = movements.SingleOrDefault();
-            var held = await unit.StockAllocations.ListAsync(q => q.Where(x => x.LocationId == location.Id && x.BatchId == batch.Id && !x.Window.BudgetReturnId.HasValue)
-                .GroupBy(x => x.BatchId).Select(g => g.Sum(x => x.Quantity)), ct).ConfigureAwait(false);
+            var held = await unit.StockAllocations.ListAsync(q => q.Where(x => x.LocationId == location.Id && x.BatchId == batch.Id && !x.Window.BudgetReturnId.HasValue && !x.Window.SettlementId.HasValue)
+                .GroupBy(x => x.BatchId).Select(g => g.Sum(x => x.Quantity - x.ConsumedQuantity)), ct).ConfigureAwait(false);
 
             var reserved = held.SingleOrDefault();
 
@@ -187,10 +191,10 @@ internal sealed partial class StockAuthorityHandler(IOperationsUnitOfWork unit, 
             {
                 return Fail("The request exceeds unallocated stock.");
             }
-            var payload = new StockAllocationPayload(1, "stock-budget-only", request.OperationId, window.Id,
+            var payload = new StockAllocationPayload(1, window.Purpose, request.OperationId, window.Id,
                 tenant.TenantId, window.LegalOwnerId, branch.Id, till.Id, window.InstallationId,
                 StockAuthorityProof.KeyHash(till.PublicKey), location.Id, product.Id, batch.Id, request.Quantity,
-                product.Name, product.BaseUnit, batch.Lot, batch.ExpiryDate, now, window.ExpiresAt, "pilot-12h-v1");
+                product.Name, product.BaseUnit, batch.Lot, batch.ExpiryDate, now, window.ExpiresAt, window.Purpose == "inventory-consumption" ? "inventory-12h-v1" : "pilot-12h-v1");
 
             var signed = cryptography.Sign(payload);
             var allocation = new StockAllocation(request.OperationId, window.Id, location.Id, batch.Id, request.Quantity,
@@ -254,7 +258,7 @@ internal sealed partial class StockAuthorityHandler(IOperationsUnitOfWork unit, 
     {
         var rows = await unit.StockAllocations.ListAsync(q => q.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
             .Skip(command.Page * 50).Take(51).Select(x => new StockAllocationResponse(x.Id, x.WindowId,
-                x.Window.DeviceId, x.LocationId, x.BatchId, x.Quantity, x.Reference, x.ExpiresAt, x.RevokedAt, x.Window.BudgetReturnId)), ct).ConfigureAwait(false);
+                x.Window.DeviceId, x.LocationId, x.BatchId, x.Quantity, x.Reference, x.ExpiresAt, x.RevokedAt, x.Window.BudgetReturnId, x.ConsumedQuantity, x.Window.SettlementId, x.Window.Purpose)), ct).ConfigureAwait(false);
 
         return AppResponses.Success(Page(rows));
     }
@@ -323,8 +327,16 @@ internal sealed partial class StockAuthorityHandler(IOperationsUnitOfWork unit, 
             return AppResponses.Failure<AllocationDeliveryResponse>("A return verification key is unavailable. Contact your administrator.");
         }
         var receipts = returns.ToDictionary(x => x.WindowId, x => new StockSignedEnvelope(x.KeyId, x.Payload, x.Signature));
+        var settled = await unit.StockWindowSettlements.ListAsync(q => q.Where(x => windowIds.Contains(x.WindowId)).Take(51), ct).ConfigureAwait(false);
+
+        if (settled.Any(x => !cryptography.VerificationKeys.ContainsKey(x.KeyId)))
+        {
+            return AppResponses.Failure<AllocationDeliveryResponse>("A settlement verification key is unavailable.");
+        }
+
+        var settlements = settled.ToDictionary(x => x.WindowId, x => new StockSignedEnvelope(x.KeyId, x.Payload, x.Signature));
         var items = rows.Take(50).Select(x => new AllocationDeliveryItem(new StockSignedEnvelope(x.KeyId, x.Payload, x.Signature),
-            receipts.ContainsKey(x.WindowId) ? "Returned" : x.RevokedAt.HasValue ? "RevokedHeld" : now >= x.ExpiresAt ? "ExpiredHeld" : !eligible.Contains(x.BatchId) ? "RestrictedHeld" : "Issued", receipts.GetValueOrDefault(x.WindowId))).ToArray();
+            settlements.ContainsKey(x.WindowId) ? "Settled" : receipts.ContainsKey(x.WindowId) ? "Returned" : x.RevokedAt.HasValue ? "RevokedHeld" : now >= x.ExpiresAt ? "ExpiredHeld" : !eligible.Contains(x.BatchId) ? "RestrictedHeld" : "Issued", receipts.GetValueOrDefault(x.WindowId), settlements.GetValueOrDefault(x.WindowId))).ToArray();
 
         var delivery = new AllocationDeliveryPayload(1, "stock-allocation-delivery", tenant.TenantId, till.BranchId,
             till.Id, request.InstallationId, StockAuthorityProof.RequestHash(request.Challenge), now, request.Page, rows.Count > 50, items);
