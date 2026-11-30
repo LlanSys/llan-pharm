@@ -204,6 +204,8 @@ export async function openTillStore(name = defaultDatabase) {
             const canonical = JSON.stringify(descriptor);
             return transact(database, ['metadata', 'grants'], 'readwrite', async transaction => {
                 await requireInstallation(transaction, scope);
+                if (await requestResult(transaction.objectStore('metadata').get('stock-budget-returns')))
+                    fail('return_frozen', 'This installation has frozen stock budgets. The prototype sale writer cannot be used.');
                 const grants = transaction.objectStore('grants');
                 const existing = await requestResult(grants.get(descriptor.id));
                 if (existing) {
@@ -233,6 +235,8 @@ export async function openTillStore(name = defaultDatabase) {
 
             return transact(database, stores, 'readwrite', async transaction => {
                 const installation = await requireInstallation(transaction, request.scope);
+                if (await requestResult(transaction.objectStore('metadata').get('stock-budget-returns')))
+                    fail('return_frozen', 'This installation has frozen stock budgets. The prototype sale writer cannot be used.');
                 const sales = transaction.objectStore('sales');
                 const existing = await requestResult(sales.get(request.operationId));
                 if (existing) {
@@ -347,7 +351,8 @@ export async function openTillStore(name = defaultDatabase) {
                 const cache = await requestResult(metadata.get('stock-authority'));
                 if (!registration || !identity) fail('not_registered', 'Register this till before obtaining stock allocations.');
                 await requireInstallation(transaction, scopeOf(registration.receipt));
-                return { receipt: registration.receipt, identity, cache: cache ?? null };
+                const returns = await requestResult(metadata.get('stock-budget-returns'));
+                return { receipt: registration.receipt, identity, cache: cache ?? null, returns: returns?.windows ?? {} };
             });
         },
 
@@ -359,6 +364,66 @@ export async function openTillStore(name = defaultDatabase) {
                 if ((previous?.revision ?? 0) !== expectedRevision)
                     fail('cache_changed', 'Allocation data changed in another window. Check it again.');
                 metadata.put({ ...cache, key: 'stock-authority', revision: expectedRevision + 1 });
+            });
+        },
+
+        async freezeBudgetReturn(scope, expectedRevision, windowId, candidateId, manifestHash, allocationIds) {
+            scope = scopeOf(scope); windowId = identifier(windowId); candidateId = identifier(candidateId);
+            if (!/^[0-9A-F]{64}$/.test(manifestHash) || !Array.isArray(allocationIds)
+                || allocationIds.length < 1 || allocationIds.length > 5000)
+                fail('invalid_request', 'A complete bounded allocation manifest is required.');
+            allocationIds = allocationIds.map(identifier).sort();
+            if (new Set(allocationIds).size !== allocationIds.length)
+                fail('invalid_request', 'Allocation identifiers cannot repeat.');
+            return transact(database, stores, 'readwrite', async transaction => {
+                const installation = await requireInstallation(transaction, scope);
+                const metadata = transaction.objectStore('metadata');
+                const cache = await requestResult(metadata.get('stock-authority'));
+                if (!cache || cache.revision !== expectedRevision)
+                    fail('cache_changed', 'Allocation information changed. Refresh before preparing a return.');
+                if (installation.lastSequence !== 0
+                    || await requestResult(transaction.objectStore('grants').count()) !== 0
+                    || await requestResult(transaction.objectStore('sales').count()) !== 0
+                    || await requestResult(transaction.objectStore('outbox').count()) !== 0)
+                    fail('local_activity', 'Local activity exists. This unused-budget return cannot reconcile sales or consumption.');
+                const registry = await requestResult(metadata.get('stock-budget-returns')) ?? { key: 'stock-budget-returns', windows: {} };
+                const previous = registry.windows[windowId];
+                if (previous?.receipt) fail('already_returned', 'The server already confirmed this return.');
+                if (!previous && Object.keys(registry.windows).length >= 5000)
+                    fail('return_capacity', 'This installation reached its supported return-history capacity. Contact your administrator.');
+                const frozen = previous?.manifestHash === manifestHash ? previous : {
+                    windowId, returnId: candidateId, manifestHash, allocationCount: allocationIds.length,
+                    allocationIds, handoff: null, receipt: null
+                };
+                metadata.put({ ...registry, windows: { ...registry.windows, [windowId]: frozen } });
+                return frozen;
+            });
+        },
+
+        async saveBudgetReturnHandoff(scope, windowId, returnId, handoff) {
+            return transact(database, ['metadata'], 'readwrite', async transaction => {
+                await requireInstallation(transaction, scopeOf(scope));
+                const metadata = transaction.objectStore('metadata');
+                const registry = await requestResult(metadata.get('stock-budget-returns'));
+                const frozen = registry?.windows[identifier(windowId)];
+                if (!frozen || frozen.returnId !== identifier(returnId) || frozen.receipt)
+                    fail('cache_changed', 'The return changed. Check saved allocations before retrying.');
+                if (typeof handoff !== 'string' || handoff.length > 6000)
+                    fail('invalid_request', 'The return handoff exceeds the supported size.');
+                metadata.put({ ...registry, windows: { ...registry.windows, [windowId]: { ...frozen, handoff } } });
+            });
+        },
+
+        async saveBudgetReturnReceipt(scope, windowId, envelope) {
+            return transact(database, ['metadata'], 'readwrite', async transaction => {
+                await requireInstallation(transaction, scopeOf(scope));
+                const metadata = transaction.objectStore('metadata');
+                const registry = await requestResult(metadata.get('stock-budget-returns')) ?? { key: 'stock-budget-returns', windows: {} };
+                const previous = registry.windows[identifier(windowId)] ?? { windowId };
+                // The verified receipt is compact retained evidence, never permission to reopen the old window.
+                metadata.put({ ...registry, windows: { ...registry.windows,
+                    [windowId]: { windowId, returnId: previous.returnId, manifestHash: previous.manifestHash,
+                        allocationCount: previous.allocationCount, handoff: null, receipt: envelope } } });
             });
         },
 

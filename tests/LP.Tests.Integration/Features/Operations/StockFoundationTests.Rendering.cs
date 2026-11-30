@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using LP.SharedKernel.Dtos.Common;
 using LP.SharedKernel.Features.IAM.Users.Dtos;
 using LP.SharedKernel.Features.Operations.StockFoundation.Dtos;
+using LP.SharedKernel.Features.Operations.StockAuthority.Dtos;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -27,6 +28,11 @@ public sealed partial class StockFoundationTests
     {
         using var data = await Prepare();
         await Open(data, 20);
+        using var device = await RegisterDevice(data, "Rendered return till");
+        var (window, ids) = await BudgetWindow(data, device, 5);
+        await Post(data.Creator, "authority/unused-returns", new CompleteUnusedBudgetReturnRequest(
+            await ReturnProof(device, data.Tenant, window, ids), "Rendered review evidence"));
+
         var auth = Substitute.For<AuthSession>();
         auth.CurrentUser.Returns(new CurrentUserResponse("stock-reviewer", data.Tenant, "reviewer", "reviewer@example.test", "Review", "User", "", true, true, true, null, [], []) { HasMfaProof = true });
         auth.IsAuthenticated.Returns(true);
@@ -48,6 +54,7 @@ public sealed partial class StockFoundationTests
         Assert.Contains("Source store", html, StringComparison.Ordinal);
         Assert.Contains("Reconciliation", html, StringComparison.Ordinal);
         Assert.Contains("Till Allocations", html, StringComparison.Ordinal);
+        Assert.Contains("Rendered review evidence", html, StringComparison.Ordinal);
         Assert.Contains("Unallocated", html, StringComparison.Ordinal);
         var repository = new DirectoryInfo(AppContext.BaseDirectory);
 

@@ -139,7 +139,7 @@ internal sealed partial class StockFoundationHandler
                 return Fail("Stock and ledger do not reconcile. Transfer issue is blocked.");
             }
 
-            var heldRows = await unit.StockAllocations.ListAsync(q => q.Where(x => x.LocationId == source.Id && ids.Contains(x.BatchId))
+            var heldRows = await unit.StockAllocations.ListAsync(q => q.Where(x => x.LocationId == source.Id && ids.Contains(x.BatchId) && !x.Window.BudgetReturnId.HasValue)
                 .GroupBy(x => x.BatchId).Select(g => new { BatchId = g.Key, Quantity = g.Sum(x => x.Quantity) }), ct).ConfigureAwait(false);
 
             var held = heldRows.ToDictionary(x => x.BatchId, x => x.Quantity);

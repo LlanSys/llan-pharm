@@ -89,6 +89,25 @@ public sealed class StockAuthorityInvariantTests
         var challenge = service.Challenge(tenant, request, Start);
         var download = new DownloadAllocationsRequest(request.DeviceId, request.InstallationId, 3, challenge, "");
         Assert.True(service.VerifyChallenge(tenant, download, Start.AddSeconds(1)));
+        var scoped = request with
+        {
+            WindowId = Guid.CreateVersion7()
+        };
+
+        var scopedProof = new DownloadAllocationsRequest(request.DeviceId, request.InstallationId, 3,
+            service.Challenge(tenant, scoped, Start), "", scoped.WindowId);
+
+        Assert.True(service.VerifyChallenge(tenant, scopedProof, Start));
+        Assert.False(service.VerifyChallenge(tenant, scopedProof with
+        {
+            WindowId = null
+        }, Start));
+
+        Assert.False(service.VerifyChallenge(tenant, download with
+        {
+            WindowId = scoped.WindowId
+        }, Start));
+
         Assert.False(service.VerifyChallenge(Guid.CreateVersion7(), download, Start));
         Assert.False(service.VerifyChallenge(tenant, download with
         {

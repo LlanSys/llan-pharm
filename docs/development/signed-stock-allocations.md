@@ -91,3 +91,7 @@ The unit suite writes the synthetic interoperability fixture needed by npm test.
 ## Remaining dependent work
 
 Durable consumption ingestion, surrender/settlement, replacement-device recovery, offline staff/professional authorization, pricing/payment/fiscal policy, checkout and end-to-end sales reconciliation remain separate milestones. The approved 12-hour duration does not close their clinical, financial or operational decisions. Windows hardware, destructive storage loss, pilot load, real sign-in/MFA browser acceptance and deployed recovery remain acceptance gates.
+
+## Subsequent implementation
+
+[Milestone 5: unused stock budget returns](unused-stock-budget-returns.md) adds a limited surrender path for the never-consumable version-1 budgets described here. It supersedes this milestone's statement that all surrender is unavailable. Expiry/revocation holds remain unchanged, and consumption settlement, professional authority and recovery remain open. The evidence counts above describe the historical milestone 4 checkpoint.

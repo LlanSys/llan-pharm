@@ -11,7 +11,7 @@ internal sealed class StockLedgerReader(OperationsDBContext db) : IStockLedgerRe
         var ledger = db.StockMovements.GroupBy(item => new { item.LocationId, item.BatchId })
             .Select(group => new { group.Key.LocationId, group.Key.BatchId, Quantity = (long?)group.Sum(item => item.Delta) });
         // Issued allocations stay held through expiry/revocation until future reconciliation settles them.
-        var held = db.StockAllocations.GroupBy(item => new { item.LocationId, item.BatchId })
+        var held = db.StockAllocations.Where(x => !x.Window.BudgetReturnId.HasValue).GroupBy(item => new { item.LocationId, item.BatchId })
             .Select(group => new { group.Key.LocationId, group.Key.BatchId, Quantity = (long?)group.Sum(item => item.Quantity) });
 
         var keys = db.StockBalances.Select(item => new { item.LocationId, item.BatchId })
@@ -56,4 +56,42 @@ internal sealed class StockLedgerReader(OperationsDBContext db) : IStockLedgerRe
 
         return await query.Skip(page * 50).Take(51).ToListAsync(ct).ConfigureAwait(false);
     }
+    public async Task<bool> IsAllocationStockConsistentAsync(Guid windowId, CancellationToken ct)
+    {
+        var pairs = db.StockAllocations.Where(x => x.WindowId == windowId).Select(x => new { x.LocationId, x.BatchId }).Distinct();
+        var ledger = db.StockMovements.GroupBy(x => new { x.LocationId, x.BatchId })
+            .Select(g => new { g.Key.LocationId, g.Key.BatchId, Quantity = (long?)g.Sum(x => x.Delta) });
+
+        var held = db.StockAllocations.Where(x => !x.Window.BudgetReturnId.HasValue).GroupBy(x => new { x.LocationId, x.BatchId })
+            .Select(g => new { g.Key.LocationId, g.Key.BatchId, Quantity = (long?)g.Sum(x => x.Quantity) });
+
+        var positions = from pair in pairs
+                        join balance in db.StockBalances on pair equals new
+                        {
+                            balance.LocationId,
+                            balance.BatchId
+                        } into balances
+                        from balance in balances.DefaultIfEmpty()
+                        join history in ledger on pair equals new
+                        {
+                            history.LocationId,
+                            history.BatchId
+                        } into histories
+                        from history in histories.DefaultIfEmpty()
+                        join reservation in held on pair equals new
+                        {
+                            reservation.LocationId,
+                            reservation.BatchId
+                        } into reservations
+                        from reservation in reservations.DefaultIfEmpty()
+                        select new
+                        {
+                            Quantity = balance == null ? 0 : balance.Quantity,
+                            Ledger = history.Quantity ?? 0,
+                            Held = reservation.Quantity ?? 0
+                        };
+
+        return !await positions.AnyAsync(x => x.Quantity != x.Ledger || x.Held > x.Quantity, ct).ConfigureAwait(false);
+    }
+
 }

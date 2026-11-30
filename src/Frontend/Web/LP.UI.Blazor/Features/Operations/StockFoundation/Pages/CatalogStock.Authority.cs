@@ -1,3 +1,4 @@
+using System.Text.Json;
 using LP.SharedKernel.Features.Operations.StockAuthority.Dtos;
 using LP.UI.Blazor.Features.Shared.Messaging;
 namespace LP.UI.Blazor.Features.Operations.StockFoundation.Pages;
@@ -8,6 +9,10 @@ public partial class CatalogStock
     private IReadOnlyList<StockAllocationResponse> _allocations = [];
     private IReadOnlyList<AllocationTillResponse> _allocationTills = [];
     private StockSigningInfo? _signing;
+    private IReadOnlyList<StockBudgetReturnResponse> _budgetReturns = [];
+    private string _returnHandoff = "";
+    private int _returnPage;
+    private bool _moreReturns;
     private int _windowPage, _allocationPage, _tillPage;
     private bool _moreWindows, _moreAllocations, _moreTills;
     private Guid _allocationDevice, _allocationWindow, _allocationBatch;
@@ -35,7 +40,11 @@ public partial class CatalogStock
         _allocations = allocations.Data?.Items ?? [];
         _moreAllocations = allocations.Data?.HasMore == true;
 
-        if (!info.IsSuccess || !tills.IsSuccess || !windows.IsSuccess || !allocations.IsSuccess)
+        var returns = await Api.ListAsync<StockBudgetReturnResponse>("authority/unused-returns", $"?page={_returnPage}");
+        _budgetReturns = returns.Data?.Items ?? [];
+        _moreReturns = returns.Data?.HasMore == true;
+
+        if (!info.IsSuccess || !tills.IsSuccess || !windows.IsSuccess || !allocations.IsSuccess || !returns.IsSuccess)
         {
             _message = "Could not load stock allocations. Refresh and check your access.";
         }
@@ -53,6 +62,36 @@ public partial class CatalogStock
             _locationId, _allocationBatch, _allocationQuantity, _allocationReference)))
         {
             _allocationOperation = Guid.CreateVersion7();
+        }
+    }
+    private async Task CompleteUnusedReturnAsync()
+    {
+        if (_returnHandoff.Length > 6000)
+        {
+            _message = "The return handoff is too long. Ask the till to prepare it again.";
+            return;
+        }
+
+        try
+        {
+            var proof = JsonSerializer.Deserialize<UnusedBudgetReturnProof>(Convert.FromBase64String(_returnHandoff.Trim()), JsonSerializerOptions.Web);
+
+            if (proof is null)
+            {
+                _message = "Paste the unused-budget handoff from the registered till.";
+                return;
+            }
+
+            if (await ChangeAsync("authority/unused-returns", new CompleteUnusedBudgetReturnRequest(proof, _authorityReason)))
+            {
+                _returnHandoff = "";
+                _message = "Unused budgets returned. Refresh the till to obtain the durable receipt; its old window remains frozen.";
+            }
+        }
+        catch (Exception error) when (error is FormatException or JsonException)
+        {
+            // Handoffs contain proof material. Translate malformed input without logging it.
+            _message = "The return handoff is invalid. Copy a fresh handoff from the registered till.";
         }
     }
     private async Task CloseWindowAsync(Guid id)

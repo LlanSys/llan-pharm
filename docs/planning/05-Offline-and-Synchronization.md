@@ -108,4 +108,10 @@ An export must be encrypted access controlled versioned and bound to its origina
 
 The first prototype must show crash recovery duplicate replay missing acknowledgements multiple tabs storage exhaustion policy expiry grant surrender lost device recovery and old client upgrades. Include a test that restores an old local dataset. Explicitly document which protections act only after reconnection.
 
-The proposed outage allowance is one working shift up to twelve hours pending pilot review. It is a product policy target rather than a promise that all tenders recalls or clinical functions remain available for that period. Other values in the SRS are provisional.
+The owner confirmed the maximum outage allowance as twelve hours per working shift on 30 November 2026. Hardware, capacity and workflow acceptance remain pending pilot review. It is a product policy target rather than a promise that all tenders recalls or clinical functions remain available for that period. Other values in the SRS are provisional.
+
+## Implemented unused-budget path — 30 November 2026
+
+[Milestone 5](../development/unused-stock-budget-returns.md) implements durable freeze and signed acknowledgement recovery for the current never-consumable stock-budget policy. The whole window's allocation IDs are hashed into a bounded manifest. The enrolled installation signs a fresh window-scoped proof only after an IndexedDB transaction verifies empty local prototype journals and persists the freeze. An MFA-authorized stock manager completes the return under the tenant transaction lock. Only the retained same-window return marker releases reservations; expiry and revocation do not.
+
+The source stays frozen through a missing reply, reload and offline restart. Existing read-only delivery supplies a signed retained receipt on reconnect, and its local marker dominates older issued pages. Preparation and receipt acquisition do not enable checkout. Partial consumption, final sequence reconciliation, restored profiles and lost/revoked installations require the future consumption/recovery protocols; they cannot use this unused-budget return.

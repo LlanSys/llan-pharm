@@ -9,8 +9,16 @@ internal sealed class StockAuthorityWindowConfiguration : IEntityTypeConfigurati
 {
     public void Configure(EntityTypeBuilder<StockAuthorityWindow> builder)
     {
-        builder.ToTable("StockAuthorityWindow", "operations", table => table.HasCheckConstraint("CK_StockAuthorityWindow_Lifetime",
-            "\"ExpiresAt\" > \"StartsAt\" AND \"ExpiresAt\" <= \"StartsAt\" + INTERVAL '12 hours'"));
+        builder.ToTable("StockAuthorityWindow", "operations", table =>
+        {
+            table.HasCheckConstraint("CK_StockAuthorityWindow_Lifetime",
+                "\"ExpiresAt\" > \"StartsAt\" AND \"ExpiresAt\" <= \"StartsAt\" + INTERVAL '12 hours'");
+
+            table.HasCheckConstraint("CK_StockAuthorityWindow_ReturnClosure", "\"BudgetReturnId\" IS NULL OR \"ClosedAt\" IS NOT NULL");
+        });
+
+        builder.HasOne<StockBudgetReturn>().WithMany().HasForeignKey(x => new { x.TenantId, x.Id, x.BudgetReturnId })
+            .HasPrincipalKey(x => new { x.TenantId, x.WindowId, x.Id }).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasKey(x => x.Id);
         builder.HasAlternateKey(x => new { x.TenantId, x.Id });

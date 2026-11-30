@@ -23,6 +23,12 @@ internal sealed class BrowserStockAuthorityStore(IJSRuntime javascript, TimeProv
         return await module.InvokeAsync<StockAuthorityStatus>("refreshStockAllocations", ct,
             page, clock.GetUtcNow().ToUnixTimeMilliseconds()).ConfigureAwait(true);
     }
+    public async ValueTask<StockAuthorityStatus> PrepareUnusedReturnAsync(CancellationToken ct = default)
+    {
+        var module = await Module(ct).ConfigureAwait(true);
+        return await module.InvokeAsync<StockAuthorityStatus>("prepareUnusedBudgetReturn", ct,
+            Guid.CreateVersion7(), clock.GetUtcNow().ToUnixTimeMilliseconds()).ConfigureAwait(true);
+    }
     public async ValueTask DisposeAsync()
     {
         if (_module is not null)

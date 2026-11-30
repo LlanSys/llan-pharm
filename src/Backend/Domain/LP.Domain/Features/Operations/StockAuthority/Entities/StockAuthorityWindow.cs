@@ -68,6 +68,28 @@ public sealed class StockAuthorityWindow : BaseEntity
     {
         get; private set;
     }
+    public Guid? BudgetReturnId
+    {
+        get; private set;
+    }
+    public void CloseAfterBudgetReturn(Guid returnId, string actor, string reason, DateTimeOffset instant)
+    {
+        if (returnId == Guid.Empty)
+        {
+            throw new ArgumentException("A durable return identity is required.", nameof(returnId));
+        }
+        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+
+        if (ClosedAt.HasValue)
+        {
+            throw new InvalidOperationException("The window is already closed.");
+        }
+        BudgetReturnId = returnId;
+        ClosedAt = instant;
+        ClosedBy = actor;
+        ClosureReason = reason.Trim();
+    }
     public bool IsOpenAt(DateTimeOffset instant)
     {
         return !ClosedAt.HasValue && instant >= StartsAt && instant < ExpiresAt;

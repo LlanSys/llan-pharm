@@ -329,10 +329,12 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
             modelBuilder.Entity("LP.Domain.Features.Operations.StockAuthority.Entities.StockAuthorityWindow", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BudgetReturnId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Canonical")
@@ -407,9 +409,102 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.HasIndex("TenantId", "DeviceId", "Reference")
                         .IsUnique();
 
+                    b.HasIndex("TenantId", "Id", "BudgetReturnId");
+
                     b.ToTable("StockAuthorityWindow", "operations", t =>
                         {
                             t.HasCheckConstraint("CK_StockAuthorityWindow_Lifetime", "\"ExpiresAt\" > \"StartsAt\" AND \"ExpiresAt\" <= \"StartsAt\" + INTERVAL '12 hours'");
+
+                            t.HasCheckConstraint("CK_StockAuthorityWindow_ReturnClosure", "\"BudgetReturnId\" IS NULL OR \"ClosedAt\" IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockAuthority.Entities.StockBudgetReturn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AllocationCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Canonical")
+                        .IsRequired()
+                        .HasMaxLength(12000)
+                        .HasColumnType("character varying(12000)");
+
+                    b.Property<DateTimeOffset>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InstallationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("KeyId")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("ManifestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("WindowId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "WindowId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "DeviceId", "CompletedAt");
+
+                    b.ToTable("StockBudgetReturn", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_StockBudgetReturn_Quantity", "\"AllocationCount\" BETWEEN 1 AND 5000 AND \"ManifestHash\" ~ '^[0-9A-F]{64}$'");
                         });
                 });
 
@@ -1633,6 +1728,22 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.HasOne("LP.Domain.Features.Operations.Enrollment.Entities.TillRegistration", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "DeviceId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Operations.StockAuthority.Entities.StockBudgetReturn", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "Id", "BudgetReturnId")
+                        .HasPrincipalKey("TenantId", "WindowId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockAuthority.Entities.StockBudgetReturn", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.StockAuthority.Entities.StockAuthorityWindow", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "WindowId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();

@@ -31,6 +31,8 @@ public class OperationsDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<StockAuthorityWindow> AuthorityWindows => Set<StockAuthorityWindow>();
     public DbSet<StockAllocation> StockAllocations => Set<StockAllocation>();
 
+    public DbSet<StockBudgetReturn> StockBudgetReturns => Set<StockBudgetReturn>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);

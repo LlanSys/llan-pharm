@@ -104,6 +104,23 @@
                 {
                     <p role="status">@_authority.Message</p>
                     <p>Last server contact: @AuthorityTime(_authority.LastContact)</p>
+                    @if (_authority.CanPrepareReturn || _authority.ReturnPending)
+                    {
+                        <h3>Return unused budgets</h3>
+                        <p>Only unused budgets can follow this path. Freezing is permanent for this working shift. An authorized manager must review the handoff before stock becomes available again.</p>
+                        <button disabled="@_busy"
+                                @onclick="PrepareUnusedReturnAsync">@(_authority.ReturnPending ? "Renew return handoff" : "Freeze unused budgets")</button>
+                    }
+                    @if (_authority.ReturnPending)
+                    {
+                        <p>The source is frozen. Keep it frozen if the manager's response is lost, then refresh to obtain the saved return receipt.</p>
+                    }
+                    @if (_authority.ReturnHandoff is not null)
+                    {
+                        <label for="unused-return-code">Return handoff for your manager</label>
+                        <textarea id="unused-return-code" class="return-handoff" readonly rows="5">@_authority.ReturnHandoff</textarea>
+                        <p>Copy this handoff to Catalog &amp; Stock → Till Allocations. The proof lasts two minutes; renew it here if needed.</p>
+                    }
                     @foreach (var item in _authority.Items)
                     {
                         <p><strong>@item.ProductName</strong> · @item.Lot · @item.Quantity @item.BaseUnit · @AuthorityState(item.State) · expires @AuthorityTime(item.ExpiresAt)</p>

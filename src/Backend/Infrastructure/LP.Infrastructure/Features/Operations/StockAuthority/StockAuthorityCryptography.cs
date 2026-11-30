@@ -83,7 +83,7 @@ internal sealed class StockAuthorityCryptography : IStockAuthorityCryptography
     public string Challenge(Guid tenant, AllocationChallengeRequest request, DateTimeOffset now)
     {
         var data = new ReadChallenge(tenant, request.DeviceId, request.InstallationId, request.Page, now,
-            now.AddMinutes(2), Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
+            now.AddMinutes(2), Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), request.WindowId);
 
         return _challenge.Protect(JsonSerializer.Serialize(data, Json));
     }
@@ -93,7 +93,7 @@ internal sealed class StockAuthorityCryptography : IStockAuthorityCryptography
         {
             var data = JsonSerializer.Deserialize<ReadChallenge>(_challenge.Unprotect(request.Challenge), Json);
             return data is not null && data.Tenant == tenant && data.Device == request.DeviceId
-                && data.Installation == request.InstallationId && data.Page == request.Page
+                && data.Installation == request.InstallationId && data.Page == request.Page && data.WindowId == request.WindowId
                 && now >= data.IssuedAt && now < data.ExpiresAt;
         }
         catch (Exception error) when (error is CryptographicException or JsonException or FormatException or ArgumentException)
@@ -103,5 +103,5 @@ internal sealed class StockAuthorityCryptography : IStockAuthorityCryptography
         }
     }
     private sealed record ReadChallenge(Guid Tenant, Guid Device, Guid Installation, int Page,
-        DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt, string Nonce);
+        DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt, string Nonce, Guid? WindowId = null);
 }

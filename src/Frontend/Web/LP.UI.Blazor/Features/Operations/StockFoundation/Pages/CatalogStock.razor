@@ -804,9 +804,9 @@ else
                             <MudTd DataLabel="Location / Batch">@LocationName(context.LocationId) / @BatchName(context.BatchId)</MudTd>
                             <MudTd DataLabel="Reserved">@context.Quantity</MudTd>
                             <MudTd DataLabel="Ends (UTC)">@context.ExpiresAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
-                            <MudTd DataLabel="State">@(context.RevokedAt.HasValue ? "Revoked — Held" : "Issued — Held")</MudTd>
+                            <MudTd DataLabel="State">@(context.BudgetReturnId.HasValue ? "Returned — Released" : context.RevokedAt.HasValue ? "Revoked — Held" : "Issued — Held")</MudTd>
                             <MudTd DataLabel="Actions">
-                                <TableRowActions ExtraActions="@(Can("stock.allocate") && !context.RevokedAt.HasValue ? new[] {  "Revoke Allocation" }  : Array.Empty<string>())"
+                                <TableRowActions ExtraActions="@(Can("stock.allocate") && !context.RevokedAt.HasValue && !context.BudgetReturnId.HasValue ? new[] {  "Revoke Allocation" }  : Array.Empty<string>())"
                                                  OnExtraAction="@(_ => RevokeAllocationAsync(context.Id))" />
                             </MudTd>
                         </RowTemplate>
@@ -814,6 +814,47 @@ else
                     <div class="stock-actions">
                         <button disabled="@(_allocationPage == 0 || _busy)"
                                 @onclick="@(async () => { _allocationPage--; await AuthorityAsync(); })">Previous Allocations</button><button disabled="@(!_moreAllocations || _busy)" @onclick="@(async () => { _allocationPage++; await AuthorityAsync(); })">Next Allocations</button>
+                    </div>
+                    @if (Can("stock.allocate"))
+                    {
+                        <h3>Complete Unused Return</h3>
+                        <p>The registered till must freeze its whole working shift and prepare this handoff. Review that no stock was consumed. Sales or consumption require a different reconciliation workflow.</p>
+                        <form @onsubmit="CompleteUnusedReturnAsync"
+                              @onsubmit:preventDefault>
+                            <div class="stock-fields">
+                                <label>Frozen Till Handoff<textarea @bind="_returnHandoff" rows="4" maxlength="6000"></textarea></label>
+                            </div>
+                            <p>Use the Closure / Revocation Reason above to record your review. Expired handoffs must be renewed at the frozen till.</p>
+                            <MudButton ButtonType="ButtonType.Submit"
+                                       Disabled="@(_busy || _signing?.Configured != true)"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       StartIcon="@Icons.Material.Filled.Save">Complete Unused Return</MudButton>
+                        </form>
+                    }
+                    <h3>Completed Unused Returns</h3>
+                    <MudTable Items="_budgetReturns"
+                              RowsPerPage="50"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Till</MudTh>
+                            <MudTh>Allocations Returned</MudTh>
+                            <MudTh>Completed (UTC)</MudTh>
+                            <MudTh>Review Reason</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Till">@TillName(context.DeviceId)</MudTd>
+                            <MudTd DataLabel="Allocations Returned">@context.AllocationCount</MudTd>
+                            <MudTd DataLabel="Completed (UTC)">@context.CompletedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                            <MudTd DataLabel="Review Reason">@context.Reason</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="stock-actions">
+                        <button disabled="@(_returnPage == 0 || _busy)"
+                                @onclick="@(async () => { _returnPage--; await AuthorityAsync(); })">Previous Returns</button>
+                        <button disabled="@(!_moreReturns || _busy)"
+                                @onclick="@(async () => { _returnPage++; await AuthorityAsync(); })">Next Returns</button>
                     </div>
                 </MudTabPanel>
             </MudTabs>

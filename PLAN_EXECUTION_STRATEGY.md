@@ -1,6 +1,6 @@
 # LlanPharm - Execution Strategy
 
-> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest completed product milestone: [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
+> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest completed product milestone: [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
 
 > Active SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
 
@@ -9,7 +9,7 @@
 
 > Current work: [domain-neutral refactor plan](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
 
-> Last updated: 2026-07-03
+> Last updated: 2026-11-30
 >
 > This file explains how to execute `PLAN.md` without jumping between unrelated work.
 > `PLAN.md` defines what the template should become. This file defines sequencing, dependencies, readiness gates, and safe parallel work.
@@ -358,3 +358,7 @@ Remaining Phase 1: invitation/email-confirmation delivery and browser certificat
 ## Vendor/demo/customer delivery checkpoint (2026-10-30)
 
 The approved local slice is implemented and verified. Refer to docs/architecture/vendor-demo-tenant-completion-checklist.md for the exact automated/manual evidence and remaining external certifications. The final integration set is 28 passed plus one explicit transport skip; unit and architecture suites passed. Demo and customer provisioning share global defaults, support requires customer approval, and the local Preview customer awaits its initial administrator. Keep future billing/provider and isolated cloud rollout work separate from this local acceptance.
+
+## LlanPharm milestone 5 checkpoint — 30 November 2026
+
+The unused-budget return slice is implemented and locally verified; [scope and evidence](docs/development/unused-stock-budget-returns.md). It closes only the never-consumable budget portion of surrender. Keep the next dependent work focused on offline staff/professional authority and a separately reviewed consumption/settlement protocol before real checkout. Do not interpret implementation milestone 5 as completion of delivery Stage 5. Deployment, hardware, human sign-in/MFA, disaster recovery and business acceptance remain separate gates.

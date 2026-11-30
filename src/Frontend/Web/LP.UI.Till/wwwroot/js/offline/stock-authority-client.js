@@ -29,6 +29,16 @@ async function verify(envelope, pins) {
     }
 }
 function scopeMatches(payload, scope) { return keys.every(key => payload[key] === scope[key]); }
+async function returnReceipt(envelope, pins, scope, windowId) {
+    const receipt = await verify(envelope, pins);
+    if (receipt.schemaVersion !== 1 || receipt.purpose !== 'unused-stock-budget-return'
+        || receipt.policyVersion !== 'budget-only-return-v1' || !scopeMatches(receipt, scope)
+        || receipt.windowId !== windowId || !/^[0-9A-F]{64}$/.test(receipt.manifestHash)
+        || !Number.isSafeInteger(receipt.allocationCount) || receipt.allocationCount < 1 || receipt.allocationCount > 5000
+        || !Number.isFinite(Date.parse(receipt.completedAt)))
+        fail('invalid_return', 'The return receipt does not belong to this stock window.');
+    return receipt;
+}
 async function readPackets(context, pins, pages) {
     const scope = context.receipt;
     const identityHash = await hash(bytes(context.identity.publicKey));
@@ -46,13 +56,14 @@ async function readPackets(context, pins, pages) {
                 || !scopeMatches(grant, scope) || grant.deviceKeyHash !== identityHash
                 || !Number.isSafeInteger(grant.quantity) || grant.quantity < 1 || grant.quantity > 1000000000
                 || !Number.isFinite(issued) || !Number.isFinite(expires) || expires <= issued || expires - issued > maxWindow
-                || !['Issued', 'ExpiredHeld', 'RevokedHeld', 'RestrictedHeld'].includes(item.state))
+                || !['Issued', 'ExpiredHeld', 'RevokedHeld', 'RestrictedHeld', 'Returned'].includes(item.state))
                 fail('invalid_scope', 'An allocation does not match this till, policy or quantity limit.');
+            if (item.state === 'Returned') await returnReceipt(item.returnReceipt, pins, scope, grant.windowId);
             const previous = found.get(grant.grantId);
             if (previous && JSON.stringify(previous.envelope) !== JSON.stringify(item.grant))
                 fail('conflicting_grant', 'Conflicting allocation evidence was received.');
             if (!previous || Date.parse(delivery.serverUtc) >= previous.serverMs)
-                found.set(grant.grantId, { grant, envelope: item.grant, state: item.state, serverMs: Date.parse(delivery.serverUtc) });
+                found.set(grant.grantId, { grant, envelope: item.grant, state: item.state, receipt: item.returnReceipt ?? null, serverMs: Date.parse(delivery.serverUtc) });
         }
     }
     return [...found.values()];
@@ -79,7 +90,7 @@ async function post(route, tenant, body) {
     if (!result.isSuccess || !result.data) fail('server_denied', 'The server could not verify allocation access.');
     return result.data;
 }
-export async function refreshStockAllocations(page, clientMs, databaseName) {
+export async function refreshStockAllocations(page, clientMs, databaseName, selectedWindow = null) {
     if (!navigator.onLine) fail('offline', 'Connect to refresh stock allocations.');
     if (!window.isSecureContext) fail('insecure_origin', 'A secure connection is required.');
     if (!Number.isInteger(page) || page < 0 || page >= 100) fail('page_limit', 'The supported allocation page limit was reached.');
@@ -87,7 +98,9 @@ export async function refreshStockAllocations(page, clientMs, databaseName) {
     try {
         const context = await store.readAuthorityContext();
         const scope = context.receipt;
-        const request = { deviceId: scope.deviceId, installationId: scope.installationId, page };
+        const pending = Object.values(context.returns).find(value => !value.receipt);
+        const windowId = selectedWindow ?? pending?.windowId ?? null;
+        const request = { deviceId: scope.deviceId, installationId: scope.installationId, page, windowId };
         const challenge = await post('challenge', scope.tenantId, request);
         const message = `llanpharm-stock-read-v1\n${scope.tenantId}\n${scope.deviceId}\n${scope.installationId}\n${page}\n${challenge.challenge}`;
         const signature = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign(
@@ -108,7 +121,12 @@ export async function refreshStockAllocations(page, clientMs, databaseName) {
         if (!Number.isFinite(serverMs) || (context.cache && serverMs < context.cache.serverAnchorMs))
             fail('old_delivery', 'An older server response cannot replace current allocation information.');
         const pages = { ...(context.cache?.pages ?? {}), [page]: { delivery: response.delivery } };
-        await readPackets(context, pins, pages);
+        const verified = await readPackets(context, pins, pages);
+        if (windowId && delivery.items.some(item => !verified.some(row => row.envelope.payload === item.grant.payload && row.grant.windowId === windowId)))
+            fail('invalid_delivery', 'The response does not match the requested stock window.');
+        for (const item of verified) {
+            if (item.receipt) await store.saveBudgetReturnReceipt(scope, item.grant.windowId, item.receipt);
+        }
         const cache = { pins, pages, blocked: false, serverAnchorMs: serverMs, clientAnchorMs: clientMs,
             lastClientMs: clientMs, lastEffectiveMs: serverMs, page, hasMore: delivery.hasMore };
         await store.saveAuthorityCache(scope, context.cache?.revision ?? 0, cache);
@@ -130,6 +148,15 @@ export async function readStockAllocations(clientMs, databaseName) {
             if (!cache) return { cached: false, blocked: false, message: 'No verified allocations are cached.', items: [], page: 0, hasMore: false };
             const grants = await readPackets(context, cache.pins, cache.pages);
             const now = effectiveTime(cache, clientMs);
+            const confirmed = new Set();
+            for (const [windowId, frozen] of Object.entries(context.returns)) {
+                if (frozen.receipt) {
+                    await returnReceipt(frozen.receipt, cache.pins, context.receipt, windowId);
+                    confirmed.add(windowId);
+                }
+            }
+            const pending = Object.values(context.returns).find(value => !value.receipt);
+            const activeWindows = new Set(grants.filter(item => item.state !== 'Returned' && !confirmed.has(item.grant.windowId)).map(item => item.grant.windowId));
             try {
                 await store.saveAuthorityCache(context.receipt, cache.revision, { ...cache, lastClientMs: clientMs, lastEffectiveMs: now });
             } catch (error) {
@@ -137,11 +164,49 @@ export async function readStockAllocations(clientMs, databaseName) {
                 throw error;
             }
             return { cached: true, blocked: cache.blocked, page: cache.page, hasMore: cache.hasMore,
-                lastContact: new Date(cache.serverAnchorMs).toISOString(),
+                lastContact: new Date(cache.serverAnchorMs).toISOString(), returnHandoff: pending?.handoff ?? null,
+                returnPending: Boolean(pending), canPrepareReturn: !cache.blocked && !cache.hasMore && activeWindows.size === 1,
                 message: cache.blocked ? 'Server access was denied. Reconnect after administrator review.' : 'Verified stock budgets. Staff authorization and checkout remain separate.',
                 items: grants.map(item => ({ id: item.grant.grantId, productName: item.grant.productName,
                     lot: item.grant.lot, quantity: item.grant.quantity, baseUnit: item.grant.baseUnit,
-                    expiresAt: item.grant.expiresAt, state: cache.blocked ? 'Blocked' : now >= Date.parse(item.grant.expiresAt) ? 'ExpiredHeld' : item.state })) };
+                    expiresAt: item.grant.expiresAt, state: confirmed.has(item.grant.windowId) || item.state === 'Returned' ? 'Returned'
+                        : context.returns[item.grant.windowId] ? 'Frozen' : cache.blocked ? 'Blocked'
+                        : now >= Date.parse(item.grant.expiresAt) ? 'ExpiredHeld' : item.state })) };
         }
     } finally { store.close(); }
+}
+
+export async function prepareUnusedBudgetReturn(candidateId, clientMs, databaseName) {
+    if (!navigator.onLine) fail('offline', 'Connect before preparing an unused-budget return.');
+    if (!window.isSecureContext) fail('insecure_origin', 'A secure connection is required.');
+    const store = await openTillStore(databaseName);
+    try {
+        const context = await store.readAuthorityContext();
+        if (!context.cache || context.cache.blocked) fail('not_ready', 'Refresh and verify allocations before preparing a return.');
+        if (context.cache.hasMore) fail('incomplete_manifest', 'Download the remaining allocation pages before preparing a return.');
+        const all = await readPackets(context, context.cache.pins, context.cache.pages);
+        const pending = Object.values(context.returns).find(value => !value.receipt);
+        const eligible = [...new Set(all.filter(item => item.state !== 'Returned' && !context.returns[item.grant.windowId]?.receipt)
+            .map(item => item.grant.windowId))];
+        const windowId = pending?.windowId ?? (eligible.length === 1 ? eligible[0] : null);
+        if (!windowId) fail('not_ready', 'Refresh one unresolved working shift before preparing a return.');
+        const rows = all.filter(item => item.grant.windowId === windowId);
+        if (!rows.length || rows.some(item => item.state === 'Returned')) fail('not_ready', 'Check the saved return receipt before continuing.');
+        effectiveTime(context.cache, clientMs);
+        const allocationIds = rows.map(item => item.grant.grantId).sort();
+        const manifest = await hash(new TextEncoder().encode(allocationIds.join('\n')));
+        const frozen = await store.freezeBudgetReturn(context.receipt, context.cache.revision, windowId, candidateId, manifest, allocationIds);
+        // Paging stays resumable under the public rate limit. The manager endpoint independently checks the entire current set.
+        const challenge = await post('challenge', context.receipt.tenantId,
+            { deviceId: context.receipt.deviceId, installationId: context.receipt.installationId, page: 0, windowId });
+        const proof = { returnId: frozen.returnId, windowId, deviceId: context.receipt.deviceId,
+            installationId: context.receipt.installationId, manifestHash: frozen.manifestHash,
+            allocationCount: frozen.allocationCount, challenge: challenge.challenge };
+        const message = `llanpharm-unused-budget-return-v1\n${context.receipt.tenantId}\n${proof.deviceId}\n${proof.installationId}\n${windowId}\n${proof.returnId}\n${proof.manifestHash}\n${proof.allocationCount}\n${proof.challenge}`;
+        proof.signature = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign(
+            { name: 'ECDSA', hash: 'SHA-256' }, context.identity.privateKey, new TextEncoder().encode(message)))));
+        const handoff = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(proof))));
+        await store.saveBudgetReturnHandoff(context.receipt, windowId, frozen.returnId, handoff);
+    } finally { store.close(); }
+    return await readStockAllocations(clientMs, databaseName);
 }

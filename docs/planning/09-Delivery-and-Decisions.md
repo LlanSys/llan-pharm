@@ -115,3 +115,9 @@ This does not complete Stage 3 procurement, catalog lifecycle, non-expiring-stoc
 ## Signed allocation checkpoint — 30 November 2026
 
 [Milestone 4](../development/signed-stock-allocations.md) is implemented and locally verified: 316 unit, 71 architecture, 30 PostgreSQL/API/migration/browser and 19 Edge module/storage cases passed, plus final component/layout checks. The owner confirmed the fixed 12-hour working-shift maximum and explicitly approved the device-proof API and reservation rules. Signed budgets remain separate from consumable sale authority. Expiry/revocation cannot release stock; consumption, settlement, staff/professional authorization and restore fencing remain prerequisite work before checkout/pilot acceptance. No application database or deployment was changed.
+
+## Unused budget return checkpoint — 30 November 2026
+
+[Implementation milestone 5](../development/unused-stock-budget-returns.md) completes a bounded unused-budget surrender path within Stages 2/3: durable source freeze, fresh P-256 installation proof, existing MFA/stock.allocate manager completion, exact full-window manifest checks, retained signed receipt and reservation release without physical stock movement. Lost acknowledgements remain frozen across offline browser restart and recover through existing read-only delivery. Only the original never-consumable budget policy is supported; sale consumption and lost/revoked-device recovery are refused.
+
+Local evidence passed: full Release build, 323 unit, 72 architecture, 40 scoped PostgreSQL/API/migration/published-browser and 25 Edge storage/protocol cases. The additive Operations migration was applied only to disposable test databases. No application database or deployment changed. This does not complete SRS-INV-05, Stage 4 sales or Stage 5 synchronization. Offline staff/professional authorization, consumable-grant settlement, restore fencing and pilot/business acceptance remain open.

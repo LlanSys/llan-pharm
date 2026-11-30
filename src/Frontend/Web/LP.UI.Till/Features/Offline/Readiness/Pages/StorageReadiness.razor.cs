@@ -22,6 +22,8 @@ public partial class StorageReadiness
     {
         return state switch
         {
+            "Returned" => "Returned — Reservation Released",
+            "Frozen" => "Frozen — Return Pending",
             "Issued" => "Reserved",
             "ExpiredHeld" => "Expired — Stock Held",
             "RevokedHeld" => "Revoked — Stock Held",
@@ -29,6 +31,38 @@ public partial class StorageReadiness
             "Blocked" => "Access Blocked — Stock Held",
             _ => "Unavailable"
         };
+    }
+    private async Task PrepareUnusedReturnAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            _authority = await AuthorityStore.PrepareUnusedReturnAsync().ConfigureAwait(true);
+        }
+        catch (JSException)
+        {
+            // Keep the source frozen on an uncertain handoff. Never log its signed proof.
+            try
+            {
+                _authority = await AuthorityStore.ReadAsync().ConfigureAwait(true);
+            }
+            catch (JSException)
+            {
+                // A damaged cache also fails closed; preserve its durable evidence for review.
+                _authority = null;
+            }
+            _error = "The unused return could not be prepared. Download all allocation pages first. Local activity requires reconciliation; a frozen handoff can be renewed when connected.";
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
     private async Task ReadAuthorityAsync()
     {

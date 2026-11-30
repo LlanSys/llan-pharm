@@ -1,6 +1,6 @@
 .stock-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; align-items:end; margin:16px 0; }
 label { display:flex; flex-direction:column; gap:5px; font-size:.88rem; }
-input, select { border:1px solid #a7b9b2; border-radius:5px; padding:9px 11px; font:inherit; min-width:0; background:var(--mud-palette-surface); color:var(--mud-palette-text-primary); }
+input, select, textarea { border:1px solid #a7b9b2; border-radius:5px; padding:9px 11px; font:inherit; min-width:0; background:var(--mud-palette-surface); color:var(--mud-palette-text-primary); }
 input[type=checkbox] { width:18px; height:18px; }
 button { border:1px solid #176342; border-radius:5px; padding:9px 14px; background:#176342; color:white; font:inherit; cursor:pointer; }
 button:disabled { opacity:.45; cursor:default; }
@@ -9,3 +9,7 @@ details { border:1px solid #dce4e0; border-radius:6px; padding:12px; margin:12px
 summary { cursor:pointer; font-weight:600; }
 p { margin:8px 0; }
 h3 { margin-top:20px; font-size:1.1rem; }
+
+textarea { box-sizing:border-box; width:100%; max-width:100%; }
+
+.dashboard-page ::deep .mud-table-cell { overflow-wrap:anywhere; white-space:normal; }

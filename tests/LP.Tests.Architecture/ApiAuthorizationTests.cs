@@ -166,6 +166,17 @@ public sealed class ApiAuthorizationTests
             .Select(method => method.Name).Should().BeEquivalentTo("Challenge", "Download");
     }
 
+    [Fact]
+    public void UnusedReturnRequiresTheExistingManagerBoundary()
+    {
+        var controller = AssemblyReferences.Api.GetTypes().Single(type => type.Name == "StockAuthorityController");
+        var action = controller.GetMethod("ReturnUnused")!;
+        controller.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be("ChainAdministration");
+        action.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
+        action.GetCustomAttribute<RequirePermissionAttribute>().Should().NotBeNull();
+        controller.GetCustomAttribute<RequestSizeLimitAttribute>().Should().NotBeNull();
+    }
+
     private static IEnumerable<(Type Controller, MethodInfo Method)> GetControllerActions()
     {
         return AssemblyReferences.Api

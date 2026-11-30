@@ -65,4 +65,18 @@ public sealed class StockAuthorityController(ISender sender) : BaseController
     {
         return HandleResponse(await sender.Send(new RevokeStockAllocationCommand(id, request), ct).ConfigureAwait(false));
     }
+    [HttpGet("unused-returns")]
+    [RequirePermission("stock.view")]
+    public async Task<IActionResult> Returns(CancellationToken ct, int page = 0)
+    {
+        return HandleResponse(await sender.Send(new GetStockBudgetReturnsQuery(page), ct).ConfigureAwait(false));
+    }
+    [HttpPost("unused-returns")]
+    [RequestSizeLimit(12288)]
+    [RequirePermission("stock.allocate")]
+    public async Task<IActionResult> ReturnUnused(CompleteUnusedBudgetReturnRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new CompleteUnusedBudgetReturnCommand(request), ct).ConfigureAwait(false));
+    }
+
 }

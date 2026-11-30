@@ -36,3 +36,5 @@ footer { color: #53675f; padding: 24px; text-align: center; font-size: 12px; }
 .next-step form { display: grid; gap: 12px; max-width: 640px; }
 .next-step input { padding: 12px; border: 1px solid #8caaa2; border-radius: 6px; font: inherit; width: 100%; box-sizing: border-box; }
 .next-step button { justify-self: start; }
+
+.return-handoff { box-sizing: border-box; width: 100%; max-width: 100%; padding: 0.75rem; font: 0.85rem monospace; }

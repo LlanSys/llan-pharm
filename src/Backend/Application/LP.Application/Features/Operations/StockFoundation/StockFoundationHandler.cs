@@ -77,7 +77,8 @@ internal sealed partial class StockFoundationHandler(
     private async Task<bool> AuthorityOperationTakenAsync(Guid id, CancellationToken ct)
     {
         return await unit.AuthorityWindows.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
-            || await unit.StockAllocations.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false);
+            || await unit.StockAllocations.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false)
+            || await unit.StockBudgetReturns.AnyAsync(x => x.Id == id, ct).ConfigureAwait(false);
     }
 
     private static PageResponse<T> Page<T>(IReadOnlyList<T> rows)

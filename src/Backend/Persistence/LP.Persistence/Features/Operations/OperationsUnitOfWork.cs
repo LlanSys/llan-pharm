@@ -42,6 +42,8 @@ public sealed class OperationsUnitOfWork(OperationsDBContext db, IPublisher publ
     public IRepository<StockAuthorityWindow> AuthorityWindows { get; } = new Repository<StockAuthorityWindow>(db);
     public IRepository<StockAllocation> StockAllocations { get; } = new Repository<StockAllocation>(db);
 
+    public IRepository<StockBudgetReturn> StockBudgetReturns { get; } = new Repository<StockBudgetReturn>(db);
+
     public async Task LockTenantAsync(CancellationToken cancellationToken)
     {
         // One consistently ordered transaction-owned lock serializes this low-volume setup workflow.

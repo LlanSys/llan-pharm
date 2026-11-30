@@ -81,5 +81,9 @@ public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
     {
         get;
     }
+    IRepository<StockBudgetReturn> StockBudgetReturns
+    {
+        get;
+    }
     Task LockTenantAsync(CancellationToken cancellationToken);
 }
