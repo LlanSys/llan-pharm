@@ -22,6 +22,7 @@ The renamed PostgreSQL-only StarterTemplate foundation is present. The first pro
 - [Connected prescription release decisions](docs/development/prescription-release.md)
 - [Reviewed pack conversions and retirement](docs/development/reviewed-pack-lifecycle.md)
 - [Batch recall and till stock selection](docs/development/batch-recall-and-fefo.md)
+- [Reviewed product lifecycle and container policies](docs/development/catalog-product-lifecycle.md)
 - [Kenya professional policy, branch authority and review inputs](docs/development/professional-branch-authority.md)
 - [Delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md)
 - [Clone provenance and acceptance record](docs/development/llanpharm-clone-record.md)

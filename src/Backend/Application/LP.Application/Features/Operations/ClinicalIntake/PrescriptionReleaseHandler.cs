@@ -57,7 +57,7 @@ internal sealed class PrescriptionReleaseHandler(IOperationsUnitOfWork unit, ICu
                     .Select(x => (Guid?)x.Id), ct).ConfigureAwait(false);
 
                 return previousId == request.ExpectedRuleId && prior.PolicyId == request.PolicyId && prior.ProductId == product.ProductId
-                    && prior.FormulationId == product.FormulationId && prior.SourceVersion == product.SourceVersion
+                    && prior.FormulationId == product.FormulationId && prior.SourceVersion == product.SourceVersion && prior.CatalogVersion == product.CatalogVersion
                     && prior.CreatedBy == actor.ActorId && prior.Classification == request.Classification
                     && prior.AllowPartial == request.AllowPartial && prior.EvidenceReference == request.EvidenceReference.Trim()
                     ? AppResponses.Success(ToResponse(prior))
@@ -72,7 +72,7 @@ internal sealed class PrescriptionReleaseHandler(IOperationsUnitOfWork unit, ICu
             }
 
             var rule = new PrescriptionSupplyRule(request.OperationId, command.BranchId, request.PolicyId,
-                product.ProductId, product.FormulationId, product.SourceVersion, (latest?.Revision ?? 0) + 1,
+                product.ProductId, product.FormulationId, product.SourceVersion, product.CatalogVersion, (latest?.Revision ?? 0) + 1,
                 request.Classification, request.AllowPartial, request.EvidenceReference, actor.ActorId, now)
                 { TenantId = tenant.TenantId };
 
@@ -202,7 +202,7 @@ internal sealed class PrescriptionReleaseHandler(IOperationsUnitOfWork unit, ICu
         var rule = await LatestRule(policyId, product.ProductId, ct).ConfigureAwait(false);
 
         if (rule is null || rule.Id != request.RuleId || rule.Classification != "Routine"
-            || rule.FormulationId != product.FormulationId || rule.SourceVersion != product.SourceVersion
+            || rule.FormulationId != product.FormulationId || rule.SourceVersion != product.SourceVersion || rule.CatalogVersion != product.CatalogVersion
             || !await ProductIsCurrent(product, ct).ConfigureAwait(false))
         {
             return "Authorization requires a current routine rule for this exact approved medicine and branch policy.";
@@ -323,9 +323,9 @@ internal sealed class PrescriptionReleaseHandler(IOperationsUnitOfWork unit, ICu
     private async Task<bool> ProductIsCurrent(PrescriptionRegimenProduct snapshot, CancellationToken ct)
     {
         var product = await unit.CatalogProducts.FirstOrDefaultAsync(q => q.Where(x => x.Id == snapshot.ProductId
-            && x.Category == "Medicine" && x.ApprovedAt != null && !x.IsDeleted && !x.WholeContainerOnly
+            && x.Category == "Medicine" && x.ApprovedAt != null && x.RetiredAt == null && !x.IsDeleted && !x.WholeContainerOnly && x.SupplyPackUnits == null
             && x.FormulationId == snapshot.FormulationId)
-            .Select(x => new { x.Name, x.BaseUnit, x.SourceVersion }), ct).ConfigureAwait(false);
+            .Select(x => new { x.Name, x.BaseUnit, x.SourceVersion, x.Version }), ct).ConfigureAwait(false);
 
         if (product is null)
         {
@@ -336,7 +336,7 @@ internal sealed class PrescriptionReleaseHandler(IOperationsUnitOfWork unit, ICu
             && x.VerifiedAt != null && !x.IsDeleted).Select(x => new { x.Route, x.SourceVersion }), ct).ConfigureAwait(false);
 
         return formulation is not null && snapshot == new PrescriptionRegimenProduct(snapshot.ProductId, snapshot.FormulationId,
-            product.Name, product.BaseUnit, formulation.Route, $"{product.SourceVersion} / {formulation.SourceVersion}");
+            product.Name, product.BaseUnit, formulation.Route, $"{product.SourceVersion} / {formulation.SourceVersion}", product.Version);
     }
 
     private PrescriptionReleaseSafety? ReadSafety(PrescriptionSafetyRevision? revision, DateTimeOffset now)

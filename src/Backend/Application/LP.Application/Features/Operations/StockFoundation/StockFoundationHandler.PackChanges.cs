@@ -91,7 +91,7 @@ internal sealed partial class StockFoundationHandler
 
                 if (row.Action == "Revise")
                 {
-                    if (!await unit.CatalogProducts.AnyAsync(x => x.Id == pack.ProductId && x.ApprovedAt != null
+                    if (!await unit.CatalogProducts.AnyAsync(x => x.Id == pack.ProductId && x.ApprovedAt != null && x.RetiredAt == null
                         && x.BaseUnit == pack.BaseUnit, ct).ConfigureAwait(false))
                     {
                         return Fail("The product or its approved stock unit is unavailable.");

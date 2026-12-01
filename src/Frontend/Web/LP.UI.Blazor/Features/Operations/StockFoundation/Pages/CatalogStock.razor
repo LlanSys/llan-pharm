@@ -311,15 +311,29 @@ else
                         <RowTemplate>
                             <MudTd DataLabel="Product">@context.Sku — @context.Name</MudTd>
                             <MudTd DataLabel="Identity">
-                                <details><summary>@context.Category / @context.BaseUnit</summary><p>@context.Manufacturer / @context.RegistrationReference</p><p>Source: @context.Source / @context.SourceVersion</p><p>Permitted Use: @context.PermittedUse</p><p>Whole Container Only: @context.WholeContainerOnly</p></details>
+                                <details>
+                                    <summary>@context.Category / @context.BaseUnit · version @context.Version</summary>
+                                    <p>@context.Manufacturer / @context.RegistrationReference</p>
+                                    <p>Source @context.Source / @context.SourceVersion</p>
+                                    <p>Permitted use @context.PermittedUse</p>
+                                    <p>@(context.AllowsUndatedLots ? "Explicitly undated lots permitted" : "Expiry required")</p>
+                                    @if (context.WholeContainerOnly)
+                                    {
+                                        <p>Whole container required · @(context.SealedContainerUnits?.ToString() ?? "quantity review pending") @context.BaseUnit per container</p>
+                                    }
+                                    @if (context.SupplyPackUnits is { } packUnits)
+                                    {
+                                        <p>Full supply pack required · @packUnits @context.BaseUnit</p>
+                                    }
+                                </details>
                             </MudTd>
-                            <MudTd DataLabel="Review">@(context.ApprovedBy is null ? "Draft" : "Commercial Identity Approved")</MudTd>
+                            <MudTd DataLabel="Review">@(context.RetiredAt.HasValue ? "Retired" : context.ApprovedBy is null ? "Draft" : "Approved")</MudTd>
                             <MudTd DataLabel="Actions">
                                 <TableRowActions CanView="false"
                                                  CanEdit="false"
                                                  CanDelete="false"
-                                                 ExtraActions="@(context.ApprovedBy is null && Can("catalog.approve") ? new[] {  "Approve Product" }  : Array.Empty<string>())"
-                                                 OnExtraAction="@(_ => ApproveAsync("products", context.Id))" />
+                                                 ExtraActions="@(context.ApprovedBy is null && Can("catalog.approve") ? new[] {  "Approve Product" }  : context.ApprovedBy is not null ? new[] {  "Product Changes" }  : Array.Empty<string>())"
+                                                 OnExtraAction="@(action => ProductActionAsync(context, action))" />
                             </MudTd>
                         </RowTemplate>
                     </MudTable>
@@ -327,6 +341,116 @@ else
                         <button disabled="@(_productPage == 0)"
                                 @onclick="@(async () => { _productPage--; await ProductsAsync(); })">Previous Products</button><button disabled="@(!_moreProducts)" @onclick="@(async () => { _productPage++; await ProductsAsync(); })">Next Products</button>
                     </div>
+                    @if (_productChangeTarget is { } revisionTarget)
+                    {
+                        <MudPaper Class="pa-4 mt-3"
+                                  Elevation="0">
+                            <h3>Product changes for @revisionTarget.Sku</h3>
+                            <p>@revisionTarget.Name · version @revisionTarget.Version · @revisionTarget.Category / @revisionTarget.BaseUnit</p>
+                            <MudButton Disabled="@_busy"
+                                       OnClick="() => LoadProductChangesAsync(0)">Refresh changes</MudButton>
+                            <MudButton Disabled="@_busy"
+                                       OnClick="CloseProductChanges">Close</MudButton>
+                            @if (Can("catalog.manage") && !revisionTarget.RetiredAt.HasValue)
+                            {
+                                <fieldset class="stock-fields"
+                                          disabled="@_busy">
+                                    <legend>Propose a change to this version</legend>
+                                    <label>Action
+                                        <select @bind="_productChangeAction">
+                                            <option value="Revise">Revise product terms</option>
+                                            <option value="Retire">Retire product</option>
+                                        </select>
+                                    </label>
+                                    @if (_productChangeAction == "Revise")
+                                    {
+                                        <label>Description <input maxlength="160"
+                                                                  @bind="_changedName" />
+                                        </label>
+                                        <label>Source <input maxlength="160"
+                                                             @bind="_changedSource" />
+                                        </label>
+                                        <label>Source version <input maxlength="80"
+                                                                     @bind="_changedSourceVersion" />
+                                        </label>
+                                        <label>Permitted use <input maxlength="240"
+                                                                    @bind="_changedPermittedUse" />
+                                        </label>
+                                        @if (revisionTarget.Category != "Medicine")
+                                        {
+                                            <label>
+                                                <input type="checkbox"
+                                                       @bind="_changedAllowsUndated" /> Allow explicitly undated lots</label>
+                                        }
+                                        @if (revisionTarget.WholeContainerOnly)
+                                        {
+                                            <label>Base units in each sealed container
+                                                <input type="number"
+                                                       min="1"
+                                                       max="1000000000"
+                                                       @bind="_changedContainerUnits" />
+                                            </label>
+                                        }
+                                        <label>Full supply pack size in base units, if required
+                                            <input type="number"
+                                                   min="1"
+                                                   max="1000000000"
+                                                   @bind="_changedSupplyPackUnits" />
+                                        </label>
+                                        <label>
+                                            <input type="checkbox"
+                                                   @bind="_changedAllowsOpenedReview" /> Opened containers may be considered in a separate review</label>
+                                    }
+                                    <label>Reason and supporting reference <textarea maxlength="500" @bind="_productChangeReason" @bind:event="oninput"></textarea></label>
+                                    <MudButton Disabled="@string.IsNullOrWhiteSpace(_productChangeReason)"
+                                               OnClick="ProposeProductChangeAsync">Submit for review</MudButton>
+                                </fieldset>
+                            }
+
+                            @foreach (var change in _productChanges)
+                            {
+                                <details @key="change.Id">
+                                    <summary>Version @change.ExpectedVersion · @(change.ProposedTerms is null ? "Retire" : "Revise") · @(change.Approved is true ? $"Published version {change.PublishedVersion}" : change.Approved is false ? "Rejected" : "Pending review")</summary>
+                                    <p>@change.Reason</p>
+                                    <p>Previous · @DescribeTerms(change.PreviousTerms)</p>
+                                    @if (change.ProposedTerms is { } terms)
+                                    {
+                                        <p>Proposed · @DescribeTerms(terms)</p>
+                                    }
+                                    @if (change.ReviewEvidence is { } evidenceText)
+                                    {
+                                        <p>Review evidence @evidenceText</p>
+                                    }
+                                    @if (CanReviewProductChange(change))
+                                    {
+                                        <MudButton OnClick="() => SelectProductReview(change)">Review change</MudButton>
+                                    }
+                                </details>
+                            }
+                            @if (_productReview is { } pending && CanReviewProductChange(pending))
+                            {
+                                <fieldset class="stock-fields"
+                                          disabled="@_busy">
+                                    <legend>Review version @pending.ExpectedVersion</legend>
+                                    <p>@pending.Reason</p>
+                                    <p>@(pending.ProposedTerms is { } edited ? DescribeTerms(edited) : "Retire this product")</p>
+                                    <label>Review evidence <textarea maxlength="500" @bind="_productReviewEvidence" @bind:event="oninput"></textarea></label>
+                                    <MudButton Disabled="@(pending.ExpectedVersion != revisionTarget.Version || revisionTarget.RetiredAt.HasValue || string.IsNullOrWhiteSpace(_productReviewEvidence))"
+                                               OnClick="() => ReviewProductChangeAsync(true)">Approve change</MudButton>
+                                    <MudButton Disabled="@string.IsNullOrWhiteSpace(_productReviewEvidence)"
+                                               OnClick="() => ReviewProductChangeAsync(false)">Reject change</MudButton>
+                                </fieldset>
+                            }
+                            @if (_productChangePage > 0)
+                            {
+                                <MudButton OnClick="() => LoadProductChangesAsync(_productChangePage - 1)">Newer</MudButton>
+                            }
+                            @if (_moreProductChanges)
+                            {
+                                <MudButton OnClick="() => LoadProductChangesAsync(_productChangePage + 1)">Older</MudButton>
+                            }
+                        </MudPaper>
+                    }
                     @if (Can("catalog.approve"))
                     {
                         <h3>New pack for the selected product</h3>
@@ -405,8 +529,15 @@ else
                                                           maxlength="80" />
                             </label><label>Verified Expiry Date<input type="date"
                                                                       required
+                                                                      disabled="@BatchUndated"
                                                                       @bind="_expiry" />
                             </label>
+                            @if (CanEnterUndatedLot)
+                            {
+                                <label>
+                                    <input type="checkbox"
+                                           @bind="BatchUndated" /> Expiry does not apply to this lot</label>
+                            }
                             <MudButton Disabled="_busy"
                                        ButtonType="ButtonType.Submit"
                                        Variant="Variant.Filled"
@@ -431,7 +562,7 @@ else
                             <MudTd DataLabel="Lot">@context.Lot
                                 <p>@context.ProductSku @context.ProductName · @context.OwnerCode</p>
                             </MudTd>
-                            <MudTd DataLabel="Expiry">@context.ExpiryDate.ToString("yyyy-MM-dd")</MudTd>
+                            <MudTd DataLabel="Expiry">@ExpiryLabel(context.ExpiryDate)</MudTd>
                             <MudTd DataLabel="Restriction">
                                 @if (context.RecalledAt is { } cutoff)
                                 {
@@ -460,7 +591,7 @@ else
                     {
                         <fieldset class="stock-fields"
                                   disabled="@_busy">
-                            <legend>Record recall for lot @target.Lot · expires @target.ExpiryDate.ToString("yyyy-MM-dd")</legend>
+                            <legend>Record recall for lot @target.Lot · @ExpiryLabel(target.ExpiryDate)</legend>
                             <p>@(target.ProductSku ?? "Catalog identity unavailable") @target.ProductName · @(target.OwnerCode ?? "Legal owner unavailable")</p>
                             <label>Recall notice reference <input maxlength="100"
                                                                   @bind="_recallReference"
@@ -496,7 +627,7 @@ else
                                      @key="line">
                                     <label>Batch<select @bind="line.BatchId"><option value="@Guid.Empty">Choose Batch</option>@foreach (var item in _batches)
                                             {
-                                                <option value="@item.Id">@item.Lot — @item.ExpiryDate</option>
+                                                <option value="@item.Id">@item.Lot · @ExpiryLabel(item.ExpiryDate)</option>
                                             }
                                         </select></label><label>Quantity<input type="number"
                                                                                min="0"
@@ -705,7 +836,7 @@ else
                             <MudTh>Reconciliation</MudTh>
                         </HeaderContent>
                         <RowTemplate>
-                            <MudTd DataLabel="Product / Batch">@context.ProductName / @BatchName(context.BatchId)<br />@context.BaseUnit — @context.ExpiryDate</MudTd>
+                            <MudTd DataLabel="Product / Batch">@context.ProductName / @BatchName(context.BatchId)<br />@context.BaseUnit · @ExpiryLabel(context.ExpiryDate)</MudTd>
                             <MudTd DataLabel="Location">@LocationName(context.LocationId) — @context.LocationKind</MudTd>
                             <MudTd DataLabel="Projection">@context.Quantity</MudTd>
                             <MudTd DataLabel="Ledger">@context.LedgerQuantity</MudTd>

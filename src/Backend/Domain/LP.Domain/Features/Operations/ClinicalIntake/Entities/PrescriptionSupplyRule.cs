@@ -11,7 +11,7 @@ public sealed class PrescriptionSupplyRule : BaseEntity
 
     [SetsRequiredMembers]
     public PrescriptionSupplyRule(Guid operationId, Guid branchId, Guid policyId, Guid productId, Guid formulationId,
-        string sourceVersion, int revision, string classification, bool allowPartial, string evidenceReference,
+        string sourceVersion, int catalogVersion, int revision, string classification, bool allowPartial, string evidenceReference,
         string actor, DateTimeOffset now)
     {
         if (revision < 1 || classification is not ("Routine" or "Restricted" or "Excluded")
@@ -27,6 +27,7 @@ public sealed class PrescriptionSupplyRule : BaseEntity
         ProductId = productId;
         FormulationId = formulationId;
         SourceVersion = sourceVersion;
+        CatalogVersion = catalogVersion;
         Revision = revision;
         Classification = classification;
         AllowPartial = allowPartial;
@@ -41,6 +42,7 @@ public sealed class PrescriptionSupplyRule : BaseEntity
     public Guid ProductId { get; private set; }
     public Guid FormulationId { get; private set; }
     public string SourceVersion { get; private set; } = "";
+    public int CatalogVersion { get; private set; } = 1;
     public int Revision { get; private set; }
     public string Classification { get; private set; } = "";
     public bool AllowPartial { get; private set; }

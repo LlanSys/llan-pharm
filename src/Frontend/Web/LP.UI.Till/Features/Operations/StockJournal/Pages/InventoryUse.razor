@@ -138,19 +138,23 @@
                 @{
     var picks = Picks();
 }
+                @if ((_status?.Grants ?? []).FirstOrDefault(x => x.ProductId == _productId && x.CanUse && x.SupplyIncrement > 1)is { } policy)
+                {
+                    <p>Use multiples of @policy.SupplyIncrement @policy.BaseUnit for this product.</p>
+                }
                 @if (picks.Count > 0)
                 {
                     <h3>Pick earliest-expiring assigned stock</h3>
                     <ul>
                         @foreach (var pick in picks)
                         {
-                            <li>@pick.Grant.Lot · expires @pick.Grant.ExpiryDate.ToString("yyyy-MM-dd") · @pick.Quantity @pick.Grant.BaseUnit</li>
+                            <li>@pick.Grant.Lot · @(pick.Grant.ExpiryDate is { } expiry ? $"expires {expiry:yyyy-MM-dd}" : "expiry not applicable") · @pick.Quantity @pick.Grant.BaseUnit</li>
                         }
                     </ul>
                 }
                 else if (_productId != Guid.Empty)
                 {
-                    <p role="status">This till lacks enough eligible assigned stock for that quantity.</p>
+                    <p role="status">Check the eligible assigned stock and its required supply multiple.</p>
                 }
                 <button disabled="@(_busy || _status?.ActorId is null || _status.Frozen || _status.Blocked || picks.Count == 0 || string.IsNullOrWhiteSpace(_reference))"
                         @onclick="() => ConsumeAsync(picks)">Commit inventory use</button>

@@ -68,10 +68,16 @@ try {
         await page.evaluate(() => { window.restoreInventoryAdd = IDBObjectStore.prototype.add; IDBObjectStore.prototype.add = function(value) { if (this.name === 'outbox') throw new DOMException('Synthetic quota fault', 'QuotaExceededError'); return window.restoreInventoryAdd.call(this, value); }; });
     }
     await page.getByLabel('Assigned stock', { exact: true }).selectOption({ index: 1 });
-    await page.getByLabel('Quantity in base units', { exact: true }).fill('5');
+    await page.getByLabel('Quantity in base units', { exact: true }).fill(scenario === 'catalog-policy' ? '3' : '5');
     await page.getByLabel('Use reference', { exact: true }).fill('SYNTHETIC-USE-1');
+    const picks = page.getByRole('heading', { name: 'Pick earliest-expiring assigned stock' }).locator('xpath=following-sibling::ul[1]').getByRole('listitem');
+    if (scenario === 'catalog-policy') {
+        assert.equal(await page.getByRole('button', { name: 'Commit inventory use', exact: true }).isDisabled(), true);
+        await page.getByLabel('Quantity in base units', { exact: true }).fill('45');
+        assert.match(await picks.nth(0).innerText(), /LOT-A.*40 each/);
+        assert.match(await picks.nth(1).innerText(), /LOT-UNDATED.*expiry not applicable.*5 each/);
+    }
     if (scenario === 'recall-fefo') {
-        const picks = page.getByRole('heading', { name: 'Pick earliest-expiring assigned stock' }).locator('xpath=following-sibling::ul[1]').getByRole('listitem');
         assert.match(await picks.nth(0).innerText(), /LOT-EARLY.*3 each/);
         assert.match(await picks.nth(1).innerText(), /LOT-A.*2 each/);
     }

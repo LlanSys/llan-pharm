@@ -585,6 +585,11 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.Property<Guid>("BranchId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("CatalogVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<string>("Classification")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1797,6 +1802,12 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AllowsOpenedContainerReview")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowsUndatedLots")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("ApprovalEvidence")
                         .HasMaxLength(240)
                         .HasColumnType("character varying(240)");
@@ -1858,11 +1869,17 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("bytea")
                         .HasDefaultValue(new byte[0]);
+
+                    b.Property<long?>("SealedContainerUnits")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Sku")
                         .IsRequired()
@@ -1879,6 +1896,9 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<long?>("SupplyPackUnits")
+                        .HasColumnType("bigint");
+
                     b.Property<Guid>("TenantId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
@@ -1889,6 +1909,11 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.Property<string>("UpdatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Version")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
 
                     b.Property<bool>("WholeContainerOnly")
                         .HasColumnType("boolean");
@@ -1903,6 +1928,103 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.ToTable("CatalogProduct", "operations", t =>
                         {
                             t.HasCheckConstraint("CK_CatalogProduct_Invariant", "(\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"CreatedBy\")");
+
+                            t.HasCheckConstraint("CK_CatalogProduct_Lifecycle", "\"Version\" > 0 AND (\"RetiredAt\" IS NULL OR \"ApprovedAt\" IS NOT NULL)\r\nAND (NOT \"AllowsUndatedLots\" OR \"Category\" <> 'Medicine')\r\nAND (\"SealedContainerUnits\" IS NULL OR (\"WholeContainerOnly\" AND \"SealedContainerUnits\" BETWEEN 1 AND 1000000000))\r\nAND (\"SupplyPackUnits\" IS NULL OR \"SupplyPackUnits\" BETWEEN 1 AND 1000000000)\r\nAND (\"SealedContainerUnits\" IS NULL OR \"SupplyPackUnits\" IS NULL OR \"SupplyPackUnits\" % NULLIF(\"SealedContainerUnits\", 0) = 0)");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.CatalogProductChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("Approved")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("ExpectedVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PreviousTerms")
+                        .IsRequired()
+                        .HasMaxLength(6000)
+                        .HasColumnType("character varying(6000)");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProposedTerms")
+                        .HasMaxLength(6000)
+                        .HasColumnType("character varying(6000)");
+
+                    b.Property<int?>("PublishedVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ReviewEvidence")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("ReviewOperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ReviewOperationId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ProductId", "Id");
+
+                    b.HasIndex("TenantId", "ProductId", "PublishedVersion")
+                        .IsUnique();
+
+                    b.ToTable("CatalogProductChange", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_CatalogProductChange_Review", "(\"ReviewOperationId\" IS NULL AND \"Approved\" IS NULL AND \"ReviewedBy\" IS NULL AND \"ReviewedAt\" IS NULL AND \"ReviewEvidence\" IS NULL AND \"PublishedVersion\" IS NULL)\r\nOR (\"ReviewOperationId\" IS NOT NULL AND \"Approved\" IS NOT NULL AND \"ReviewedBy\" IS NOT NULL AND \"ReviewedBy\" <> \"CreatedBy\"\r\n    AND \"ReviewedAt\" IS NOT NULL AND \"ReviewEvidence\" IS NOT NULL AND \"Approved\" = (\"PublishedVersion\" IS NOT NULL))");
+
+                            t.HasCheckConstraint("CK_CatalogProductChange_Version", "\"ExpectedVersion\" BETWEEN 1 AND 2147483646\r\nAND (\"PublishedVersion\" IS NULL OR \"PublishedVersion\" = \"ExpectedVersion\" + 1)");
                         });
                 });
 
@@ -2387,7 +2509,7 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.Property<string>("DeletedBy")
                         .HasColumnType("text");
 
-                    b.Property<DateOnly>("ExpiryDate")
+                    b.Property<DateOnly?>("ExpiryDate")
                         .HasColumnType("date");
 
                     b.Property<bool>("IsBlocked")
@@ -3508,6 +3630,16 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.CatalogProductChange", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.CatalogProduct", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProductId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.FormulationComponent", b =>
                 {
                     b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.CatalogFormulation", null)
@@ -3527,7 +3659,7 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
 
             modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.ProductPack", b =>
                 {
-                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.CatalogProduct", null)
+                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.CatalogProduct", "Product")
                         .WithMany()
                         .HasForeignKey("TenantId", "ProductId")
                         .HasPrincipalKey("TenantId", "Id")
@@ -3545,6 +3677,8 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .HasForeignKey("TenantId", "ProductId", "SeriesRootId")
                         .HasPrincipalKey("TenantId", "ProductId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Product");
 
                     b.Navigation("SeriesRoot");
                 });

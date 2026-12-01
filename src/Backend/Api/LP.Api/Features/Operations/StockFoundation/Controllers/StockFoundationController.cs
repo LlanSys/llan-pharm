@@ -66,6 +66,24 @@ public sealed class StockFoundationController(ISender sender) : BaseController
         return HandleResponse(await sender.Send(new ApproveProductCommand(id, request), ct).ConfigureAwait(false));
     }
 
+    [HttpPost("products/{id:guid}/changes"), RequirePermission("catalog.manage")]
+    public async Task<IActionResult> ProposeProductChange(Guid id, ProposeCatalogProductChangeRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new ProposeCatalogProductChangeCommand(id, request), ct).ConfigureAwait(false));
+    }
+
+    [HttpPost("products/{id:guid}/changes/{changeId:guid}/review"), RequirePermission("catalog.approve")]
+    public async Task<IActionResult> ReviewProductChange(Guid id, Guid changeId, ReviewCatalogProductChangeRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new ReviewCatalogProductChangeCommand(id, changeId, request), ct).ConfigureAwait(false));
+    }
+
+    [HttpGet("products/{id:guid}/changes"), RequirePermission("catalog.view")]
+    public async Task<IActionResult> ProductChanges(Guid id, CancellationToken ct, int page = 0)
+    {
+        return HandleResponse(await sender.Send(new GetCatalogProductChangesQuery(id, page), ct).ConfigureAwait(false));
+    }
+
     [HttpPost("packs")]
     [RequirePermission("catalog.approve")]
     public async Task<IActionResult> CreatePack(CreatePackRequest request, CancellationToken ct)

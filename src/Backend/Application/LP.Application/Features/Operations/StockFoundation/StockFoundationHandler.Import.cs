@@ -36,7 +36,7 @@ internal sealed partial class StockFoundationHandler
         }
 
         var skus = r.Rows.Select(item => item.Sku.Trim().ToUpperInvariant()).Distinct().ToArray();
-        var products = (await unit.CatalogProducts.ListAsync(query => query.Where(item => skus.Contains(item.Sku) && item.ApprovedAt.HasValue), ct).ConfigureAwait(false)).ToDictionary(item => item.Sku);
+        var products = (await unit.CatalogProducts.ListAsync(query => query.Where(item => skus.Contains(item.Sku) && item.ApprovedAt.HasValue && item.RetiredAt == null), ct).ConfigureAwait(false)).ToDictionary(item => item.Sku);
         var productIds = products.Values.Select(item => item.Id).ToArray();
         var batches = await unit.StockBatches.ListAsync(query => query.Where(item => productIds.Contains(item.ProductId) && item.LegalOwnerId == location.LegalOwnerId), ct).ConfigureAwait(false);
         var known = batches.ToDictionary(item => (item.ProductId, item.Lot));

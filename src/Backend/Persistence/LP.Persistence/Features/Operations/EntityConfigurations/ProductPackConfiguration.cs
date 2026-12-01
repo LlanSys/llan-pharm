@@ -41,6 +41,6 @@ internal sealed class ProductPackConfiguration : IEntityTypeConfiguration<Produc
             .HasForeignKey(item => new { item.TenantId, item.ProductId, item.ReplacesId })
             .HasPrincipalKey(item => new { item.TenantId, item.ProductId, item.Id }).OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne<CatalogProduct>().WithMany().HasForeignKey(item => new { item.TenantId, item.ProductId }).HasPrincipalKey(parent => new { parent.TenantId, parent.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(item => item.Product).WithMany().HasForeignKey(item => new { item.TenantId, item.ProductId }).HasPrincipalKey(parent => new { parent.TenantId, parent.Id }).OnDelete(DeleteBehavior.Restrict);
     }
 }

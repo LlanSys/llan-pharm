@@ -12,7 +12,8 @@ internal sealed partial class StockFoundationHandler
             .Select(x => (Guid?)x.Id), ct).ConfigureAwait(false);
 
         var pack = root is null ? null : await unit.ProductPacks.FirstOrDefaultAsync(q => q
-            .Where(x => x.EndedAt == null && (x.Id == root.Value || x.SeriesRootId == root.Value))
+            .Where(x => x.EndedAt == null && x.Product.ApprovedAt != null && x.Product.RetiredAt == null
+                && (x.Id == root.Value || x.SeriesRootId == root.Value))
             .Select(x => new PackResponse(x.Id, x.ProductId, x.Name, x.UnitsPerPack, x.BaseUnit, code, x.Version,
                 x.SeriesRootId, x.EndedAt)), ct).ConfigureAwait(false);
 
@@ -48,14 +49,16 @@ internal sealed partial class StockFoundationHandler
     {
         var search = command.Search.Trim();
         var normalizedSku = search.ToUpperInvariant();
-        var rows = await unit.CatalogProducts.ListAsync(query => query.Where(item => search == "" || item.Sku.Contains(normalizedSku) || item.Name.Contains(search)).OrderByDescending(item => item.Id).Skip(command.Page * 50).Take(51).Select(item => new ProductResponse(item.Id, item.Sku, item.Name, item.Category, item.BaseUnit, item.FormulationId, item.Manufacturer, item.RegistrationReference, item.WholeContainerOnly, item.Source, item.SourceVersion, item.PermittedUse, item.ApprovedBy)), ct).ConfigureAwait(false);
+        var rows = await unit.CatalogProducts.ListAsync(query => query.Where(item => search == "" || item.Sku.Contains(normalizedSku) || item.Name.Contains(search)).OrderByDescending(item => item.Id).Skip(command.Page * 50).Take(51).Select(item => new ProductResponse(item.Id, item.Sku, item.Name, item.Category, item.BaseUnit, item.FormulationId, item.Manufacturer, item.RegistrationReference, item.WholeContainerOnly, item.Source, item.SourceVersion, item.PermittedUse, item.ApprovedBy,
+            item.Version, item.RetiredAt, item.AllowsUndatedLots, item.SealedContainerUnits, item.SupplyPackUnits, item.AllowsOpenedContainerReview)), ct).ConfigureAwait(false);
+
         return AppResponses.Success(Page(rows));
     }
 
     public async Task<AppResponse<PageResponse<PackResponse>>> Handle(GetPacksQuery command, CancellationToken ct)
     {
         var rows = await unit.ProductPacks.ListAsync(q => q
-            .Where(x => (command.IncludeEnded || x.EndedAt == null) && (!command.ProductId.HasValue || x.ProductId == command.ProductId.Value))
+            .Where(x => (command.IncludeEnded || (x.EndedAt == null && x.Product.ApprovedAt != null && x.Product.RetiredAt == null)) && (!command.ProductId.HasValue || x.ProductId == command.ProductId.Value))
             .OrderByDescending(x => x.Id).Skip(command.Page * 50).Take(51)
             .Select(x => new PackResponse(x.Id, x.ProductId, x.Name, x.UnitsPerPack, x.BaseUnit,
                 x.Barcode ?? x.SeriesRoot!.Barcode, x.Version, x.SeriesRootId, x.EndedAt)), ct).ConfigureAwait(false);

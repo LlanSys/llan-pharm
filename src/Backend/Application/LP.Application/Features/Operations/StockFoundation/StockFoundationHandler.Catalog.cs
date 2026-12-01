@@ -168,7 +168,7 @@ internal sealed partial class StockFoundationHandler
         return WriteAsync(async () =>
         {
             var r = command.Request;
-            var product = await unit.CatalogProducts.FirstOrDefaultAsync(item => item.Id == r.ProductId && item.ApprovedAt.HasValue, ct).ConfigureAwait(false);
+            var product = await unit.CatalogProducts.FirstOrDefaultAsync(item => item.Id == r.ProductId && item.ApprovedAt.HasValue && item.RetiredAt == null, ct).ConfigureAwait(false);
 
             if (product is null || !string.Equals(product.BaseUnit, r.BaseUnit.Trim(), StringComparison.OrdinalIgnoreCase))
             {
@@ -227,9 +227,16 @@ internal sealed partial class StockFoundationHandler
         {
             var r = command.Request;
 
-            if (!await unit.LegalOwners.AnyAsync(item => item.Id == r.LegalOwnerId, ct).ConfigureAwait(false) || !await unit.CatalogProducts.AnyAsync(item => item.Id == r.ProductId && item.ApprovedAt.HasValue, ct).ConfigureAwait(false))
+            var product = await CurrentProduct(r.ProductId, ct).ConfigureAwait(false);
+
+            if (product is null || !await unit.LegalOwners.AnyAsync(item => item.Id == r.LegalOwnerId, ct).ConfigureAwait(false))
             {
-                return Fail("Choose a legal owner and approved product from this chain.");
+                return Fail("Choose a legal owner and current approved product from this chain.");
+            }
+
+            if (r.ExpiryNotApplicable && (product.Category == "Medicine" || !product.AllowsUndatedLots))
+            {
+                return Fail("This product requires a verified expiry date.");
             }
 
             var lot = r.Lot.Trim().ToUpperInvariant();

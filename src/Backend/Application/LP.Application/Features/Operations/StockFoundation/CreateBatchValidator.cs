@@ -12,6 +12,8 @@ public sealed class CreateBatchValidator : AbstractValidator<CreateBatchCommand>
             RuleFor(command => command.Request.ProductId).NotEmpty();
             RuleFor(command => command.Request.Lot).NotEmpty().MaximumLength(80);
             RuleFor(command => command.Request.ExpiryDate).GreaterThan(DateOnly.MinValue);
+            RuleFor(command => command.Request).Must(x => x.ExpiryDate.HasValue != x.ExpiryNotApplicable)
+                .WithMessage("Enter the expiry date or explicitly confirm that expiry does not apply.");
         });
     }
 }

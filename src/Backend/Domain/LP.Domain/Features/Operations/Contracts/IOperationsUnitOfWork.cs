@@ -44,6 +44,7 @@ public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
     {
         get;
     }
+    IRepository<CatalogProductChange> CatalogProductChanges { get; }
     IRepository<ProductPack> ProductPacks
     {
         get;

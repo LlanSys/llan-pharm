@@ -47,10 +47,10 @@ internal sealed class StockLedgerReader(OperationsDBContext db) : IStockLedgerRe
             join product in products on batch.ProductId equals product.Id
             where !locationId.HasValue || location.Id == locationId.Value
             where !eligibleAfter.HasValue || (branch.IsActive && !location.IsDeleted && !batch.IsDeleted
-                && !product.IsDeleted && product.ApprovedAt.HasValue && location.Kind == "Available"
-                && !batch.IsBlocked && batch.ExpiryDate > eligibleAfter.Value
+                && !product.IsDeleted && product.ApprovedAt.HasValue && product.RetiredAt == null && location.Kind == "Available"
+                && !batch.IsBlocked && (batch.ExpiryDate > eligibleAfter.Value || (batch.ExpiryDate == null && product.AllowsUndatedLots))
                 && balance.Quantity > (reservation.Quantity ?? 0))
-            orderby batch.ExpiryDate, location.Id, batch.Id
+            orderby batch.ExpiryDate == null, batch.ExpiryDate, location.Id, batch.Id
             select new StockPosition(location.Id, batch.Id, balance == null ? 0 : balance.Quantity,
                 history.Quantity ?? 0, product.Name, product.BaseUnit, batch.ExpiryDate,
                 batch.IsBlocked, location.Kind, reservation.Quantity ?? 0);
@@ -63,6 +63,15 @@ internal sealed class StockLedgerReader(OperationsDBContext db) : IStockLedgerRe
         var query = from pair in pairs join balance in db.StockBalances.AsTracking() on pair equals new { balance.LocationId, balance.BatchId } select balance;
         return await query.ToListAsync(ct).ConfigureAwait(false);
     }
+    public Task<bool> HasHeldProductAllocationsAsync(Guid productId, CancellationToken ct)
+    {
+        return (from allocation in db.StockAllocations
+                join batch in db.StockBatches on allocation.BatchId equals batch.Id
+                where batch.ProductId == productId && allocation.Window.BudgetReturnId == null
+                    && allocation.Window.SettlementId == null && allocation.Quantity > allocation.ConsumedQuantity
+                select allocation.Id).AnyAsync(ct);
+    }
+
     public async Task<bool> IsAllocationStockConsistentAsync(Guid windowId, CancellationToken ct)
     {
         var pairs = db.StockAllocations.Where(x => x.WindowId == windowId).Select(x => new { x.LocationId, x.BatchId }).Distinct();

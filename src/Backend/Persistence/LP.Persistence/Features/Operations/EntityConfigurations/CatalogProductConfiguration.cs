@@ -8,8 +8,20 @@ internal sealed class CatalogProductConfiguration : IEntityTypeConfiguration<Cat
 {
     public void Configure(EntityTypeBuilder<CatalogProduct> builder)
     {
-        builder.ToTable("CatalogProduct", "operations", table => table.HasCheckConstraint("CK_CatalogProduct_Invariant", @"(""ApprovedBy"" IS NULL OR ""ApprovedBy"" <> ""CreatedBy"")"));
+        builder.ToTable("CatalogProduct", "operations", table =>
+        {
+            table.HasCheckConstraint("CK_CatalogProduct_Invariant", @"(""ApprovedBy"" IS NULL OR ""ApprovedBy"" <> ""CreatedBy"")");
+            table.HasCheckConstraint("CK_CatalogProduct_Lifecycle", """
+                "Version" > 0 AND ("RetiredAt" IS NULL OR "ApprovedAt" IS NOT NULL)
+                AND (NOT "AllowsUndatedLots" OR "Category" <> 'Medicine')
+                AND ("SealedContainerUnits" IS NULL OR ("WholeContainerOnly" AND "SealedContainerUnits" BETWEEN 1 AND 1000000000))
+                AND ("SupplyPackUnits" IS NULL OR "SupplyPackUnits" BETWEEN 1 AND 1000000000)
+                AND ("SealedContainerUnits" IS NULL OR "SupplyPackUnits" IS NULL OR "SupplyPackUnits" % NULLIF("SealedContainerUnits", 0) = 0)
+                """);
+        });
+
         builder.HasKey(item => item.Id);
+        builder.Property(item => item.Version).HasDefaultValue(1);
         builder.HasAlternateKey(item => new { item.TenantId, item.Id });
         builder.Property(item => item.CreatedBy).HasMaxLength(100).IsRequired();
         builder.Property(item => item.UpdatedBy).HasMaxLength(100);

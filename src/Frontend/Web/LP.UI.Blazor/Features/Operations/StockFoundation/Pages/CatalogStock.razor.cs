@@ -251,12 +251,16 @@ public partial class CatalogStock
     }
     private async Task BatchAsync()
     {
-        if (!_expiry.HasValue)
+        if (!BatchUndated && !_expiry.HasValue)
         {
-            _message = "Enter the verified manufacturer expiry date.";
+            _message = "Enter the verified expiry or select the approved undated option.";
             return;
         }
-        await ChangeAsync("batches", new CreateBatchRequest(_ownerId, _productId, _lot, _expiry.Value));
+
+        if (await ChangeAsync("batches", new CreateBatchRequest(_ownerId, _productId, _lot, BatchUndated ? null : _expiry, BatchUndated)))
+        {
+            BatchUndated = false;
+        }
     }
     private async Task RestrictAsync(BatchResponse batch)
     {

@@ -139,17 +139,28 @@ public partial class InventoryUse
         var remaining = _quantity;
         var picks = new List<Pick>();
         var grants = (_status?.Grants ?? []).Where(x => x.ProductId == _productId && x.CanUse)
-            .OrderBy(x => x.ExpiryDate).ThenBy(x => x.Id.ToString("D"), StringComparer.Ordinal);
+            .OrderBy(x => x.ExpiryDate is null).ThenBy(x => x.ExpiryDate).ThenBy(x => x.Id.ToString("D"), StringComparer.Ordinal);
 
-        foreach (var grant in grants.Take(20))
+        foreach (var grant in grants)
         {
-            var quantity = Math.Min(remaining, grant.Remaining);
+            var quantity = Math.Min(remaining, grant.Remaining) / grant.SupplyIncrement * grant.SupplyIncrement;
+
+            if (quantity == 0)
+            {
+                continue;
+            }
+
             picks.Add(new Pick(grant, quantity));
             remaining -= quantity;
 
             if (remaining == 0)
             {
                 return picks;
+            }
+
+            if (picks.Count == 20)
+            {
+                break;
             }
         }
 

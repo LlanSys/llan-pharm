@@ -16,7 +16,7 @@ internal sealed partial class StockJournalHandler
         var batchIds = grants.Select(x => x.BatchId).Distinct().ToArray();
         var batches = await unit.StockBatches.ListAsync(q => q.Where(x => batchIds.Contains(x.Id)), ct).ConfigureAwait(false);
         var productIds = batches.Select(x => x.ProductId).Distinct().ToArray();
-        var products = await unit.CatalogProducts.ListAsync(q => q.Where(x => productIds.Contains(x.Id) && x.ApprovedAt.HasValue).Select(x => x.Id), ct).ConfigureAwait(false);
+        var products = await unit.CatalogProducts.ListAsync(q => q.Where(x => productIds.Contains(x.Id) && x.ApprovedAt.HasValue && x.RetiredAt == null).Select(x => x.Id), ct).ConfigureAwait(false);
         var approved = products.ToHashSet();
         var locationIds = grants.Select(x => x.LocationId).Distinct().ToArray();
         var locations = await unit.StockLocations.ListAsync(q => q.Where(x => locationIds.Contains(x.Id) && x.BranchId == window.BranchId && x.LegalOwnerId == window.LegalOwnerId && x.Kind == "Available").Select(x => x.Id), ct).ConfigureAwait(false);

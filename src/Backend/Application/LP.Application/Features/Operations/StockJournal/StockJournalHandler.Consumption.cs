@@ -145,7 +145,7 @@ internal sealed partial class StockJournalHandler
                 {
                     budget = InventoryJournalProtocol.ReadSigned<StockAllocationPayload>(new StockSignedEnvelope(grant.KeyId, grant.Payload, grant.Signature), crypto.VerificationKeys);
 
-                    if (budget is null || budget.SchemaVersion != 1 || budget.Purpose != "inventory-consumption" || budget.PolicyVersion != "inventory-12h-v1"
+                    if (budget is null || budget.SchemaVersion != 1 || budget.Purpose != "inventory-consumption" || !budget.HasSupportedInventoryTerms()
                         || budget.GrantId != grant.Id || budget.WindowId != window.Id || budget.TenantId != tenant.TenantId || budget.LegalOwnerId != window.LegalOwnerId
                         || budget.BranchId != window.BranchId || budget.DeviceId != window.DeviceId || budget.InstallationId != window.InstallationId || budget.DeviceKeyHash != keyHash
                         || budget.LocationId != grant.LocationId || budget.BatchId != grant.BatchId || budget.Quantity != grant.Quantity
@@ -156,6 +156,12 @@ internal sealed partial class StockJournalHandler
 
                     snapshots[grant.Id] = budget;
                 }
+
+                if (line.Quantity % (budget.SupplyIncrement ?? 1) != 0)
+                {
+                    return Fail<JournalSignedResponse>("The signed grant requires an exact sealed-container or supply pack multiple.");
+                }
+
                 var issuedFloor = new DateTimeOffset(grant.IssuedAt.Ticks - grant.IssuedAt.Ticks % TimeSpan.TicksPerMillisecond, TimeSpan.Zero);
 
                 if (p.OccurredAt < issuedFloor || p.OccurredAt >= grant.ExpiresAt || (grant.RevokedAt.HasValue && p.OccurredAt >= grant.RevokedAt.Value))
@@ -293,7 +299,7 @@ internal sealed partial class StockJournalHandler
         {
             var payload = InventoryJournalProtocol.ReadSigned<StockAllocationPayload>(new StockSignedEnvelope(grant.KeyId, grant.Payload, grant.Signature), crypto.VerificationKeys);
 
-            if (payload is null || payload.Purpose != "inventory-consumption" || payload.PolicyVersion != "inventory-12h-v1"
+            if (payload is null || payload.Purpose != "inventory-consumption" || !payload.HasSupportedInventoryTerms()
                 || payload.GrantId != grant.Id || payload.WindowId != window.Id || payload.TenantId != tenant.TenantId || payload.Quantity != grant.Quantity || payload.SchemaVersion != 1 || payload.LegalOwnerId != window.LegalOwnerId
                 || payload.BranchId != window.BranchId || payload.DeviceId != window.DeviceId || payload.InstallationId != window.InstallationId
                 || payload.DeviceKeyHash != keyHash || payload.LocationId != grant.LocationId || payload.BatchId != grant.BatchId

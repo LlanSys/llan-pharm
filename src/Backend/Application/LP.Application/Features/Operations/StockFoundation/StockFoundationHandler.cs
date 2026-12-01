@@ -20,6 +20,9 @@ internal sealed partial class StockFoundationHandler(
     IRequestHandler<VerifyFormulationCommand, AppResponse<Guid>>,
     IRequestHandler<CreateProductCommand, AppResponse<Guid>>,
     IRequestHandler<ApproveProductCommand, AppResponse<Guid>>,
+    IRequestHandler<ProposeCatalogProductChangeCommand, AppResponse<Guid>>,
+    IRequestHandler<ReviewCatalogProductChangeCommand, AppResponse<Guid>>,
+    IRequestHandler<GetCatalogProductChangesQuery, AppResponse<PageResponse<CatalogProductChangeResponse>>>,
     IRequestHandler<CreatePackCommand, AppResponse<Guid>>,
     IRequestHandler<ProposeProductPackChangeCommand, AppResponse<Guid>>,
     IRequestHandler<ReviewProductPackChangeCommand, AppResponse<Guid>>,
@@ -125,7 +128,7 @@ internal sealed partial class StockFoundationHandler(
     private async Task<bool> ProductsApprovedAsync(IReadOnlyList<StockBatch> batches, CancellationToken ct)
     {
         var ids = batches.Select(item => item.ProductId).Distinct().ToArray();
-        var approved = await unit.CatalogProducts.ListAsync(query => query.Where(item => ids.Contains(item.Id) && item.ApprovedAt.HasValue).Select(item => item.Id), ct).ConfigureAwait(false);
+        var approved = await unit.CatalogProducts.ListAsync(query => query.Where(item => ids.Contains(item.Id) && item.ApprovedAt.HasValue && item.RetiredAt == null).Select(item => item.Id), ct).ConfigureAwait(false);
         return approved.Count == ids.Length;
     }
 

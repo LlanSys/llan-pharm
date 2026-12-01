@@ -33,6 +33,7 @@ public sealed class OperationsUnitOfWork(OperationsDBContext db, IPublisher publ
     public IRepository<CatalogIngredient> CatalogIngredients { get; } = new Repository<CatalogIngredient>(db);
     public IRepository<CatalogFormulation> CatalogFormulations { get; } = new Repository<CatalogFormulation>(db);
     public IRepository<CatalogProduct> CatalogProducts { get; } = new Repository<CatalogProduct>(db);
+    public IRepository<CatalogProductChange> CatalogProductChanges { get; } = new Repository<CatalogProductChange>(db);
     public IRepository<ProductPack> ProductPacks { get; } = new Repository<ProductPack>(db);
 
     public IRepository<ProductPackChange> ProductPackChanges { get; } = new Repository<ProductPackChange>(db);

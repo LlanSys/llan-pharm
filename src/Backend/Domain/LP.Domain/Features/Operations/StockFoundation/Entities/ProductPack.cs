@@ -23,6 +23,7 @@ public sealed class ProductPack : CatalogRecord
     }
 
     public Guid ProductId { get; private set; }
+    public CatalogProduct Product { get; private set; } = null!;
     public string Name { get; private set; } = "";
     public long UnitsPerPack { get; private set; }
     public string BaseUnit { get; private set; } = "";

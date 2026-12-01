@@ -206,10 +206,10 @@ internal sealed class PrescriptionRegimenHandler(IOperationsUnitOfWork unit, ICu
         var search = term ?? "";
         var exactId = id.GetValueOrDefault();
         var products = await unit.CatalogProducts.ListAsync(q => q
-            .Where(x => x.Category == "Medicine" && x.ApprovedAt != null && x.FormulationId != null && !x.IsDeleted)
+            .Where(x => x.Category == "Medicine" && x.ApprovedAt != null && x.RetiredAt == null && x.FormulationId != null && !x.IsDeleted)
             .Where(id.HasValue ? x => x.Id == exactId : x => x.Sku.StartsWith(search) || x.Name.ToUpper().Contains(search))
             .OrderBy(x => x.Name).ThenBy(x => x.Id).Take(50)
-            .Select(x => new { x.Id, x.FormulationId, x.Name, x.BaseUnit, x.SourceVersion }), ct)
+            .Select(x => new { x.Id, x.FormulationId, x.Name, x.BaseUnit, x.SourceVersion, x.Version }), ct)
             .ConfigureAwait(false);
 
         var formulationIds = products.Select(x => x.FormulationId!.Value).Distinct().ToArray();
@@ -222,7 +222,7 @@ internal sealed class PrescriptionRegimenHandler(IOperationsUnitOfWork unit, ICu
         {
             var form = byId[x.FormulationId!.Value];
             return new PrescriptionRegimenProduct(x.Id, form.Id, x.Name, x.BaseUnit, form.Route,
-                $"{x.SourceVersion} / {form.SourceVersion}");
+                $"{x.SourceVersion} / {form.SourceVersion}", x.Version);
         }).Take(25).ToArray();
     }
 

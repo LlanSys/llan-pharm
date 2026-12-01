@@ -151,15 +151,32 @@ internal sealed partial class StockAuthorityHandler(IOperationsUnitOfWork unit, 
             {
                 return Fail("The allocation's device, branch, storage or legal ownership is unavailable.");
             }
-            var product = await unit.CatalogProducts.FirstOrDefaultAsync(x => x.Id == batch.ProductId && x.ApprovedAt.HasValue, ct).ConfigureAwait(false);
+            var product = await unit.CatalogProducts.FirstOrDefaultAsync(x => x.Id == batch.ProductId && x.ApprovedAt.HasValue && x.RetiredAt == null, ct).ConfigureAwait(false);
             var zone = TimeZoneInfo.FindSystemTimeZoneById(branch.TimeZoneId);
             var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
             var endDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(window.ExpiresAt.AddTicks(-1), zone).DateTime);
 
-            if (product is null || !batch.IsEligible(date) || !batch.IsEligible(endDate))
+            if (product is null || !batch.IsEligible(date) || !batch.IsEligible(endDate)
+                || (batch.ExpiryDate is null && !product.AllowsUndatedLots))
             {
                 return Fail("This batch must remain approved and eligible throughout the requested window. Choose a shorter window or another batch.");
             }
+
+            var consumable = window.Purpose == "inventory-consumption";
+            var increment = product.SupplyIncrement();
+
+            if (consumable && (increment is null || request.Quantity % increment != 0))
+            {
+                return Fail("Use an exact multiple of the current approved sealed-container or supply pack quantity.");
+            }
+
+            if (!consumable && batch.ExpiryDate is null)
+            {
+                return Fail("An undated lot requires the current inventory workflow.");
+            }
+
+            var revisedTerms = consumable && (batch.ExpiryDate is null || increment > 1);
+            var policy = revisedTerms ? "inventory-12h-v2" : consumable ? "inventory-12h-v1" : "pilot-12h-v1";
 
             if ((await unit.StockAllocations.ListAsync(q => q.Where(x => x.WindowId == window.Id)
                 .OrderBy(x => x.Id).Skip(StockBudgetReturnProtocol.MaximumAllocations - 1).Take(1).Select(x => x.Id), ct).ConfigureAwait(false)).Any())
@@ -194,7 +211,7 @@ internal sealed partial class StockAuthorityHandler(IOperationsUnitOfWork unit, 
             var payload = new StockAllocationPayload(1, window.Purpose, request.OperationId, window.Id,
                 tenant.TenantId, window.LegalOwnerId, branch.Id, till.Id, window.InstallationId,
                 StockAuthorityProof.KeyHash(till.PublicKey), location.Id, product.Id, batch.Id, request.Quantity,
-                product.Name, product.BaseUnit, batch.Lot, batch.ExpiryDate, now, window.ExpiresAt, window.Purpose == "inventory-consumption" ? "inventory-12h-v1" : "pilot-12h-v1");
+                product.Name, product.BaseUnit, batch.Lot, batch.ExpiryDate, now, window.ExpiresAt, policy, revisedTerms ? increment : null);
 
             var signed = cryptography.Sign(payload);
             var allocation = new StockAllocation(request.OperationId, window.Id, location.Id, batch.Id, request.Quantity,
@@ -310,7 +327,7 @@ internal sealed partial class StockAuthorityHandler(IOperationsUnitOfWork unit, 
         var ids = rows.Select(x => x.BatchId).Distinct().ToArray();
         var batches = await unit.StockBatches.ListAsync(q => q.Where(x => ids.Contains(x.Id)), ct).ConfigureAwait(false);
         var products = batches.Select(x => x.ProductId).Distinct().ToArray();
-        var approved = await unit.CatalogProducts.ListAsync(q => q.Where(x => products.Contains(x.Id) && x.ApprovedAt.HasValue)
+        var approved = await unit.CatalogProducts.ListAsync(q => q.Where(x => products.Contains(x.Id) && x.ApprovedAt.HasValue && x.RetiredAt == null)
             .Select(x => x.Id), ct).ConfigureAwait(false);
 
         var eligible = batches.Where(x => !x.IsBlocked && approved.Contains(x.ProductId)).Select(x => x.Id).ToHashSet();

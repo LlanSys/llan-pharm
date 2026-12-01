@@ -22,6 +22,7 @@ public class OperationsDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<CatalogIngredient> CatalogIngredients => Set<CatalogIngredient>();
     public DbSet<CatalogFormulation> CatalogFormulations => Set<CatalogFormulation>();
     public DbSet<CatalogProduct> CatalogProducts => Set<CatalogProduct>();
+    public DbSet<CatalogProductChange> CatalogProductChanges => Set<CatalogProductChange>();
     public DbSet<ProductPack> ProductPacks => Set<ProductPack>();
 
     public DbSet<ProductPackChange> ProductPackChanges => Set<ProductPackChange>();

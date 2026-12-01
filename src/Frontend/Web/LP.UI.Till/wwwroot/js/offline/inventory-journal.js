@@ -1,4 +1,4 @@
-import { selectFefo, usableGrant } from './inventory-fefo.js';
+import { selectFefo, usableGrant, validInventoryTerms } from './inventory-fefo.js';
 import { openTillStore, TillStorageError } from './till-store.js';
 import { refreshStockAllocations, verifiedInventoryContext } from './stock-authority-client.js';
 const zero = '0'.repeat(64);
@@ -232,7 +232,7 @@ async function verifiedContext(clientMs, tillDatabase, journalDatabase) {
             if (contact && contact.serverMs >= ctx.window.serverAnchorMs && contact.state !== 'Issued') grant.effectiveState = contact.state;
             const payload = await verify(grant.envelope, pins);
             if (JSON.stringify(payload) !== JSON.stringify(grant.payload) || !sameScope(payload, ctx.source.receipt) || payload.windowId !== ctx.windowId
-                || payload.purpose !== 'inventory-consumption' || payload.policyVersion !== 'inventory-12h-v1'
+                || payload.purpose !== 'inventory-consumption' || !validInventoryTerms(payload)
                 || !Number.isSafeInteger(grant.remaining) || grant.remaining < 0 || grant.remaining > payload.quantity) fail('invalid_scope', 'Stored inventory authority is inconsistent.');
         }
         for (const row of ctx.staff.filter(row => row.envelope)) { const payload = await verify(row.envelope, pins); validateStaff(payload, ctx.source.receipt, ctx.windowId); if (JSON.stringify(payload) !== JSON.stringify(row.payload)) fail('invalid_scope', 'Stored staff authority changed.'); }
@@ -260,7 +260,7 @@ export async function readInventory(clientMs, tillDatabase, journalDatabase) {
             staff: ctx.staff.filter(row => row.envelope && row.encrypted).map(row => ({ id: row.id, actorId: row.payload.actorId,
                 expiresAt: row.payload.expiresAt, revoked: Boolean(row.revokedAt), available: !row.revokedAt && now < Date.parse(row.payload.expiresAt) })),
             grants: ctx.grants.map(row => ({ id: row.id, productId: row.payload.productId, productName: row.payload.productName,
-                lot: row.payload.lot, baseUnit: row.payload.baseUnit, expiryDate: row.payload.expiryDate, remaining: row.remaining,
+                lot: row.payload.lot, baseUnit: row.payload.baseUnit, expiryDate: row.payload.expiryDate, remaining: row.remaining, supplyIncrement: row.payload.supplyIncrement ?? 1,
                 canUse: ctx.window.complete && !ctx.window.receipt && !ctx.window.frozen && !ctx.window.blocked && !ctx.source.cache.blocked && usableGrant(row, now),
                 state: ctx.window.receipt ? 'Settled' : row.recalledAt ? 'RecalledHeld' : ctx.window.frozen ? 'Frozen'
                     : now >= Date.parse(row.payload.expiresAt) ? 'ExpiredHeld' : row.effectiveState ?? row.state })) };
@@ -382,7 +382,7 @@ export async function commitInventoryUse(operationId, reference, lines, clientMs
         for (const line of lines) { id(line.grantId); if (!Number.isSafeInteger(line.quantity) || line.quantity < 1 || line.quantity > 1000000000) fail('invalid_request', 'A positive bounded whole-unit quantity is required.'); totals.set(line.grantId, (totals.get(line.grantId) ?? 0) + line.quantity); }
         for (const [grantId, quantity] of totals) {
             const grant = ctx.grants.find(row => row.id === grantId);
-            if (!grant || !usableGrant(grant, now) || quantity > grant.remaining)
+            if (!grant || !usableGrant(grant, now) || quantity > grant.remaining || quantity % (grant.payload.supplyIncrement ?? 1) !== 0)
                 fail('insufficient_authority', 'Use only eligible stock within this till\'s remaining signed authority.');
         }
         if (productId !== null) {

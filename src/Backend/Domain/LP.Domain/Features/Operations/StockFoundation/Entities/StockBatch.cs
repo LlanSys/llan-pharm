@@ -8,7 +8,7 @@ public sealed class StockBatch : CatalogRecord
     }
 
     [SetsRequiredMembers]
-    public StockBatch(Guid ownerId, Guid productId, string lot, DateOnly expiry, string actor)
+    public StockBatch(Guid ownerId, Guid productId, string lot, DateOnly? expiry, string actor)
     {
         ArgumentNullException.ThrowIfNull(lot);
         ArgumentNullException.ThrowIfNull(actor);
@@ -22,7 +22,7 @@ public sealed class StockBatch : CatalogRecord
     public Guid LegalOwnerId { get; private set; }
     public Guid ProductId { get; private set; }
     public string Lot { get; private set; } = "";
-    public DateOnly ExpiryDate { get; private set; }
+    public DateOnly? ExpiryDate { get; private set; }
     public bool IsBlocked { get; private set; }
     public string? RestrictionReason { get; private set; }
     public DateTimeOffset? RecalledAt { get; private set; }
@@ -60,6 +60,6 @@ public sealed class StockBatch : CatalogRecord
 
     public bool IsEligible(DateOnly businessDate)
     {
-        return !IsBlocked && ExpiryDate > businessDate;
+        return !IsBlocked && (!ExpiryDate.HasValue || ExpiryDate > businessDate);
     }
 }

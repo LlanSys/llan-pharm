@@ -1,3 +1,4 @@
+import { validInventoryTerms } from './inventory-fefo.js';
 import { openTillStore, TillStorageError } from './till-store.js';
 const keys = ['tenantId', 'branchId', 'deviceId', 'installationId'];
 const purpose = 'stock-budget-only';
@@ -52,7 +53,7 @@ async function readPackets(context, pins, pages) {
         for (const item of delivery.items) {
             const grant = await verify(item.grant, pins);
             const issued = Date.parse(grant.issuedAt), expires = Date.parse(grant.expiresAt);
-            if (grant.schemaVersion !== 1 || !((grant.purpose === purpose && grant.policyVersion === 'pilot-12h-v1') || (grant.purpose === 'inventory-consumption' && grant.policyVersion === 'inventory-12h-v1'))
+            if (grant.schemaVersion !== 1 || !((grant.purpose === purpose && grant.policyVersion === 'pilot-12h-v1') || (grant.purpose === 'inventory-consumption' && validInventoryTerms(grant)))
                 || !scopeMatches(grant, scope) || grant.deviceKeyHash !== identityHash
                 || !Number.isSafeInteger(grant.quantity) || grant.quantity < 1 || grant.quantity > 1000000000
                 || !Number.isFinite(issued) || !Number.isFinite(expires) || expires <= issued || expires - issued > maxWindow

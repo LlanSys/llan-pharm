@@ -5,5 +5,6 @@ public interface IStockLedgerReader
 {
     Task<IReadOnlyList<StockBalance>> ReadAllocationBalancesAsync(Guid windowId, CancellationToken ct);
     Task<bool> IsAllocationStockConsistentAsync(Guid windowId, CancellationToken ct);
+    Task<bool> HasHeldProductAllocationsAsync(Guid productId, CancellationToken ct);
     Task<IReadOnlyList<StockPosition>> ReadAsync(Guid? locationId, int page, DateOnly? eligibleAfter, CancellationToken ct);
 }

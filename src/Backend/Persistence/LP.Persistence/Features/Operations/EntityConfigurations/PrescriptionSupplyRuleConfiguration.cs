@@ -14,6 +14,7 @@ internal sealed class PrescriptionSupplyRuleConfiguration : IEntityTypeConfigura
                 "\"Revision\" > 0 AND (\"Classification\" = 'Routine' OR (\"Classification\" IN ('Restricted', 'Excluded') AND NOT \"AllowPartial\"))"));
 
         builder.HasKey(x => x.Id);
+        builder.Property(x => x.CatalogVersion).HasDefaultValue(1);
         builder.HasIndex(x => new { x.TenantId, x.OperationId }).IsUnique();
         builder.HasIndex(x => new { x.TenantId, x.PolicyId, x.ProductId, x.Revision }).IsUnique();
         builder.Property(x => x.CreatedBy).HasMaxLength(100);
