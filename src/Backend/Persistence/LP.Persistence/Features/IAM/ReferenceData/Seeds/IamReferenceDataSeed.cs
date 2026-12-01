@@ -20,6 +20,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionResource> PermissionResources =>
     [
+        CreateResource("0194f706-0000-7000-8000-000000000011", "clinical", "Clinical Intake", "Operations", "Patient identity and branch prescription intake."),
         CreateResource("0194f705-0000-7000-8000-000000000011", "professional", "Professional Access", "Operations", "Professional eligibility and reviewed branch policy."),
         CreateResource("0194f702-0000-7000-8000-000000000008", "catalog", "Catalog", "Operations", "Chain catalog stewardship."),
         CreateResource("0194f702-0000-7000-8000-000000000009", "stock", "Stock", "Operations", "Owned stock and custody."),
@@ -38,6 +39,9 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionAction> PermissionActions =>
     [
+        CreateAction("0194f706-0000-7000-8000-000000000020", "register", "Register", "Register a patient identity."),
+        CreateAction("0194f706-0000-7000-8000-000000000021", "merge", "Merge", "Link confirmed duplicate patient identities."),
+        CreateAction("0194f706-0000-7000-8000-000000000022", "intake", "Intake", "Record branch prescription intake drafts."),
         CreateAction("0194f705-0000-7000-8000-000000000020", "access", "Access", "Professional access operation."),
         CreateAction("0194f705-0000-7000-8000-000000000021", "verify", "Verify", "Professional access operation."),
         CreateAction("0194f705-0000-7000-8000-000000000022", "approve", "Approve", "Professional access operation."),
@@ -84,6 +88,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<MenuRoute> MenuRoutes =>
     [
+        CreateRoute("0194f706-0000-7000-8000-000000000013", "clinical-intake", "Clinical Intake", "/operations/clinical-intake", "Sidebar"),
         CreateRoute("0194f705-0000-7000-8000-000000000013", "professional-access", "Professional Access", "/operations/professional-access", "Sidebar"),
         CreateRoute("0194f704-0000-7000-8000-000000000010", "offline-staff-access", "Offline Staff Access", "/operations/offline-access", "Sidebar"),
         CreateRoute("0194f702-0000-7000-8000-000000000010", "catalog-stock", "Catalog & Stock", "/operations/stock", "Sidebar"),

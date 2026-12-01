@@ -61,6 +61,10 @@ internal static class PermissionSeed
         Create("0194f705-0000-7000-8000-000000000007", "Operations", "professional", "substitute", "Check current professional eligibility for substitution authorization."),
         Create("0194f705-0000-7000-8000-000000000008", "Operations", "professional", "release", "Check current professional eligibility for supply release."),
         Create("0194f705-0000-7000-8000-000000000009", "Operations", "professional", "restricted", "Check current professional eligibility for restricted supply."),
+        Create("0194f706-0000-7000-8000-000000000001", "Operations", "clinical", "view", "Search minimal patient identity records in this chain."),
+        Create("0194f706-0000-7000-8000-000000000002", "Operations", "clinical", "register", "Register a patient identity."),
+        Create("0194f706-0000-7000-8000-000000000003", "Operations", "clinical", "merge", "Confirm a duplicate patient merge with retained history."),
+        Create("0194f706-0000-7000-8000-000000000004", "Operations", "clinical", "intake", "Read and record prescription intake drafts within a current professional branch duty."),
         .. PlatformItems
     ];
 

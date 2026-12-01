@@ -1,0 +1,236 @@
+@page "/operations/clinical-intake"
+@attribute [Authorize(Policy = "Page:/operations/clinical-intake")]
+@using LP.SharedKernel.Features.Operations.ClinicalIntake.Dtos
+@implements IDisposable
+
+<PageTitle>Clinical Intake</PageTitle>
+
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <h2>Clinical Intake</h2>
+        @if (!CanOpen)
+        {
+            <MudAlert Severity="Severity.Warning">Open clinical intake with an authorized account and current MFA.</MudAlert>
+        }
+        else
+        {
+            @if (_notice is not null)
+            {
+                <MudAlert Severity="@(_failed ? Severity.Warning : Severity.Success)"
+                          role="status">@_notice</MudAlert>
+            }
+            <div class="intake-layout">
+                <section>
+                    <h3>Find a patient</h3>
+                    <form @onsubmit="SearchAsync"
+                          @onsubmit:preventDefault>
+                        <fieldset disabled="@_busy">
+                            <label>Name starts with, or patient ID
+                                <input type="search"
+                                       minlength="2"
+                                       maxlength="160"
+                                       required
+                                       @bind="_term" />
+                            </label>
+                            <button type="submit">Find patient</button>
+                        </fieldset>
+                    </form>
+
+                    @if (_searched && _patients.Count == 0)
+                    {
+                        <p>No matching patients.</p>
+                    }
+                    @if (_tooMany)
+                    {
+                        <p>Showing the first 25 matches. Enter a more specific name or the patient ID.</p>
+                    }
+                    @if (_patients.Count > 0)
+                    {
+                        <ul class="patient-results">
+                            @foreach (var patient in _patients)
+                            {
+                                <li @key="patient.Id">
+                                    <strong>@patient.Name</strong>
+                                    <span>Born @(patient.DateOfBirth?.ToString("yyyy-MM-dd") ?? "unknown")</span>
+                                    <small>@patient.Id</small>
+                                    @if (patient.MergedIntoId is { } survivor)
+                                    {
+                                        <button type="button"
+                                                disabled="@_busy"
+                                                @onclick="() => FindSurvivorAsync(survivor)">
+                                            Open surviving record
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                disabled="@_busy"
+                                                @onclick="() => SelectPatientAsync(patient)">
+                                            @(_selected?.Id == patient.Id ? "Selected patient" : "Select patient")
+                                        </button>
+                                        @if (Can("merge"))
+                                        {
+                                            <button type="button"
+                                                    disabled="@_busy"
+                                                    @onclick="() => UseDuplicate(patient)">
+                                                @(_duplicate?.Id == patient.Id ? "Marked as duplicate" : "Mark as duplicate")
+                                            </button>
+                                        }
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+
+                @if (Can("register"))
+                {
+                    <section>
+                        <h3>Register a patient</h3>
+                        <form @onsubmit="RegisterAsync"
+                              @onsubmit:preventDefault>
+                            <fieldset disabled="@_busy">
+                                <label>Full name <input maxlength="160"
+                                                        required
+                                                        @bind="_name" />
+                                </label>
+                                <label>Date of birth (if known) <input type="date"
+                                                                       @bind="_birth" />
+                                </label>
+                                <button type="submit">Register patient</button>
+                            </fieldset>
+                        </form>
+                    </section>
+                }
+            </div>
+
+            @if (Can("merge") && _duplicate is { } duplicate && _selected is { } survivorRecord && duplicate.Id != survivorRecord.Id)
+            {
+                <section class="intake-section">
+                    <h3>Merge duplicate</h3>
+                    <p>Keep <strong>@survivorRecord.Name</strong> (@survivorRecord.Id). Link <strong>@duplicate.Name</strong> (@duplicate.Id) as a duplicate. Both histories are retained.</p>
+                    <form @onsubmit="MergeAsync"
+                          @onsubmit:preventDefault>
+                        <fieldset disabled="@_busy">
+                            <label>Reason for the merge <input maxlength="500"
+                                                               required
+                                                               @bind="_mergeReason" />
+                            </label>
+                            <label class="intake-confirm">
+                                <input type="checkbox"
+                                       @bind="_confirmMerge" /> I verified these records belong to the same person.
+                            </label>
+                            <button type="submit"
+                                    disabled="@(!_confirmMerge)">Confirm merge</button>
+                            <button type="button"
+                                    @onclick="ClearDuplicate">Cancel</button>
+                        </fieldset>
+                    </form>
+                </section>
+            }
+
+            @if (_selected is { } selected && Can("intake"))
+            {
+                <section class="intake-section">
+                    <h3>Prescription intake for @selected.Name</h3>
+                    <p>Record the prescription source and prescriber. Intake drafts await evidence and professional review.</p>
+                    <fieldset disabled="@_busy">
+                        <label>Branch
+                            <select @bind="_branch"
+                                    @bind:after="LoadSelectedBranchAsync">
+                                <option value="@Guid.Empty">Choose your branch</option>
+                                @foreach (var branch in _branches)
+                                {
+                                    <option value="@branch.Id">@branch.Name</option>
+                                }
+                            </select>
+                        </label>
+                        @if (_branchPage > 0)
+                        {
+                            <button type="button"
+                                    @onclick="() => MoveBranchesAsync(-1)">Previous branches</button>
+                        }
+                        @if (_moreBranches)
+                        {
+                            <button type="button"
+                                    @onclick="() => MoveBranchesAsync(1)">More branches</button>
+                        }
+                    </fieldset>
+
+                    @if (_branch != Guid.Empty)
+                    {
+                        <form @onsubmit="RecordAsync"
+                              @onsubmit:preventDefault>
+                            <fieldset disabled="@_busy">
+                                <div class="intake-layout">
+                                    <label>Source
+                                        <select @bind="_source">
+                                            <option value="Paper">Paper</option>
+                                            <option value="Electronic">Electronic</option>
+                                        </select>
+                                    </label>
+                                    <label>Prescriber name <input maxlength="160"
+                                                                  required
+                                                                  @bind="_prescriber" />
+                                    </label>
+                                    <label>Prescriber registration reference <input maxlength="120"
+                                                                                    required
+                                                                                    @bind="_reference" />
+                                    </label>
+                                    <label>Issue date <input type="date"
+                                                             required
+                                                             @bind="_issued" />
+                                    </label>
+                                    <label>Valid through (as stated, if any) <input type="date"
+                                                                                    @bind="_validThrough" />
+                                    </label>
+                                </div>
+                                <button type="submit">Save intake draft</button>
+                            </fieldset>
+                        </form>
+                        <h4>Intake history at this branch</h4>
+                        @if (_drafts.Count == 0)
+                        {
+                            <p>No intake drafts were returned.</p>
+                        }
+                        else
+                        {
+                            <MudTable Items="_drafts"
+                                      RowsPerPage="25"
+                                      Dense="true"
+                                      Elevation="0">
+                                <HeaderContent>
+                                    <MudTh>Issued</MudTh>
+                                    <MudTh>Prescriber</MudTh>
+                                    <MudTh>Source</MudTh>
+                                    <MudTh>Valid through</MudTh>
+                                    <MudTh>State</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd DataLabel="Issued">@context.IssuedOn.ToString("yyyy-MM-dd")</MudTd>
+                                    <MudTd DataLabel="Prescriber">@context.Prescriber (@context.PrescriberReference)</MudTd>
+                                    <MudTd DataLabel="Source">@context.Source</MudTd>
+                                    <MudTd DataLabel="Valid through">@(context.ValidThrough?.ToString("yyyy-MM-dd") ?? "Unspecified")</MudTd>
+                                    <MudTd DataLabel="State">Intake draft</MudTd>
+                                </RowTemplate>
+                            </MudTable>
+                        }
+                        @if (_intakePage > 0)
+                        {
+                            <button type="button"
+                                    disabled="@_busy"
+                                    @onclick="() => MoveIntakesAsync(-1)">Previous drafts</button>
+                        }
+                        @if (_moreIntakes)
+                        {
+                            <button type="button"
+                                    disabled="@_busy"
+                                    @onclick="() => MoveIntakesAsync(1)">More drafts</button>
+                        }
+                    }
+                </section>
+            }
+        }
+    </MudPaper>
+</section>

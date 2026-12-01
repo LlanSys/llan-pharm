@@ -1,6 +1,6 @@
 # LlanPharm - Living Architecture And Delivery Plan
 
-> **Product work order:** [09 current delivery checklist](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) is the single product queue. M1-M6 are locally verified within scope; current work is **M7.1 professional policy and branch authority - locally verified; M7.2 Kenya pilot professional review open**. See [08 requirement coverage](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) for remaining SRS gates. The inherited template plans below remain historical/reference material.
+> **Product work order:** [09 current delivery checklist](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) is the single product queue. M1-M6 are locally verified within scope; current work is **M8.1 patient identity and prescription intake - locally verified**. M7.2 Kenya pilot professional review remains open. See [08 requirement coverage](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) for remaining SRS gates. The inherited template plans below remain historical/reference material.
 
 > Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest engineering slice: [Kenya professional policy and branch authority](docs/development/professional-branch-authority.md), with actual pilot review open. Prior implemented product milestone: [offline staff authorization and consumption reconciliation](docs/development/offline-staff-and-consumption.md), following [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
 
@@ -20,6 +20,10 @@
 > Update it at the end of every meaningful work session.
 
 ---
+
+## Patient identity and prescription intake — 2026-12-01
+
+M8.1 adds connected patient lookup and registration, explicit duplicate linking with preserved histories, and prescription intake drafts tied to current professional branch duty. The Kenya rehearsal profile supports synthetic cases. Release build, 339 unit, 72 architecture, and the focused final PostgreSQL/API/browser rerun passed. The [development record](docs/development/clinical-intake.md) explains permissions, retained records and verification. M8.2 private prescription evidence and the actual M7.2 pilot review remain open.
 
 ## Kenya professional policy and branch authority — 2026-12-01
 

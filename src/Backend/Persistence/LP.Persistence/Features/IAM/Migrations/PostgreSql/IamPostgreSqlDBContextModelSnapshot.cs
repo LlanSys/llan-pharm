@@ -136,6 +136,27 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000012"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Patient lookup and prescription intake drafts.",
+                            DisplayOrder = 6,
+                            Icon = "Badge",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "clinical-intake",
+                            Placement = "Sidebar",
+                            RequiredModule = "core",
+                            RequiredPermissionKey = "clinical.view",
+                            RequiredPermissionKeys = new string[0],
+                            RequiredRoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Title = "Clinical Intake",
+                            Url = "/operations/clinical-intake"
+                        },
+                        new
+                        {
                             Id = new Guid("0194f705-0000-7000-8000-000000000012"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1288,6 +1309,70 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000001"),
+                            Action = "view",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Search minimal patient identity records in this chain.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "clinical.view",
+                            ModuleKey = "core",
+                            Resource = "clinical",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000002"),
+                            Action = "register",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Register a patient identity.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "clinical.register",
+                            ModuleKey = "core",
+                            Resource = "clinical",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000003"),
+                            Action = "merge",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Confirm a duplicate patient merge with retained history.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "clinical.merge",
+                            ModuleKey = "core",
+                            Resource = "clinical",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000004"),
+                            Action = "intake",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Read and record prescription intake drafts within a current professional branch duty.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "clinical.intake",
+                            ModuleKey = "core",
+                            Resource = "clinical",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             Action = "view",
                             Context = "IAM",
@@ -2290,6 +2375,21 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000013"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved application route.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "clinical-intake",
+                            Label = "Clinical Intake",
+                            PlacementKey = "Sidebar",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Url = "/operations/clinical-intake"
+                        },
+                        new
+                        {
                             Id = new Guid("0194f705-0000-7000-8000-000000000013"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -2672,6 +2772,45 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.ToTable("PermissionActions", (string)null);
 
                     b.HasData(
+                        new
+                        {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000020"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Register a patient identity.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "register",
+                            Label = "Register",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000021"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Link confirmed duplicate patient identities.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "merge",
+                            Label = "Merge",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000022"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Record branch prescription intake drafts.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "intake",
+                            Label = "Intake",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
                         new
                         {
                             Id = new Guid("0194f705-0000-7000-8000-000000000020"),
@@ -3091,6 +3230,20 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.ToTable("PermissionResources", (string)null);
 
                     b.HasData(
+                        new
+                        {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000011"),
+                            ContextKey = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Patient identity and branch prescription intake.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "clinical",
+                            Label = "Clinical Intake",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
                         new
                         {
                             Id = new Guid("0194f705-0000-7000-8000-000000000011"),

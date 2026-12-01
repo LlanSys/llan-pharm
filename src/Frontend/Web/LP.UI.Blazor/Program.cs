@@ -1,3 +1,4 @@
+using LP.UI.Blazor.Features.Operations.ClinicalIntake.Services;
 using LP.UI.Blazor.Features.Operations.ProfessionalAccess.Contracts.Interfaces;
 using LP.UI.Blazor.Features.Operations.ProfessionalAccess.Services;
 using LP.UI.Blazor.Features.Operations.StockFoundation.Contracts.Interfaces;
@@ -119,6 +120,7 @@ builder.Services.AddScoped<IOrgSettingsService, OrgSettingsService>();
 builder.Services.AddScoped<IBranchEnrollmentClient, BranchEnrollmentClient>();
 builder.Services.AddScoped<IStockFoundationClient, StockFoundationClient>();
 builder.Services.AddScoped<IProfessionalAccessClient, ProfessionalAccessClient>();
+builder.Services.AddScoped<ClinicalIntakeClient>();
 builder.Services.AddScoped<PresentationPreferences>();
 builder.Services.AddSingleton<IAuthenticatorQrCodeService, AuthenticatorQrCodeService>();
 builder.Services.AddScoped<ITenantService, TenantService>();

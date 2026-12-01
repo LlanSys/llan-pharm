@@ -17,6 +17,7 @@ public static class DeployedModuleManifest
         ["/admin/branches"] = "core",
         ["/operations/stock"] = "core",
         ["/operations/offline-access"] = "core",
+        ["/operations/clinical-intake"] = "core",
         ["/operations/professional-access"] = "core",
         ["/admin/support"] = "iam",
         ["/admin/iam"] = "iam",

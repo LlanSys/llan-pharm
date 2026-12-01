@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.ClinicalIntake.Entities;
 using LP.Domain.Features.Operations.ProfessionalAccess.Entities;
 using LP.Domain.Features.Operations.StockJournal.Entities;
 using LP.Domain.Features.Operations.StockAuthority.Entities;
@@ -128,6 +129,10 @@ public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
     {
         get;
     }
+
+    IRepository<PatientRecord> PatientRecords { get; }
+    IRepository<PatientMerge> PatientMerges { get; }
+    IRepository<PrescriptionIntake> PrescriptionIntakes { get; }
 
     Task LockTenantAsync(CancellationToken cancellationToken);
 }

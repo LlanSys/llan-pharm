@@ -590,6 +590,26 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000012"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 6,
+                            Icon = "Badge",
+                            IsActive = true,
+                            Key = "clinical-intake",
+                            Kind = 0,
+                            ModuleKey = "core",
+                            Path = "/operations/clinical-intake",
+                            PermissionKeys = new[] { "clinical.view" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = true,
+                            Title = "Clinical Intake",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("0194f705-0000-7000-8000-000000000012"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1652,6 +1672,86 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             RowVersion = new byte[0],
                             ShowInNavigation = false,
                             Title = "Check current professional eligibility for restricted supply.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000001"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "clinical.view",
+                            Kind = 1,
+                            ModuleKey = "core",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Search minimal patient identity records in this chain.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000002"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "clinical.register",
+                            Kind = 1,
+                            ModuleKey = "core",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Register a patient identity.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000003"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "clinical.merge",
+                            Kind = 1,
+                            ModuleKey = "core",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Confirm a duplicate patient merge with retained history.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f706-0000-7000-8000-000000000004"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "clinical.intake",
+                            Kind = 1,
+                            ModuleKey = "core",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Read and record prescription intake drafts within a current professional branch duty.",
                             Version = 1
                         },
                         new

@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.ClinicalIntake.Entities;
 using LP.Domain.Features.Operations.ProfessionalAccess.Entities;
 using LP.Domain.Features.Operations.StockJournal.Entities;
 using LP.Domain.Features.Operations.StockAuthority.Entities;
@@ -57,6 +58,10 @@ public sealed class OperationsUnitOfWork(OperationsDBContext db, IPublisher publ
     public IRepository<BranchPracticePermit> BranchPracticePermitRecords { get; } = new Repository<BranchPracticePermit>(db);
     public IRepository<ProfessionalPolicy> ProfessionalPolicyRecords { get; } = new Repository<ProfessionalPolicy>(db);
     public IRepository<ProfessionalAccessAudit> ProfessionalAccessAuditRecords { get; } = new Repository<ProfessionalAccessAudit>(db);
+
+    public IRepository<PatientRecord> PatientRecords { get; } = new Repository<PatientRecord>(db);
+    public IRepository<PatientMerge> PatientMerges { get; } = new Repository<PatientMerge>(db);
+    public IRepository<PrescriptionIntake> PrescriptionIntakes { get; } = new Repository<PrescriptionIntake>(db);
 
     public async Task LockTenantAsync(CancellationToken cancellationToken)
     {

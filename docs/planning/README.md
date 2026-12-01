@@ -8,7 +8,7 @@ LlanPharm is a pharmacy chain SaaS with tenant isolation, multiple branches and 
 
 Start with the [current delivery checklist in 09](09-Delivery-and-Decisions.md#current-delivery-checklist). It lists M1-M6 locally verified slices, the remaining M7-M19 work packages, their dependencies and exit evidence, and the concrete next M7 checklist. The [96-row requirement ledger in 08](08-Verification-and-Traceability.md#traceability-matrix) shows partial/open evidence and remaining milestone ownership for each SRS ID. Development records are implementation/evidence details, not an alphabetical task queue.
 
-Current work: **M7.1 professional policy and branch authority - locally verified; M7.2 Kenya pilot professional review open**. Inventory staff authorization from M6 does not confer pharmacist authority. Professional policy remains with the named review owner; later rows are planned and do not imply completed acceptance.
+Current work: **M8.1 patient identity and prescription intake - locally verified**. M7.2 Kenya pilot professional review remains open. See the [M8.1 development record](../development/clinical-intake.md). Inventory staff authorization from M6 does not confer pharmacist authority. Professional policy remains with the named review owner; later rows are planned and do not imply completed acceptance.
 
 ## Reading order
 

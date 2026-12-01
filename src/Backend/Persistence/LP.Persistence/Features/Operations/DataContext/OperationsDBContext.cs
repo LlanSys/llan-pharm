@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.ClinicalIntake.Entities;
 using LP.Domain.Features.Operations.ProfessionalAccess.Entities;
 using LP.Domain.Features.Operations.StockJournal.Entities;
 using LP.Domain.Features.Operations.StockAuthority.Entities;
@@ -39,6 +40,10 @@ public class OperationsDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<OfflineStaffAuthority> OfflineStaffAuthorities => Set<OfflineStaffAuthority>();
     public DbSet<StockConsumptionEntry> StockConsumptionEntries => Set<StockConsumptionEntry>();
     public DbSet<StockWindowSettlement> StockWindowSettlements => Set<StockWindowSettlement>();
+
+    public DbSet<PatientRecord> PatientRecords => Set<PatientRecord>();
+    public DbSet<PatientMerge> PatientMerges => Set<PatientMerge>();
+    public DbSet<PrescriptionIntake> PrescriptionIntakes => Set<PrescriptionIntake>();
 
     public DbSet<ProfessionalIdentity> ProfessionalIdentityRecords => Set<ProfessionalIdentity>();
     public DbSet<ProfessionalCredential> ProfessionalCredentialRecords => Set<ProfessionalCredential>();
