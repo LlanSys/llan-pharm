@@ -8,7 +8,7 @@ public partial class InventoryUse
     private bool _busy = true;
     private string? _error;
     private string _newPassphrase = "", _passphrase = "", _staffResponse = "", _reference = "";
-    private Guid _authorityId, _grantId, _operationId = Guid.CreateVersion7();
+    private Guid _authorityId, _productId, _operationId = Guid.CreateVersion7();
     private long _quantity = 1;
     private readonly CancellationTokenSource _stop = new();
     private Task? _polling;
@@ -129,9 +129,37 @@ public partial class InventoryUse
         return RunAsync(() => Journal.FreezeAsync(_stop.Token), "The shift could not freeze. Download every allocation page and check saved work before retrying.");
     }
 
-    private async Task ConsumeAsync()
+    private IReadOnlyList<Pick> Picks()
     {
-        await RunAsync(() => Journal.ConsumeAsync(_operationId, _reference, [new TillInventoryLine(_grantId, _quantity)], _stop.Token), "Inventory use was not confirmed. Check saved entries before retrying, then unlock current staff access and verify the remaining quantity.");
+        if (_quantity is < 1 or > 1_000_000_000)
+        {
+            return [];
+        }
+
+        var remaining = _quantity;
+        var picks = new List<Pick>();
+        var grants = (_status?.Grants ?? []).Where(x => x.ProductId == _productId && x.CanUse)
+            .OrderBy(x => x.ExpiryDate).ThenBy(x => x.Id.ToString("D"), StringComparer.Ordinal);
+
+        foreach (var grant in grants.Take(20))
+        {
+            var quantity = Math.Min(remaining, grant.Remaining);
+            picks.Add(new Pick(grant, quantity));
+            remaining -= quantity;
+
+            if (remaining == 0)
+            {
+                return picks;
+            }
+        }
+
+        return [];
+    }
+
+    private async Task ConsumeAsync(IReadOnlyList<Pick> picks)
+    {
+        var lines = picks.Select(pick => new TillInventoryLine(pick.Grant.Id, pick.Quantity)).ToArray();
+        await RunAsync(() => Journal.ConsumeAsync(_operationId, _reference, _productId, lines, _stop.Token), "Inventory use was not confirmed. Check saved entries before retrying, then unlock current staff access and verify the remaining quantity.");
 
         if (_error is null)
         {
@@ -154,8 +182,13 @@ public partial class InventoryUse
     }
     private Task AutomaticSyncAsync()
     {
-        return !_busy && _status is { Blocked: false, Settled: false }
-        && (_status.Pending > 0 || _status.Frozen) && Clock.GetUtcNow() >= _retryAfter ? SyncAsync() : Task.CompletedTask;
+        if (_busy || _status is not { Blocked: false, Settled: false } state || Clock.GetUtcNow() < _retryAfter)
+        {
+            return Task.CompletedTask;
+        }
+
+        return state.Pending > 0 || state.Frozen ? SyncAsync()
+            : RunAsync(() => Journal.InspectConnectedAsync(_stop.Token), "Current stock status could not refresh. Retry when connected.");
     }
 
     private async Task PollAsync(CancellationToken ct)
@@ -171,6 +204,8 @@ public partial class InventoryUse
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { /* Page disposal ends foreground work. */ }
     }
+    private sealed record Pick(TillInventoryGrant Grant, long Quantity);
+
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync();

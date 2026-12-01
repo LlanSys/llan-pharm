@@ -112,6 +112,12 @@ public sealed class StockFoundationController(ISender sender) : BaseController
         return HandleResponse(await sender.Send(new RestrictBatchCommand(id, request), ct).ConfigureAwait(false));
     }
 
+    [HttpPost("batches/{id:guid}/recall"), RequirePermission("stock.approve")]
+    public async Task<IActionResult> RecallBatch(Guid id, RecallBatchRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new RecallBatchCommand(id, request), ct).ConfigureAwait(false));
+    }
+
     [HttpPost("documents")]
     [RequirePermission("stock.manage")]
     public async Task<IActionResult> CreateStockDocument(CreateStockDocumentRequest request, CancellationToken ct)

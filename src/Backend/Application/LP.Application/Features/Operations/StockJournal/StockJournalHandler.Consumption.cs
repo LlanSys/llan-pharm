@@ -84,6 +84,11 @@ internal sealed partial class StockJournalHandler
         }
 
         var grants = allocations.ToDictionary(x => x.Id);
+        var batchIds = allocations.Select(x => x.BatchId).Distinct().ToArray();
+        var recalled = await unit.StockBatches.ListAsync(q => q.Where(x => batchIds.Contains(x.Id) && x.RecalledAt != null)
+            .Select(x => new { x.Id, x.RecalledAt }), ct).ConfigureAwait(false);
+
+        var cutoffs = recalled.ToDictionary(x => x.Id, x => x.RecalledAt!.Value);
         var used = allocations.ToDictionary(x => x.Id, x => x.ConsumedQuantity);
         var permitIds = additions.Select(x => x.Payload.AuthorityId).Distinct().ToArray();
         var permits = await unit.OfflineStaffAuthorities.ListAsync(q => q.Where(x => x.WindowId == window.Id && permitIds.Contains(x.Id)), ct).ConfigureAwait(false);
@@ -156,6 +161,11 @@ internal sealed partial class StockJournalHandler
                 if (p.OccurredAt < issuedFloor || p.OccurredAt >= grant.ExpiresAt || (grant.RevokedAt.HasValue && p.OccurredAt >= grant.RevokedAt.Value))
                 {
                     return Fail<JournalSignedResponse>("The journal was captured outside its stock authority lifetime.");
+                }
+
+                if (cutoffs.TryGetValue(grant.BatchId, out var recall) && p.OccurredAt >= recall)
+                {
+                    return Fail<JournalSignedResponse>("Inventory use overlaps a batch recall. Keep the signed entry for review.");
                 }
 
                 var pair = (grant.LocationId, grant.BatchId);

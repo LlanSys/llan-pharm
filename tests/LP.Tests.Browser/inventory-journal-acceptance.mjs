@@ -70,6 +70,11 @@ try {
     await page.getByLabel('Assigned stock', { exact: true }).selectOption({ index: 1 });
     await page.getByLabel('Quantity in base units', { exact: true }).fill('5');
     await page.getByLabel('Use reference', { exact: true }).fill('SYNTHETIC-USE-1');
+    if (scenario === 'recall-fefo') {
+        const picks = page.getByRole('heading', { name: 'Pick earliest-expiring assigned stock' }).locator('xpath=following-sibling::ul[1]').getByRole('listitem');
+        assert.match(await picks.nth(0).innerText(), /LOT-EARLY.*3 each/);
+        assert.match(await picks.nth(1).innerText(), /LOT-A.*2 each/);
+    }
     await page.getByRole('button', { name: 'Commit inventory use', exact: true }).click();
     if (scenario === 'storage') {
         await page.getByRole('alert').filter({ hasText: 'was not confirmed' }).waitFor();
@@ -81,7 +86,23 @@ try {
     assert.equal(await count(page, 'Awaiting synchronization'), 1);
     assert.equal(await count(page, 'Accepted by server'), 0);
     await page.screenshot({ path: path.join(output, scenario + '-committed-offline.png'), fullPage: true });
-    if (scenario === 'expiry') {
+    if (scenario === 'recall-fefo') {
+        const response = await fetch(origin + '/test/recall-inventory-batch', { method: 'POST' });
+        assert.equal(response.ok, true);
+        await context.setOffline(false);
+        await waitCount(page, 'Accepted by server', 1);
+        await page.getByText(/LOT-A.*RecalledHeld/).waitFor();
+        await context.close();
+        context = await chromium.launchPersistentContext(profile, options);
+        await context.setOffline(true);
+        page = context.pages()[0] || await context.newPage();
+        await page.goto(origin + '/inventory-use');
+        await page.getByText(/LOT-A.*RecalledHeld/).waitFor();
+        assert.equal(await page.getByLabel('Assigned stock', { exact: true }).locator('option').count(), 1);
+        assert.equal(await page.getByRole('button', { name: 'Commit inventory use', exact: true }).isDisabled(), true);
+        await page.screenshot({ path: path.join(output, 'recall-fefo-retained-offline.png'), fullPage: true });
+        process.stdout.write(JSON.stringify({ passed: true, scenario }));
+    } else if (scenario === 'expiry') {
         const result = await page.evaluate(async () => {
             const journal = await import('/js/offline/inventory-journal.js');
             const future = Date.now() + 13 * 60 * 60 * 1000;

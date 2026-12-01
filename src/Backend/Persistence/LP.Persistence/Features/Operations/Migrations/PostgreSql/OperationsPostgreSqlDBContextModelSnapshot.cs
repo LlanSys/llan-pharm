@@ -2407,6 +2407,13 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("RecallReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("RecalledAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("RestrictionReason")
                         .HasMaxLength(240)
                         .HasColumnType("character varying(240)");
@@ -2435,7 +2442,10 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.HasIndex("TenantId", "LegalOwnerId", "ProductId", "Lot")
                         .IsUnique();
 
-                    b.ToTable("StockBatch", "operations");
+                    b.ToTable("StockBatch", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_StockBatch_Recall", "(\"RecalledAt\" IS NULL AND \"RecallReference\" IS NULL)\r\nOR (\"RecalledAt\" IS NOT NULL AND \"RecallReference\" IS NOT NULL AND \"IsBlocked\")");
+                        });
                 });
 
             modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.StockDocument", b =>

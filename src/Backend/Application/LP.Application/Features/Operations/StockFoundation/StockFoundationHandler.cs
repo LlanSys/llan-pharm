@@ -27,6 +27,7 @@ internal sealed partial class StockFoundationHandler(
     IRequestHandler<CreateLocationCommand, AppResponse<Guid>>,
     IRequestHandler<CreateBatchCommand, AppResponse<Guid>>,
     IRequestHandler<RestrictBatchCommand, AppResponse<Guid>>,
+    IRequestHandler<RecallBatchCommand, AppResponse<Guid>>,
     IRequestHandler<CreateStockDocumentCommand, AppResponse<Guid>>,
     IRequestHandler<PostStockDocumentCommand, AppResponse<Guid>>,
     IRequestHandler<CreateStockTransferCommand, AppResponse<Guid>>,

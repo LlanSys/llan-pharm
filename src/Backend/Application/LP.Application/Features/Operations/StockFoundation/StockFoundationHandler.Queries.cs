@@ -71,8 +71,25 @@ internal sealed partial class StockFoundationHandler
 
     public async Task<AppResponse<PageResponse<BatchResponse>>> Handle(GetBatchesQuery command, CancellationToken ct)
     {
-        var rows = await unit.StockBatches.ListAsync(query => query.Where(item => !command.ProductId.HasValue || item.ProductId == command.ProductId.Value).OrderByDescending(item => item.Id).Skip(command.Page * 50).Take(51).Select(item => new BatchResponse(item.Id, item.LegalOwnerId, item.ProductId, item.Lot, item.ExpiryDate, item.IsBlocked, item.RestrictionReason)), ct).ConfigureAwait(false);
-        return AppResponses.Success(Page(rows));
+        var rows = await unit.StockBatches.ListAsync(q => q.Where(x => !command.ProductId.HasValue || x.ProductId == command.ProductId.Value)
+            .OrderByDescending(x => x.Id).Skip(command.Page * 50).Take(51)
+            .Select(x => new BatchResponse(x.Id, x.LegalOwnerId, x.ProductId, x.Lot, x.ExpiryDate, x.IsBlocked,
+                x.RestrictionReason, x.RecalledAt, x.RecallReference)), ct).ConfigureAwait(false);
+
+        var productIds = rows.Select(x => x.ProductId).Distinct().ToArray();
+        var ownerIds = rows.Select(x => x.LegalOwnerId).Distinct().ToArray();
+        var products = (await unit.CatalogProducts.ListAsync(q => q.Where(x => productIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.Sku, x.Name }), ct).ConfigureAwait(false)).ToDictionary(x => x.Id);
+
+        var owners = (await unit.LegalOwners.ListAsync(q => q.Where(x => ownerIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.Code }), ct).ConfigureAwait(false)).ToDictionary(x => x.Id);
+
+        return AppResponses.Success(Page(rows.Select(x => x with
+        {
+            ProductSku = products.GetValueOrDefault(x.ProductId)?.Sku,
+            ProductName = products.GetValueOrDefault(x.ProductId)?.Name,
+            OwnerCode = owners.GetValueOrDefault(x.LegalOwnerId)?.Code
+        }).ToArray()));
     }
 
     public async Task<AppResponse<PageResponse<StockDocumentResponse>>> Handle(GetStockDocumentsQuery command, CancellationToken ct)

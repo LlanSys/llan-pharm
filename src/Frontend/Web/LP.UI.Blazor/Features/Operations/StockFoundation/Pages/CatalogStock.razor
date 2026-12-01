@@ -428,15 +428,27 @@ else
                             <MudTh>Actions</MudTh>
                         </HeaderContent>
                         <RowTemplate>
-                            <MudTd DataLabel="Lot">@context.Lot</MudTd>
+                            <MudTd DataLabel="Lot">@context.Lot
+                                <p>@context.ProductSku @context.ProductName · @context.OwnerCode</p>
+                            </MudTd>
                             <MudTd DataLabel="Expiry">@context.ExpiryDate.ToString("yyyy-MM-dd")</MudTd>
-                            <MudTd DataLabel="Restriction">@(context.IsBlocked ? context.RestrictionReason : "No Batch Restriction")</MudTd>
+                            <MudTd DataLabel="Restriction">
+                                @if (context.RecalledAt is { } cutoff)
+                                {
+                                    <p>Recalled · @context.RecallReference</p>
+                                    <p>@context.RestrictionReason · @cutoff.ToString("yyyy-MM-dd HH:mm:ss") UTC</p>
+                                }
+                                else
+                                {
+                                    @(context.IsBlocked ? context.RestrictionReason : "No batch restriction")
+                                }
+                            </MudTd>
                             <MudTd DataLabel="Actions">
                                 <TableRowActions CanView="false"
                                                  CanEdit="false"
                                                  CanDelete="false"
-                                                 ExtraActions="@(Can("stock.approve") ? new[] {  context.IsBlocked ? "Release Restriction" : "Block Batch" }  : Array.Empty<string>())"
-                                                 OnExtraAction="@(_ => RestrictAsync(context))" />
+                                                 ExtraActions="@(Can("stock.approve") && context.RecalledAt is null ? new[] {  context.IsBlocked ? "Release Restriction" : "Block Batch",  "Record Recall" }  : Array.Empty<string>())"
+                                                 OnExtraAction="@(action => BatchActionAsync(context, action))" />
                             </MudTd>
                         </RowTemplate>
                     </MudTable>
@@ -444,6 +456,26 @@ else
                         <button disabled="@(_batchPage == 0)"
                                 @onclick="@(async () => { _batchPage--; await ProductDetailsAsync(); })">Previous Batches</button><button disabled="@(!_moreBatches)" @onclick="@(async () => { _batchPage++; await ProductDetailsAsync(); })">Next Batches</button>
                     </div>
+                    @if (_recallBatch is { } target && Can("stock.approve"))
+                    {
+                        <fieldset class="stock-fields"
+                                  disabled="@_busy">
+                            <legend>Record recall for lot @target.Lot · expires @target.ExpiryDate.ToString("yyyy-MM-dd")</legend>
+                            <p>@(target.ProductSku ?? "Catalog identity unavailable") @target.ProductName · @(target.OwnerCode ?? "Legal owner unavailable")</p>
+                            <label>Recall notice reference <input maxlength="100"
+                                                                  @bind="_recallReference"
+                                                                  @bind:event="oninput" />
+                            </label>
+                            <label>Reason and source <textarea maxlength="240" @bind="_recallReason" @bind:event="oninput"></textarea></label>
+                            <label>
+                                <input type="checkbox"
+                                       @bind="_confirmRecall" /> I checked the product, legal owner and lot against the recall notice.</label>
+                            <p>The recall blocks new stock use and retains existing holds for reconciliation.</p>
+                            <MudButton Disabled="@(!CanRecordRecall)"
+                                       OnClick="RecallAsync">Record recall</MudButton>
+                            <MudButton OnClick="CloseRecall">Cancel</MudButton>
+                        </fieldset>
+                    }
                 </MudTabPanel>
                 <MudTabPanel Text="Receipts & Counts">
                     @if (Can("stock.manage"))

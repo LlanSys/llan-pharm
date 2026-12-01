@@ -22,11 +22,25 @@ public sealed partial class StockFoundationTests
     [InlineData("recovery")]
     [InlineData("storage")]
     [InlineData("expiry")]
+    [InlineData("recall-fefo")]
     [Trait("Category", "BrowserAcceptance")]
     public async Task PublishedInventoryTillProvesStaffUseAndReconciliation(string scenario)
     {
         using var data = await Prepare();
         await Open(data, 100);
+        var earlyBatch = Guid.Empty;
+        using var otherTill = scenario == "recall-fefo" ? await RegisterDevice(data, "Other FEFO till") : null;
+
+        if (otherTill is not null)
+        {
+            earlyBatch = await Post(data.Creator, "batches", new CreateBatchRequest(data.OwnerId, data.ProductId, "LOT-EARLY", Future(10)));
+            var opening = await Post(data.Creator, "documents", Document(data.LocationId, earlyBatch, "Opening", "FEFO-EARLY", 30));
+            await Post(data.Reviewer, $"documents/{opening:D}/post", new ApprovalRequest("Synthetic early lot quantity"));
+            var otherWindow = Guid.CreateVersion7();
+            await Post(data.Creator, "authority/windows", new OpenAuthorityWindowRequest(otherWindow, otherTill.Id, "OTHER-FEFO", 720, true));
+            await Post(data.Creator, "authority/allocations", new IssueStockAllocationRequest(Guid.CreateVersion7(),
+                otherWindow, data.LocationId, earlyBatch, 20, "OTHER-EARLY"));
+        }
         using var staff = await NewJournalStaff(data);
         await Post(data.Creator, "authority/staff-assignments", new AssignOfflineStaffRequest(Guid.CreateVersion7(), data.BranchId, staff.ActorId, "Reviewed browser actor"));
         var invitation = await SendAuthority<EnrollmentInvitationResponse>(data.Creator, "/api/v1/operations/enrollments", new IssueEnrollmentRequest(data.BranchId, "Inventory browser till"));
@@ -62,6 +76,12 @@ public sealed partial class StockFoundationTests
             {
                 await Post(data.Creator, "authority/windows", new OpenAuthorityWindowRequest(window, invitation.DeviceId, "BROWSER-INVENTORY", 720, true));
                 await Post(data.Creator, "authority/allocations", new IssueStockAllocationRequest(grant, window, data.LocationId, data.BatchId, 40, "BROWSER-GRANT"));
+
+                if (earlyBatch != Guid.Empty)
+                {
+                    await Post(data.Creator, "authority/allocations", new IssueStockAllocationRequest(Guid.CreateVersion7(),
+                        window, data.LocationId, earlyBatch, 3, "BROWSER-EARLY"));
+                }
             }
 
             if (scenario == "recovery" && response.IsSuccessStatusCode &&
@@ -94,6 +114,15 @@ public sealed partial class StockFoundationTests
             await context.Response.WriteAsJsonAsync(response.Data, context.RequestAborted);
         });
 
+        if (scenario == "recall-fefo")
+        {
+            host.MapPost("/test/recall-inventory-batch", async () =>
+            {
+                await Post(data.Reviewer, $"batches/{data.BatchId:D}/recall",
+                    new RecallBatchRequest(Guid.CreateVersion7(), "SYNTHETIC-TILL-NOTICE", "Synthetic browser recall"));
+            });
+        }
+
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         await host.StartAsync(timeout.Token);
 
@@ -116,9 +145,17 @@ public sealed partial class StockFoundationTests
             Assert.True(process.ExitCode == 0, await stderr);
             using var evidence = JsonDocument.Parse(await stdout);
             Assert.True(evidence.RootElement.GetProperty("passed").GetBoolean());
-            var balance = Assert.Single((await Read<BalanceResponse>(data.Creator, "balances")).Items);
-            Assert.Equal(scenario == "expiry" ? 100 : scenario == "storage" ? 60 : 95, balance.Quantity);
-            Assert.Equal(scenario == "expiry" ? 40 : 0, balance.HeldQuantity);
+            var balances = (await Read<BalanceResponse>(data.Creator, "balances")).Items;
+            var balance = Assert.Single(balances, x => x.BatchId == data.BatchId);
+            Assert.Equal(scenario switch { "expiry" => 100, "storage" => 60, "recall-fefo" => 98, _ => 95 }, balance.Quantity);
+            Assert.Equal(scenario switch { "expiry" => 40, "recall-fefo" => 38, _ => 0 }, balance.HeldQuantity);
+
+            if (scenario == "recall-fefo")
+            {
+                var earlier = Assert.Single(balances, x => x.BatchId == earlyBatch);
+                Assert.Equal(27, earlier.Quantity);
+                Assert.Equal(20, earlier.HeldQuantity);
+            }
 
             if (scenario == "recovery")
             {

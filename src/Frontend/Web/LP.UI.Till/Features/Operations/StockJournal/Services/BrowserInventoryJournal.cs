@@ -51,15 +51,22 @@ internal sealed class BrowserInventoryJournal(IJSRuntime javascript, TimeProvide
         var module = await Module(ct).ConfigureAwait(true);
         return await module.InvokeAsync<TillInventoryStatus>("syncInventory", ct, clock.GetUtcNow().ToUnixTimeMilliseconds()).ConfigureAwait(true);
     }
+    public async ValueTask<TillInventoryStatus> InspectConnectedAsync(CancellationToken ct = default)
+    {
+        var module = await Module(ct).ConfigureAwait(true);
+        return await module.InvokeAsync<TillInventoryStatus>("inspectConnectedInventory", ct,
+            clock.GetUtcNow().ToUnixTimeMilliseconds()).ConfigureAwait(true);
+    }
+
     public async ValueTask<TillInventoryStatus> FreezeAsync(CancellationToken ct = default)
     {
         var module = await Module(ct).ConfigureAwait(true);
         return await module.InvokeAsync<TillInventoryStatus>("freezeInventory", ct, clock.GetUtcNow().ToUnixTimeMilliseconds()).ConfigureAwait(true);
     }
-    public async ValueTask<TillInventoryStatus> ConsumeAsync(Guid operationId, string reference, IReadOnlyList<TillInventoryLine> lines, CancellationToken ct = default)
+    public async ValueTask<TillInventoryStatus> ConsumeAsync(Guid operationId, string reference, Guid productId, IReadOnlyList<TillInventoryLine> lines, CancellationToken ct = default)
     {
         var module = await Module(ct).ConfigureAwait(true);
-        return await module.InvokeAsync<TillInventoryStatus>("commitInventoryUse", ct, operationId, reference, lines, clock.GetUtcNow().ToUnixTimeMilliseconds()).ConfigureAwait(true);
+        return await module.InvokeAsync<TillInventoryStatus>("commitFefoInventoryUse", ct, operationId, reference, productId, lines, clock.GetUtcNow().ToUnixTimeMilliseconds()).ConfigureAwait(true);
     }
     public async ValueTask WatchAsync(object reference, CancellationToken ct = default)
     {

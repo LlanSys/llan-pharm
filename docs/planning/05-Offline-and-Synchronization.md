@@ -22,7 +22,7 @@ The owner confirmed a maximum offline window of 12 hours per working shift on 30
 
 Stock grants are scoped to tenant, branch, location, product, batch, device, and installation epoch. Each grant includes ID quantity version issued time relevant restrictions and central signature or equivalent integrity proof. A signature proves issuer and content integrity; it cannot make a compromised client honest or prevent offline replay of a copied local database.
 
-Central allocation serializes against all stock consumers. Local transactions consume only their own remaining allowance. FEFO operates among eligible allocated batches. It cannot claim to choose the earliest expiry across live branch stock while disconnected.
+Central allocation serializes against all stock consumers. Local transactions consume only their own remaining allowance. FEFO operates among eligible batches in the till's verified grant manifest. The inventory use screen verifies the exact preview at commitment, and a signed recall notice survives restart. [Batch recall and stock selection](../development/batch-recall-and-fefo.md).
 
 To reallocate allowance the originating till first freezes use records remaining quantity uploads all prior consumption and requests surrender. The server confirms the last accepted sequence and closes the grant before returning unused authority to the pool. If the acknowledgement is lost the originating till remains frozen until it obtains the durable outcome. A grant must not become spendable again from an old local snapshot.
 

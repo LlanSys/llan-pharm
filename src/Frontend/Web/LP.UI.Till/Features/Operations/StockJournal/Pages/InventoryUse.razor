@@ -116,22 +116,45 @@
             </div>
             <div class="status-card inventory-card">
                 <h2>Record stock use</h2>
-                <label>Assigned stock<select aria-label="Assigned stock" @bind="_grantId"><option value="@Guid.Empty">Choose assigned stock</option>@foreach (var grant in _status?.Grants ?? [])
+                @if (_status is { GrantManifestComplete: false, Frozen: false, Settled: false })
+                {
+                    <p role="status">Refresh inventory rights and download all assigned pages before picking stock.</p>
+                }
+                <label>Assigned stock<select aria-label="Assigned stock" @bind="_productId"><option value="@Guid.Empty">Choose an assigned product</option>@foreach (var product in (_status?.Grants ?? []).Where(x => x.CanUse).DistinctBy(x => x.ProductId).OrderBy(x => x.ProductName))
                         {
-                            <option value="@grant.Id">@grant.ProductName · @grant.Lot · @grant.Remaining @grant.BaseUnit</option>
+                            <option value="@product.ProductId">@product.ProductName · @product.BaseUnit</option>
                         }
                     </select></label>
                 <label>Quantity in base units<input type="number"
                                                     min="1"
                                                     max="1000000000"
-                                                    @bind="_quantity" />
+                                                    @bind="_quantity"
+                                                    @bind:event="oninput" />
                 </label>
                 <label>Use reference<input maxlength="100"
-                                           @bind="_reference" />
+                                           @bind="_reference"
+                                           @bind:event="oninput" />
                 </label>
-                <button disabled="@(_busy || _status?.ActorId is null || _status.Frozen || _status.Blocked)"
-                        @onclick="ConsumeAsync">Commit inventory use</button>
-                <p class="hint">A completed local entry is durable before confirmation. Reprinting, invoices and clinical supply are separate.</p>
+                @{
+    var picks = Picks();
+}
+                @if (picks.Count > 0)
+                {
+                    <h3>Pick earliest-expiring assigned stock</h3>
+                    <ul>
+                        @foreach (var pick in picks)
+                        {
+                            <li>@pick.Grant.Lot · expires @pick.Grant.ExpiryDate.ToString("yyyy-MM-dd") · @pick.Quantity @pick.Grant.BaseUnit</li>
+                        }
+                    </ul>
+                }
+                else if (_productId != Guid.Empty)
+                {
+                    <p role="status">This till lacks enough eligible assigned stock for that quantity.</p>
+                }
+                <button disabled="@(_busy || _status?.ActorId is null || _status.Frozen || _status.Blocked || picks.Count == 0 || string.IsNullOrWhiteSpace(_reference))"
+                        @onclick="() => ConsumeAsync(picks)">Commit inventory use</button>
+                <p class="hint">Reconnect to receive new recall information. A completed local entry is durable before confirmation. Reprinting, invoices and clinical supply are separate.</p>
             </div>
             <div class="status-card inventory-card">
                 <h2>Close this inventory shift</h2>

@@ -1,3 +1,4 @@
+import { selectFefo, usableGrant } from './inventory-fefo.js';
 import { openTillStore, TillStorageError } from './till-store.js';
 import { refreshStockAllocations, verifiedInventoryContext } from './stock-authority-client.js';
 const zero = '0'.repeat(64);
@@ -134,7 +135,9 @@ async function receiveState(ctx, response, clientMs, requestHash) {
         || !Number.isSafeInteger(state.acceptedSequence) || state.acceptedSequence < 0 || state.acceptedSequence > 10000 || !/^[0-9A-F]{64}$/.test(state.acceptedHash)
         || !Number.isFinite(Date.parse(state.serverUtc)) || !Array.isArray(state.authorities) || state.authorities.length > 50
         || !Array.isArray(state.grants) || state.grants.length > 5000 || new Set(state.grants.map(row => row.grantId)).size !== state.grants.length
-        || state.grants.some(row => !['Issued', 'RevokedHeld', 'ExpiredHeld', 'RestrictedHeld', 'Settled'].includes(row.state)))
+        || state.grants.some(row => !['Issued', 'RevokedHeld', 'ExpiredHeld', 'RestrictedHeld', 'Settled'].includes(row.state)
+            || (row.recalledAt != null && (!Number.isFinite(Date.parse(row.recalledAt))
+                || Date.parse(row.recalledAt) > Date.parse(state.serverUtc) || row.state === 'Issued'))))
         fail('invalid_scope', 'The server journal watermark does not belong to this installation.');
     const authorities = [];
     for (const row of state.authorities) {
@@ -158,9 +161,15 @@ async function receiveState(ctx, response, clientMs, requestHash) {
             || Date.parse(state.serverUtc) < window.serverAnchorMs)
             fail('recovery_required', 'Local and server journal history disagree. Keep all evidence and request recovery review.');
         const localGrants = await objects(tx, 'grants', ctx.windowId);
-        const grantStates = new Map(state.grants.map(row => [row.grantId, row.state]));
+        const grantStates = new Map(state.grants.map(row => [row.grantId, row]));
         if (localGrants.some(row => !grantStates.has(row.id))) fail('recovery_required', 'The server is missing retained inventory grants.');
-        for (const row of localGrants) if (row.state !== grantStates.get(row.id)) tx.objectStore('grants').put({ ...row, state: grantStates.get(row.id) });
+        for (const row of localGrants) {
+            const next = grantStates.get(row.id);
+            const recalledAt = row.recalledAt ?? next.recalledAt ?? null;
+            if (row.state !== next.state || row.recalledAt !== recalledAt) {
+                tx.objectStore('grants').put({ ...row, state: next.state, recalledAt });
+            }
+        }
         for (const row of authorities) {
             const previous = await request(tx.objectStore('staff').get(row.payload.id));
             if (previous?.envelope && JSON.stringify(previous.envelope) !== JSON.stringify(row.envelope)) fail('conflicting_authority', 'Staff evidence changed.');
@@ -245,13 +254,16 @@ export async function readInventory(clientMs, tillDatabase, journalDatabase) {
         return { windowId: ctx.windowId, sequence: ctx.window.sequence, acceptedSequence: ctx.window.acceptedSequence,
             pending: ctx.pendingCount, frozen: Boolean(ctx.window.frozen), settled: Boolean(ctx.window.receipt), blocked: ctx.window.blocked || ctx.source.cache.blocked,
             actorId: active?.payload?.actorId ?? null, handoff: ctx.staff.find(row => row.handoff)?.handoff ?? null,
-            page: ctx.window.page ?? 0, hasMore: Boolean(ctx.window.hasMore),
+            page: ctx.window.page ?? 0, hasMore: Boolean(ctx.window.hasMore), grantManifestComplete: Boolean(ctx.window.complete),
             entries: ctx.recent.map(row => ({ id: row.id, sequence: row.sequence, reference: row.reference,
                 occurredAt: JSON.parse(new TextDecoder().decode(bytes(row.payload))).occurredAt, acknowledged: row.sequence <= ctx.window.acceptedSequence })),
             staff: ctx.staff.filter(row => row.envelope && row.encrypted).map(row => ({ id: row.id, actorId: row.payload.actorId,
                 expiresAt: row.payload.expiresAt, revoked: Boolean(row.revokedAt), available: !row.revokedAt && now < Date.parse(row.payload.expiresAt) })),
-            grants: ctx.grants.map(row => ({ id: row.id, productName: row.payload.productName, lot: row.payload.lot, baseUnit: row.payload.baseUnit,
-                remaining: row.remaining, state: ctx.window.receipt ? 'Settled' : ctx.window.frozen ? 'Frozen' : now >= Date.parse(row.payload.expiresAt) ? 'ExpiredHeld' : row.effectiveState ?? row.state })) };
+            grants: ctx.grants.map(row => ({ id: row.id, productId: row.payload.productId, productName: row.payload.productName,
+                lot: row.payload.lot, baseUnit: row.payload.baseUnit, expiryDate: row.payload.expiryDate, remaining: row.remaining,
+                canUse: ctx.window.complete && !ctx.window.receipt && !ctx.window.frozen && !ctx.window.blocked && !ctx.source.cache.blocked && usableGrant(row, now),
+                state: ctx.window.receipt ? 'Settled' : row.recalledAt ? 'RecalledHeld' : ctx.window.frozen ? 'Frozen'
+                    : now >= Date.parse(row.payload.expiresAt) ? 'ExpiredHeld' : row.effectiveState ?? row.state })) };
     } finally { ctx.db.close(); }
 }
 async function passwordKey(passphrase, salt, usage) {
@@ -345,13 +357,22 @@ export async function lockStaff(clientMs, tillDatabase, journalDatabase) {
     return await readInventory(clientMs, tillDatabase, journalDatabase);
 }
 
-export async function commitInventoryUse(operationId, reference, lines, clientMs, tillDatabase, journalDatabase) {
+export function commitFefoInventoryUse(operationId, reference, productId, lines, clientMs, tillDatabase, journalDatabase) {
+    id(productId);
+    return commitInventoryUse(operationId, reference, lines, clientMs, tillDatabase, journalDatabase, productId);
+}
+
+export async function commitInventoryUse(operationId, reference, lines, clientMs, tillDatabase, journalDatabase, productId = null) {
     id(operationId);
     if (typeof reference !== 'string' || !reference.trim() || reference.length > 100 || !Array.isArray(lines) || lines.length < 1 || lines.length > 20) fail('invalid_request', 'Supply a reviewable reference and up to twenty stock lines.');
     const ctx = await verifiedContext(clientMs, tillDatabase, journalDatabase);
     try {
         const old = await transact(ctx.db, 'readonly', tx => request(tx.objectStore('entries').get(operationId)));
-        if (old) { if (old.reference !== reference.trim() || JSON.stringify(old.lines) !== JSON.stringify(lines)) fail('conflicting_operation', 'This inventory identity already has different content.'); return await readInventory(clientMs, tillDatabase, journalDatabase); }
+        if (old) {
+            if (old.reference !== reference.trim() || (old.productId ?? null) !== productId || JSON.stringify(old.lines) !== JSON.stringify(lines))
+                fail('conflicting_operation', 'This inventory identity already has different content.');
+            return await readInventory(clientMs, tillDatabase, journalDatabase);
+        }
         const now = effectiveTime(ctx.window, clientMs); const access = unlocked;
         const staff = ctx.staff.find(row => row.id === access?.authorityId);
         if (!access || access.windowId !== ctx.windowId || !staff?.envelope || staff.revokedAt || access.token !== ctx.actor?.token || now >= access.until
@@ -361,14 +382,23 @@ export async function commitInventoryUse(operationId, reference, lines, clientMs
         for (const line of lines) { id(line.grantId); if (!Number.isSafeInteger(line.quantity) || line.quantity < 1 || line.quantity > 1000000000) fail('invalid_request', 'A positive bounded whole-unit quantity is required.'); totals.set(line.grantId, (totals.get(line.grantId) ?? 0) + line.quantity); }
         for (const [grantId, quantity] of totals) {
             const grant = ctx.grants.find(row => row.id === grantId);
-            if (!grant || (grant.effectiveState ?? grant.state) !== 'Issued' || quantity > grant.remaining || now < Date.parse(grant.payload.issuedAt) || now >= Date.parse(grant.payload.expiresAt)) fail('insufficient_authority', 'Use only eligible stock within this till\'s remaining signed authority.');
+            if (!grant || !usableGrant(grant, now) || quantity > grant.remaining)
+                fail('insufficient_authority', 'Use only eligible stock within this till\'s remaining signed authority.');
+        }
+        if (productId !== null) {
+            if (!ctx.window.complete) fail('incomplete_manifest', 'Refresh and download all assigned inventory pages before picking stock.');
+            const requested = lines.reduce((sum, row) => sum + row.quantity, 0);
+            const current = requested <= 1000000000 ? selectFefo(ctx.grants, productId, requested, now) : null;
+            if (current === null || current.length !== lines.length || current.some((row, index) =>
+                row.grantId !== lines[index].grantId || row.quantity !== lines[index].quantity))
+                fail('fefo_changed', 'The available batch order changed. Review the current pick before committing.');
         }
         const scope = ctx.source.receipt;
         const payload = { schemaVersion: 1, purpose: 'inventory-quantity-use', operationId, tenantId: scope.tenantId, branchId: scope.branchId, deviceId: scope.deviceId,
             installationId: scope.installationId, windowId: ctx.windowId, authorityId: access.authorityId, sequence: ctx.window.sequence + 1, previousHash: ctx.window.lastHash,
             occurredAt: new Date(now).toISOString(), reference: reference.trim(), lines };
         const encoded = encoder.encode(JSON.stringify(payload)); const digest = await hash(encoded);
-        const entry = { id: operationId, windowId: ctx.windowId, sequence: payload.sequence, hash: digest, reference: reference.trim(), lines,
+        const entry = { id: operationId, windowId: ctx.windowId, sequence: payload.sequence, hash: digest, reference: reference.trim(), lines, productId,
             payload: base64(encoded), signature: base64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, access.privateKey, encoded)) };
         await transact(ctx.db, 'readwrite', async tx => {
             const meta = tx.objectStore('metadata'); const window = await request(meta.get(ctx.windowId)); const actor = await request(meta.get('actor'));
@@ -377,7 +407,7 @@ export async function commitInventoryUse(operationId, reference, lines, clientMs
             if (await request(tx.objectStore('entries').index('reference').get([ctx.windowId, reference.trim()]))) fail('duplicate_reference', 'This use reference is already committed. Check recent entries.');
             if (window.revision !== ctx.window.revision || actor?.token !== access.token || currentStaff.revokedAt || window.frozen || window.receipt || window.blocked)
                 fail('journal_changed', 'Inventory or staff state changed. Check saved work before retrying.');
-            for (const [grantId, quantity] of totals) { const row = await request(tx.objectStore('grants').get(grantId)); if (!row || quantity > row.remaining || row.state !== 'Issued') fail('insufficient_authority', 'This till has insufficient remaining authority.'); tx.objectStore('grants').put({ ...row, remaining: row.remaining - quantity }); }
+            for (const [grantId, quantity] of totals) { const row = await request(tx.objectStore('grants').get(grantId)); if (!row || row.recalledAt || quantity > row.remaining || row.state !== 'Issued') fail('insufficient_authority', 'This till has insufficient remaining authority.'); tx.objectStore('grants').put({ ...row, remaining: row.remaining - quantity }); }
             tx.objectStore('entries').add(entry); tx.objectStore('outbox').add(entry);
             meta.put({ ...window, sequence: entry.sequence, lastHash: digest, revision: window.revision + 1, lastClientMs: clientMs, lastEffectiveMs: now });
         });
@@ -416,6 +446,16 @@ export async function syncInventory(clientMs, tillDatabase, journalDatabase) {
     } finally { ctx.db.close(); }
     return await readInventory(clientMs, tillDatabase, journalDatabase);
 }
+export async function inspectConnectedInventory(clientMs, tillDatabase, journalDatabase) {
+    if (!navigator.onLine) return await readInventory(clientMs, tillDatabase, journalDatabase);
+    const ctx = await verifiedContext(clientMs, tillDatabase, journalDatabase);
+    try {
+        const inspection = await proof(ctx.source, ctx.windowId, 'inspect', 'inspect', clientMs);
+        await receiveState(ctx, await post('stock-journal/inspect', ctx.source.receipt, inspection), clientMs, inspection.requestHash);
+    } finally { ctx.db.close(); }
+    return await readInventory(clientMs, tillDatabase, journalDatabase);
+}
+
 export async function freezeInventory(clientMs, tillDatabase, journalDatabase) {
     const ctx = await verifiedContext(clientMs, tillDatabase, journalDatabase);
     try {

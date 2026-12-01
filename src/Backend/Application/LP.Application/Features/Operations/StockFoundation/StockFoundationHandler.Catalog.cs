@@ -273,6 +273,11 @@ internal sealed partial class StockFoundationHandler
                 return Fail("That batch is unavailable.");
             }
 
+            if (row.RecalledAt.HasValue)
+            {
+                return Fail("The recall is retained separately from routine batch restrictions.");
+            }
+
             var now = Now;
             row.Restrict(command.Request.IsBlocked, command.Request.Reason, Actor, now);
             await unit.StockBatches.UpdateAsync(row, ct).ConfigureAwait(false);

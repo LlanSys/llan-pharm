@@ -11,8 +11,9 @@ internal interface ITillInventoryJournal
     ValueTask<TillInventoryStatus> UnlockAsync(Guid authorityId, string passphrase, CancellationToken ct = default);
     ValueTask<TillInventoryStatus> LockAsync(CancellationToken ct = default);
     ValueTask<TillInventoryStatus> SyncAsync(CancellationToken ct = default);
+    ValueTask<TillInventoryStatus> InspectConnectedAsync(CancellationToken ct = default);
     ValueTask<TillInventoryStatus> FreezeAsync(CancellationToken ct = default);
-    ValueTask<TillInventoryStatus> ConsumeAsync(Guid operationId, string reference, IReadOnlyList<TillInventoryLine> lines, CancellationToken ct = default);
+    ValueTask<TillInventoryStatus> ConsumeAsync(Guid operationId, string reference, Guid productId, IReadOnlyList<TillInventoryLine> lines, CancellationToken ct = default);
     ValueTask WatchAsync(object reference, CancellationToken ct = default);
     ValueTask StopWatchingAsync();
 }

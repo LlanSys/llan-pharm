@@ -24,7 +24,8 @@ internal sealed partial class StockJournalHandler
         var branch = await unit.Branches.FirstOrDefaultAsync(x => x.Id == window.BranchId, ct).ConfigureAwait(false);
         var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(branch!.TimeZoneId)).DateTime);
         var eligible = batches.Where(x => x.IsEligible(date) && approved.Contains(x.ProductId)).Select(x => x.Id).ToHashSet();
+        var recalls = batches.Where(x => x.RecalledAt.HasValue).ToDictionary(x => x.Id, x => x.RecalledAt);
         return grants.Select(x => new JournalGrantState(x.Id, window.SettlementId.HasValue ? "Settled" : x.RevokedAt.HasValue ? "RevokedHeld"
-            : now >= x.ExpiresAt ? "ExpiredHeld" : !available.Contains(x.LocationId) || !eligible.Contains(x.BatchId) ? "RestrictedHeld" : "Issued")).ToArray();
+            : now >= x.ExpiresAt ? "ExpiredHeld" : !available.Contains(x.LocationId) || !eligible.Contains(x.BatchId) ? "RestrictedHeld" : "Issued", recalls.GetValueOrDefault(x.BatchId))).ToArray();
     }
 }

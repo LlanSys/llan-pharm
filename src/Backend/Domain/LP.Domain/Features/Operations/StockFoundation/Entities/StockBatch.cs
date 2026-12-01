@@ -25,11 +25,34 @@ public sealed class StockBatch : CatalogRecord
     public DateOnly ExpiryDate { get; private set; }
     public bool IsBlocked { get; private set; }
     public string? RestrictionReason { get; private set; }
+    public DateTimeOffset? RecalledAt { get; private set; }
+    public string? RecallReference { get; private set; }
+
+    public bool TryRecall(string reference, string reason, string actor, DateTimeOffset effectiveAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reference);
+
+        if (RecalledAt.HasValue)
+        {
+            return false;
+        }
+
+        Restrict(true, reason, actor, effectiveAt);
+        RecallReference = reference.Trim();
+        RecalledAt = effectiveAt;
+        return true;
+    }
 
     public void Restrict(bool blocked, string reason, string actor, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         ArgumentException.ThrowIfNullOrWhiteSpace(actor);
+
+        if (RecalledAt.HasValue)
+        {
+            throw new InvalidOperationException("A recalled batch retains its recall restriction.");
+        }
+
         IsBlocked = blocked;
         RestrictionReason = reason.Trim();
         SetUpdatedInfo(actor, now);
