@@ -1,0 +1,183 @@
+@implements IDisposable
+
+<MudPaper Class="poc-panel mt-4 pa-4"
+          Elevation="0">
+    <h4>Prescription safety record</h4>
+    <p>@Caption</p>
+    <p>Record what was reported and which references were checked. The safety record accompanies the intake draft for professional review.</p>
+    @if (_message is not null)
+    {
+        <MudAlert Severity="@(_failed ? Severity.Warning : Severity.Info)"
+                  role="status">@_message</MudAlert>
+    }
+    @if (_readable)
+    {
+        <fieldset disabled="@_busy">
+            <legend>Allergy history for this intake</legend>
+            <label>History status
+                <select @bind="_allergyStatus">
+                    <option value="Unknown">Unknown</option>
+                    <option value="NoKnownAllergies">No known allergies reported</option>
+                    <option value="Reported">Allergies reported</option>
+                </select>
+            </label>
+            @if (_allergyStatus != "Unknown")
+            {
+                <label>Who or what supplied the history
+                    <input maxlength="200"
+                           @bind="_allergySource" />
+                </label>
+            }
+            @if (_allergyStatus == "Reported")
+            {
+                @foreach (var item in _allergies)
+                {
+                    <div class="safety-fields"
+                         @key="item">
+                        <label>Reported substance <input maxlength="100"
+                                                         @bind="item.Substance" />
+                        </label>
+                        <label>Reported reaction (optional) <input maxlength="200"
+                                                                   @bind="item.Reaction" />
+                        </label>
+                        <MudButton OnClick="() => RemoveAllergy(item)">Remove row</MudButton>
+                    </div>
+                }
+                <MudButton Disabled="@(_allergies.Count >= 10)"
+                           OnClick="AddAllergy">Add reported allergy</MudButton>
+            }
+        </fieldset>
+
+        <fieldset disabled="@_busy">
+            <legend>Interaction reference check</legend>
+            <p>Automated interaction checking is unavailable. Record the specific manual review performed.</p>
+            <label class="safety-check">
+                <input type="checkbox"
+                       @bind="_recordInteraction" /> Record a manual reference check</label>
+            @if (_recordInteraction)
+            {
+                <div class="safety-fields">
+                    <label>Scope checked <input maxlength="500"
+                                                @bind="_scope" />
+                    </label>
+                    <label>Reference source <input maxlength="240"
+                                                   @bind="_source" />
+                    </label>
+                    <label>Source release or edition <input maxlength="120"
+                                                            @bind="_release" />
+                    </label>
+                    <label>Checked at (UTC) <input type="datetime-local"
+                                                   @bind="_checkedAt" />
+                    </label>
+                    <label>Source valid until (UTC, if stated) <input type="datetime-local"
+                                                                      @bind="_validUntil" />
+                    </label>
+                </div>
+            }
+            else
+            {
+                <p>Interactions not checked.</p>
+            }
+        </fieldset>
+
+        <fieldset disabled="@_busy">
+            <legend>Optional diagnosis from the prescriber</legend>
+            <div class="safety-fields">
+                <label>Coding system
+                    <select @bind="_system">
+                        <option>ICD-10</option>
+                        <option>ICD-11</option>
+                    </select>
+                </label>
+                <label>Search the reviewed catalogue <input maxlength="120"
+                                                            @bind="_term" />
+                </label>
+            </div>
+            <MudButton OnClick="FindCodesAsync"
+                       Disabled="@(_term.Trim().Length < 2)">Find diagnosis codes</MudButton>
+            @if (_searched && _codes.Count == 0)
+            {
+                <p>No matching entries in the configured catalogue.</p>
+            }
+            @foreach (var entry in _codes)
+            {
+                <div @key="entry.Key">
+                    <MudButton OnClick="() => SelectCode(entry)">Select @entry.Code</MudButton>
+                    @entry.Display (@entry.System, @entry.Release)
+                </div>
+            }
+            @if (_diagnosis is { } diagnosis)
+            {
+                <p><strong>@diagnosis.Code @diagnosis.Display</strong> (@diagnosis.System, @diagnosis.Release). Source: @diagnosis.Source</p>
+                <div class="safety-fields">
+                    <label>Certainty stated by the prescriber
+                        <select @bind="_certainty">
+                            <option value="">Choose certainty</option>
+                            <option value="Confirmed">Documented as confirmed</option>
+                            <option value="Suspected">Documented as suspected</option>
+                        </select>
+                    </label>
+                    <label>Prescriber evidence reference <input maxlength="200"
+                                                                @bind="_diagnosisSource" />
+                    </label>
+                </div>
+                <MudButton OnClick="ClearDiagnosis">Remove selected diagnosis</MudButton>
+            }
+            <label>Patient-reported concern (optional)
+                <textarea maxlength="500" @bind="_concern"></textarea>
+            </label>
+        </fieldset>
+
+        <MudButton Disabled="@_busy"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="SaveAsync">Save safety revision</MudButton>
+    }
+    <MudButton Disabled="@_busy"
+               OnClick="ReloadAsync">Reload latest</MudButton>
+
+    <h5>Recorded revisions</h5>
+    @if (_readable && _history.Count == 0)
+    {
+        <p>Allergy history unknown. Interactions not checked. No diagnosis recorded.</p>
+    }
+    @foreach (var revision in _history)
+    {
+        <details @key="revision.Id">
+            <summary>Revision @revision.Revision · @AllergyLabel(revision.Details.AllergyStatus) · @InteractionLabel(revision.InteractionStatus)</summary>
+            <p>Recorded @Utc(revision.RecordedAt). Account @revision.ActorId.</p>
+            @if (!string.IsNullOrWhiteSpace(revision.Details.AllergySource))
+            {
+                <p>History source: @revision.Details.AllergySource</p>
+            }
+            @foreach (var allergy in revision.Details.Allergies)
+            {
+                <p>@allergy.Substance. Reaction: @(allergy.Reaction ?? "Unknown")</p>
+            }
+            @if (revision.Details.Interaction is { } check)
+            {
+                <p>Scope: @check.Scope. Reference: @check.Source, @check.Release. Checked @Utc(check.CheckedAt).
+                    Source validity end: @(check.SourceValidUntil is { } until ? Utc(until) : "Not provided").</p>
+            }
+            @if (revision.Diagnosis is { } recorded && revision.Details.Diagnosis is { } assertion)
+            {
+                <p>Prescriber documentation: @recorded.Code @recorded.Display (@recorded.System, @recorded.Release).
+                    @assertion.Certainty. Evidence: @assertion.PrescriberEvidenceReference. Catalogue source: @recorded.Source.</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(revision.Details.PatientConcern))
+            {
+                <p>Patient-reported concern: @revision.Details.PatientConcern</p>
+            }
+        </details>
+    }
+    @if (_page > 0)
+    {
+        <MudButton Disabled="@_busy"
+                   OnClick="() => MoveAsync(-1)">Newer revisions</MudButton>
+    }
+    @if (_hasMore)
+    {
+        <MudButton Disabled="@_busy"
+                   OnClick="() => MoveAsync(1)">Older revisions</MudButton>
+    }
+</MudPaper>

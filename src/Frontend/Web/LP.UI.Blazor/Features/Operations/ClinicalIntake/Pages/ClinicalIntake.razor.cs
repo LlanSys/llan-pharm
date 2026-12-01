@@ -33,6 +33,7 @@ public partial class ClinicalIntake
     private int _branchPage;
     private Guid _branch;
     private Guid? _evidenceIntake;
+    private Guid? _safetyIntake;
     private string _source = "Paper";
     private string _prescriber = "";
     private string _reference = "";
@@ -146,6 +147,7 @@ public partial class ClinicalIntake
         _branch = Guid.Empty;
         _drafts = [];
         _evidenceIntake = null;
+        _safetyIntake = null;
         _moreIntakes = false;
         ClearIntakeFields();
 
@@ -222,6 +224,7 @@ public partial class ClinicalIntake
             _branch = Guid.Empty;
             _drafts = [];
             _evidenceIntake = null;
+            _safetyIntake = null;
             await LoadBranchesAsync(_branchPage + offset);
         });
     }
@@ -246,6 +249,7 @@ public partial class ClinicalIntake
         {
             _drafts = [];
             _evidenceIntake = null;
+            _safetyIntake = null;
             _moreIntakes = false;
             ClearIntakeFields();
 
@@ -263,13 +267,21 @@ public partial class ClinicalIntake
 
     private void OpenEvidence(Guid draftId)
     {
+        _safetyIntake = null;
         _evidenceIntake = draftId;
+    }
+
+    private void OpenSafety(Guid draftId)
+    {
+        _evidenceIntake = null;
+        _safetyIntake = draftId;
     }
 
     private async Task LoadIntakesAsync(int page)
     {
         _drafts = [];
         _evidenceIntake = null;
+        _safetyIntake = null;
         _moreIntakes = false;
 
         if (_selected is null)

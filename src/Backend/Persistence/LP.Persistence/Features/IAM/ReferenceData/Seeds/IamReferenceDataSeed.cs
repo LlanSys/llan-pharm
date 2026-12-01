@@ -39,6 +39,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionAction> PermissionActions =>
     [
+        CreateAction("0194f708-0000-7000-8000-000000000020", "safety", "Safety", "Record and view prescription safety information."),
         CreateAction("0194f707-0000-7000-8000-000000000020", "evidence", "Evidence", "Access protected prescription attachments within a current branch duty."),
         CreateAction("0194f706-0000-7000-8000-000000000020", "register", "Register", "Register a patient identity."),
         CreateAction("0194f706-0000-7000-8000-000000000021", "merge", "Merge", "Link confirmed duplicate patient identities."),

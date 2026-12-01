@@ -1,8 +1,8 @@
 # LlanPharm - Living Architecture And Delivery Plan
 
-> **Product work order:** [09 current delivery checklist](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) is the single product queue. M1-M6 are locally verified within scope; current work is **M8.2a private prescription evidence - locally verified**. M7.2 Kenya pilot professional review remains open. See [08 requirement coverage](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) for remaining SRS gates. The inherited template plans below remain historical/reference material.
+> **Product work order:** [09 current delivery checklist](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) is the single product queue. M1-M6 are locally verified within scope; current work is **M8.2b safety history and diagnosis provenance - locally verified**. M7.2 Kenya pilot professional review remains open. See [08 requirement coverage](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) for remaining SRS gates. The inherited template plans below remain historical/reference material.
 
-> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest engineering slice: [Kenya professional policy and branch authority](docs/development/professional-branch-authority.md), with actual pilot review open. Prior implemented product milestone: [offline staff authorization and consumption reconciliation](docs/development/offline-staff-and-consumption.md), following [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
+> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest engineering slice: [prescription safety and diagnosis provenance](docs/development/prescription-safety.md). [Kenya professional policy review](docs/development/professional-branch-authority.md) remains open for the actual pilot. Prior implemented product milestone: [offline staff authorization and consumption reconciliation](docs/development/offline-staff-and-consumption.md), following [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
 
 > Inherited SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
 
@@ -20,6 +20,10 @@
 > Update it at the end of every meaningful work session.
 
 ---
+
+## Prescription safety history and diagnosis provenance — 2026-12-01
+
+M8.2b adds encrypted safety revisions for a connected intake. The panel distinguishes reported allergy history from Unknown, records manual interaction scope and freshness, and retains optional diagnoses from a locally configured reviewed ICD catalogue. The [development record](docs/development/prescription-safety.md) covers source configuration and scope. Release build, 343 unit, 72 architecture and eight scoped PostgreSQL/API cases passed. M8.3 structured prescribed regimens, quantities and labels is the next engineering slice. Live source approval under DEC 08 and M7.2 pilot review are open.
 
 ## Private prescription evidence — 2026-12-01
 

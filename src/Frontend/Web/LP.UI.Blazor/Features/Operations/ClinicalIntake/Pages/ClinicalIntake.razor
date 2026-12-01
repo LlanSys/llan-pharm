@@ -207,6 +207,10 @@
                                     <MudTh>Source</MudTh>
                                     <MudTh>Valid through</MudTh>
                                     <MudTh>State</MudTh>
+                                    @if (Can("safety"))
+                                    {
+                                        <MudTh>Safety</MudTh>
+                                    }
                                     @if (Can("evidence"))
                                     {
                                         <MudTh>Attachments</MudTh>
@@ -218,6 +222,14 @@
                                     <MudTd DataLabel="Source">@context.Source</MudTd>
                                     <MudTd DataLabel="Valid through">@(context.ValidThrough?.ToString("yyyy-MM-dd") ?? "Unspecified")</MudTd>
                                     <MudTd DataLabel="State">Intake draft</MudTd>
+                                    @if (Can("safety"))
+                                    {
+                                        <MudTd DataLabel="Safety">
+                                            <button type="button"
+                                                    disabled="@_busy"
+                                                    @onclick="() => OpenSafety(context.Id)">@(_safetyIntake == context.Id ? "Safety open" : "Open safety record")</button>
+                                        </MudTd>
+                                    }
                                     @if (Can("evidence"))
                                     {
                                         <MudTd DataLabel="Attachments">
@@ -235,6 +247,13 @@
                                                        BranchId="_branch"
                                                        IntakeId="evidenceDraft.Id"
                                                        Caption="@($"{evidenceDraft.IssuedOn:yyyy-MM-dd} · {evidenceDraft.Prescriber} · {evidenceDraft.Source}")" />
+                        }
+                        @if (Can("safety") && _drafts.FirstOrDefault(draft => draft.Id == _safetyIntake)is { } safetyDraft)
+                        {
+                            <PrescriptionSafetyPanel @key="(_branch, safetyDraft.Id)"
+                                                     BranchId="_branch"
+                                                     IntakeId="safetyDraft.Id"
+                                                     Caption="@($"{safetyDraft.IssuedOn:yyyy-MM-dd} · {safetyDraft.Prescriber} · {safetyDraft.Source}")" />
                         }
                         @if (_intakePage > 0)
                         {

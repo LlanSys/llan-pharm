@@ -157,6 +157,14 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+
+        services.AddOptions<ClinicalDiagnosisCatalogSettings>()
+            .Bind(configuration.GetSection(ClinicalDiagnosisCatalogSettings.SectionName))
+            .Validate(ClinicalDiagnosisCatalog.IsValid, "The reviewed diagnosis catalogue configuration is invalid.")
+            .ValidateOnStart();
+
+        services.AddSingleton<IClinicalDiagnosisCatalog, ClinicalDiagnosisCatalog>();
+        services.AddScoped<IPrescriptionSafetyProtection, PrescriptionSafetyProtection>();
         services.AddScoped<IPrescriptionEvidenceProtector, PrescriptionEvidenceProtector>();
         services.AddScoped<IPrescriptionEvidenceScanner, PrescriptionEvidenceScanner>();
         services.AddSingleton<IKycDocumentSafetyProcessor, KycDocumentSafetyProcessor>();
