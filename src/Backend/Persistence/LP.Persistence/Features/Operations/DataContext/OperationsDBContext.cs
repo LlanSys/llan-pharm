@@ -45,6 +45,8 @@ public class OperationsDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<PatientMerge> PatientMerges => Set<PatientMerge>();
     public DbSet<PrescriptionIntake> PrescriptionIntakes => Set<PrescriptionIntake>();
 
+    public DbSet<PrescriptionEvidence> PrescriptionEvidenceRecords => Set<PrescriptionEvidence>();
+
     public DbSet<ProfessionalIdentity> ProfessionalIdentityRecords => Set<ProfessionalIdentity>();
     public DbSet<ProfessionalCredential> ProfessionalCredentialRecords => Set<ProfessionalCredential>();
     public DbSet<BranchDutyAssignment> BranchDutyAssignmentRecords => Set<BranchDutyAssignment>();

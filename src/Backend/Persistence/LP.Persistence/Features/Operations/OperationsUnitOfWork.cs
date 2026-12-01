@@ -63,6 +63,8 @@ public sealed class OperationsUnitOfWork(OperationsDBContext db, IPublisher publ
     public IRepository<PatientMerge> PatientMerges { get; } = new Repository<PatientMerge>(db);
     public IRepository<PrescriptionIntake> PrescriptionIntakes { get; } = new Repository<PrescriptionIntake>(db);
 
+    public IRepository<PrescriptionEvidence> PrescriptionEvidenceRecords { get; } = new Repository<PrescriptionEvidence>(db);
+
     public async Task LockTenantAsync(CancellationToken cancellationToken)
     {
         // One consistently ordered transaction-owned lock serializes this low-volume setup workflow.

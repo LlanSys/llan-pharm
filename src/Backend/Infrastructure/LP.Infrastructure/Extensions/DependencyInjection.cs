@@ -1,3 +1,5 @@
+using LP.Application.Features.Operations.ClinicalIntake;
+using LP.Infrastructure.Features.Operations.ClinicalIntake;
 using LP.Infrastructure.Features.IAM.Users.Contracts.Implementations.Services;
 using LP.Application.Features.IAM.Users.Contracts.Interfaces;
 using LP.Application.Features.Operations.StockAuthority.Contracts;
@@ -150,6 +152,13 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddScoped<IKycDocumentScanner, ClamAvKycDocumentScanner>();
+        services.AddOptions<PrescriptionEvidenceSettings>()
+            .Bind(configuration.GetSection(PrescriptionEvidenceSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddScoped<IPrescriptionEvidenceProtector, PrescriptionEvidenceProtector>();
+        services.AddScoped<IPrescriptionEvidenceScanner, PrescriptionEvidenceScanner>();
         services.AddSingleton<IKycDocumentSafetyProcessor, KycDocumentSafetyProcessor>();
         services.AddHostedService<KycDocumentSafetyWorker>();
         services.AddHostedService<KycRetentionWorker>();

@@ -11,6 +11,7 @@ internal sealed class PrescriptionIntakeConfiguration : IEntityTypeConfiguration
     {
         builder.ToTable("PrescriptionIntake", "operations");
         builder.HasKey(x => x.Id);
+        builder.HasAlternateKey(x => new { x.TenantId, x.Id });
         builder.Property(x => x.CreatedBy).HasMaxLength(100);
         builder.Property(x => x.UpdatedBy).HasMaxLength(100);
         builder.HasIndex(x => new { x.TenantId, x.OperationId }).IsUnique();

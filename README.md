@@ -15,6 +15,7 @@ The renamed PostgreSQL-only StarterTemplate foundation is present. The first pro
 - [Signed allocations, 12-hour windows and verification](docs/development/signed-stock-allocations.md)
 - [Unused budget returns, manager workflow and verification](docs/development/unused-stock-budget-returns.md)
 - [Offline staff authorization and consumption reconciliation](docs/development/offline-staff-and-consumption.md)
+- [Private prescription attachments and scan status](docs/development/prescription-evidence.md)
 - [Patient identity, duplicate merges and prescription intake](docs/development/clinical-intake.md)
 - [Kenya professional policy, branch authority and review inputs](docs/development/professional-branch-authority.md)
 - [Delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md)

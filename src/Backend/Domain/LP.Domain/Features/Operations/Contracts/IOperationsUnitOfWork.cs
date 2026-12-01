@@ -134,5 +134,7 @@ public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
     IRepository<PatientMerge> PatientMerges { get; }
     IRepository<PrescriptionIntake> PrescriptionIntakes { get; }
 
+    IRepository<PrescriptionEvidence> PrescriptionEvidenceRecords { get; }
+
     Task LockTenantAsync(CancellationToken cancellationToken);
 }

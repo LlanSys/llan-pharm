@@ -1,5 +1,4 @@
 using LP.Application.Features.IAM.Users.Contracts.Interfaces;
-using LP.Application.Features.Operations.ProfessionalAccess;
 using LP.Domain.Features.Operations.ClinicalIntake.Entities;
 using LP.Domain.Features.Operations.Contracts;
 using LP.Domain.Features.Operations.ProfessionalAccess.Enums;
@@ -228,12 +227,9 @@ internal sealed class ClinicalIntakeHandler(
         }, ct);
     }
 
-    private async Task<bool> CanUseBranch(Guid branchId, DateTimeOffset now, CancellationToken ct)
+    private Task<bool> CanUseBranch(Guid branchId, DateTimeOffset now, CancellationToken ct)
     {
-        return await unit.Branches.AnyAsync(x => x.Id == branchId && x.IsActive && x.LegalOwnerId != null, ct)
-                .ConfigureAwait(false)
-            && await ProfessionalAuthorityEvidence.Duty(unit, branchId, actor.ActorId, now, ct)
-                .ConfigureAwait(false) is not null;
+        return ClinicalIntakeScope.CanUseBranchAsync(unit, branchId, actor.ActorId, now, ct);
     }
 
     private static DateOnly KenyaDate(DateTimeOffset now)

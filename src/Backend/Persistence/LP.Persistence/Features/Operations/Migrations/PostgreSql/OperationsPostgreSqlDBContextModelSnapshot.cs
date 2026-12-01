@@ -204,6 +204,98 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.ToTable("PatientRecord", "operations");
                 });
 
+            modelBuilder.Entity("LP.Domain.Features.Operations.ClinicalIntake.Entities.PrescriptionEvidence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Checksum")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("IntakeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Length")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("ProtectedContent")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTimeOffset?>("RetryAfter")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<string>("ScanDefinitions")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ScanEngine")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "IntakeId", "CreatedAt", "Id");
+
+                    b.ToTable("PrescriptionEvidence", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_PrescriptionEvidence_Length", "\"Length\" > 0 AND \"Length\" <= 2097152");
+                        });
+                });
+
             modelBuilder.Entity("LP.Domain.Features.Operations.ClinicalIntake.Entities.PrescriptionIntake", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2774,6 +2866,16 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.HasOne("LP.Domain.Features.Operations.ClinicalIntake.Entities.PatientRecord", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "TargetId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.ClinicalIntake.Entities.PrescriptionEvidence", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.ClinicalIntake.Entities.PrescriptionIntake", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "IntakeId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();

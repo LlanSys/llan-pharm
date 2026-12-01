@@ -65,6 +65,7 @@ internal static class PermissionSeed
         Create("0194f706-0000-7000-8000-000000000002", "Operations", "clinical", "register", "Register a patient identity."),
         Create("0194f706-0000-7000-8000-000000000003", "Operations", "clinical", "merge", "Confirm a duplicate patient merge with retained history."),
         Create("0194f706-0000-7000-8000-000000000004", "Operations", "clinical", "intake", "Read and record prescription intake drafts within a current professional branch duty."),
+        Create("0194f707-0000-7000-8000-000000000001", "Operations", "clinical", "evidence", "Manage protected prescription attachments and download clean files within an assigned branch."),
         .. PlatformItems
     ];
 

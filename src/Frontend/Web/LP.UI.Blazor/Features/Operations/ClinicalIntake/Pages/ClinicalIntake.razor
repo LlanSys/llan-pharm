@@ -1,6 +1,7 @@
 @page "/operations/clinical-intake"
 @attribute [Authorize(Policy = "Page:/operations/clinical-intake")]
 @using LP.SharedKernel.Features.Operations.ClinicalIntake.Dtos
+@using LP.UI.Blazor.Features.Operations.ClinicalIntake.Components
 @implements IDisposable
 
 <PageTitle>Clinical Intake</PageTitle>
@@ -206,6 +207,10 @@
                                     <MudTh>Source</MudTh>
                                     <MudTh>Valid through</MudTh>
                                     <MudTh>State</MudTh>
+                                    @if (Can("evidence"))
+                                    {
+                                        <MudTh>Attachments</MudTh>
+                                    }
                                 </HeaderContent>
                                 <RowTemplate>
                                     <MudTd DataLabel="Issued">@context.IssuedOn.ToString("yyyy-MM-dd")</MudTd>
@@ -213,8 +218,23 @@
                                     <MudTd DataLabel="Source">@context.Source</MudTd>
                                     <MudTd DataLabel="Valid through">@(context.ValidThrough?.ToString("yyyy-MM-dd") ?? "Unspecified")</MudTd>
                                     <MudTd DataLabel="State">Intake draft</MudTd>
+                                    @if (Can("evidence"))
+                                    {
+                                        <MudTd DataLabel="Attachments">
+                                            <button type="button"
+                                                    disabled="@_busy"
+                                                    @onclick="() => OpenEvidence(context.Id)">@(_evidenceIntake == context.Id ? "Attachments open" : "Open attachments")</button>
+                                        </MudTd>
+                                    }
                                 </RowTemplate>
                             </MudTable>
+                        }
+                        @if (Can("evidence") && _drafts.FirstOrDefault(draft => draft.Id == _evidenceIntake)is { } evidenceDraft)
+                        {
+                            <PrescriptionEvidencePanel @key="(_branch, evidenceDraft.Id)"
+                                                       BranchId="_branch"
+                                                       IntakeId="evidenceDraft.Id"
+                                                       Caption="@($"{evidenceDraft.IssuedOn:yyyy-MM-dd} · {evidenceDraft.Prescriber} · {evidenceDraft.Source}")" />
                         }
                         @if (_intakePage > 0)
                         {

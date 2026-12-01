@@ -12,11 +12,16 @@ public sealed partial class StockFoundationTests
 {
     private const string ProfessionalRoot = "/api/v1/operations/professional-access/";
     private const string ProfessionalPermissions = "professional.access,professional.view,professional.manage,professional.verify,professional.approve,professional.review,professional.substitute,professional.release,professional.restricted";
-    private async Task<ProfessionalFixture> ProfessionalSetup(bool approve = true)
+    private async Task<ProfessionalFixture> ProfessionalSetup(bool approve = true, Action<IServiceCollection>? configure = null)
     {
         var data = await Prepare();
         var clock = new AuthorityClock(TimeProvider.System.GetUtcNow());
-        var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(clock)));
+        var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(clock);
+            configure?.Invoke(services);
+        }));
+
         var manager = await NewJournalStaff(data, host);
         var reviewer = await NewJournalStaff(data, host);
         var technologist = await NewJournalStaff(data, host);

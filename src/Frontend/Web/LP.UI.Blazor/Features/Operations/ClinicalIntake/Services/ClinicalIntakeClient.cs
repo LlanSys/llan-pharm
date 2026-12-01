@@ -21,4 +21,14 @@ internal sealed class ClinicalIntakeClient(IBackendApiClient api, IOptions<Backe
         return api.SendAsync<T>(HttpMethod.Get, Root + resource + "?page=" + page.ToString(CultureInfo.InvariantCulture),
             cancellationToken: ct);
     }
+    public Task<AppResponse<T>> UploadAsync<T>(string resource, MultipartFormDataContent form, CancellationToken ct)
+    {
+        return api.SendMultipartAsync<T>(Root + resource, form, cancellationToken: ct);
+    }
+
+    public Task<AppResponse<FileContentResponse>> DownloadAsync(string resource, CancellationToken ct)
+    {
+        return api.SendFileAsync(Root + resource, cancellationToken: ct);
+    }
+
 }
