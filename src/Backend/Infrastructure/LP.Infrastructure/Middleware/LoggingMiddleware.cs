@@ -56,6 +56,7 @@ internal sealed class LoggingMiddleware(RequestDelegate next, ILogger<LoggingMid
             && context.Request.Path.Value?.Contains("/kyc", StringComparison.OrdinalIgnoreCase) != true
             && context.Request.Path.Value?.Contains("/operations/pairing", StringComparison.OrdinalIgnoreCase) != true
             && context.Request.Path.Value?.Contains("/operations/stock", StringComparison.OrdinalIgnoreCase) != true
+            && context.Request.Path.Value?.Contains("/operations/professional-access", StringComparison.OrdinalIgnoreCase) != true
             && !(context.Request.ContentType?.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) ?? false)
             && (!excludedRequestBodyPath.HasValue || !context.Request.Path.StartsWithSegments(excludedRequestBodyPath)))
         {
@@ -69,6 +70,7 @@ internal sealed class LoggingMiddleware(RequestDelegate next, ILogger<LoggingMid
                 leaveOpen: true);              // must leave open — downstream still needs it
 
             string body = string.Empty;
+
             try
             {
                 body = await reader.ReadToEndAsync(context.RequestAborted).ConfigureAwait(false);
@@ -102,6 +104,7 @@ internal sealed class LoggingMiddleware(RequestDelegate next, ILogger<LoggingMid
         try
         {
             var json = JsonNode.Parse(body);
+
             if (json is null)
             {
                 return "[empty-json-body]";

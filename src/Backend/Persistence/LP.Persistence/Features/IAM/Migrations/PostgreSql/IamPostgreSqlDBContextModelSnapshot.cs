@@ -136,6 +136,27 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000012"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Professional evidence, branch duties and policy review.",
+                            DisplayOrder = 5,
+                            Icon = "Badge",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional-access",
+                            Placement = "Sidebar",
+                            RequiredModule = "core",
+                            RequiredPermissionKey = "professional.access",
+                            RequiredPermissionKeys = new string[0],
+                            RequiredRoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Title = "Professional Access",
+                            Url = "/operations/professional-access"
+                        },
+                        new
+                        {
                             Id = new Guid("0194f704-0000-7000-8000-000000000011"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1118,6 +1139,150 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                             Key = "stock.consume",
                             ModuleKey = "core",
                             Resource = "stock",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000001"),
+                            Action = "access",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Read your own professional evidence and branch duties.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional.access",
+                            ModuleKey = "core",
+                            Resource = "professional",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000002"),
+                            Action = "view",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "View retained professional, premises, policy and audit records across this chain.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional.view",
+                            ModuleKey = "core",
+                            Resource = "professional",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000003"),
+                            Action = "manage",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Assign branch duties and prepare or revoke professional policy versions.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional.manage",
+                            ModuleKey = "core",
+                            Resource = "professional",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000004"),
+                            Action = "verify",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Independently record and revoke reviewed personal and premises licence evidence.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional.verify",
+                            ModuleKey = "core",
+                            Resource = "professional",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000005"),
+                            Action = "approve",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approve your designated branch policy using your own current professional evidence.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional.approve",
+                            ModuleKey = "core",
+                            Resource = "professional",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000006"),
+                            Action = "review",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Check current professional eligibility for prescription review.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional.review",
+                            ModuleKey = "core",
+                            Resource = "professional",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000007"),
+                            Action = "substitute",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Check current professional eligibility for substitution authorization.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional.substitute",
+                            ModuleKey = "core",
+                            Resource = "professional",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000008"),
+                            Action = "release",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Check current professional eligibility for supply release.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional.release",
+                            ModuleKey = "core",
+                            Resource = "professional",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000009"),
+                            Action = "restricted",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Check current professional eligibility for restricted supply.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional.restricted",
+                            ModuleKey = "core",
+                            Resource = "professional",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -2125,6 +2290,21 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000013"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved application route.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional-access",
+                            Label = "Professional Access",
+                            PlacementKey = "Sidebar",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Url = "/operations/professional-access"
+                        },
+                        new
+                        {
                             Id = new Guid("0194f704-0000-7000-8000-000000000010"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -2494,6 +2674,97 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000020"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Professional access operation.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "access",
+                            Label = "Access",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000021"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Professional access operation.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "verify",
+                            Label = "Verify",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000022"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Professional access operation.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "approve",
+                            Label = "Approve",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000023"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Professional access operation.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "review",
+                            Label = "Review",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000024"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Professional access operation.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "substitute",
+                            Label = "Substitute",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000025"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Professional access operation.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "release",
+                            Label = "Release",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000026"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Professional access operation.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "restricted",
+                            Label = "Restricted",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10301"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -2820,6 +3091,20 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.ToTable("PermissionResources", (string)null);
 
                     b.HasData(
+                        new
+                        {
+                            Id = new Guid("0194f705-0000-7000-8000-000000000011"),
+                            ContextKey = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Professional eligibility and reviewed branch policy.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "professional",
+                            Label = "Professional Access",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
                         new
                         {
                             Id = new Guid("0194f702-0000-7000-8000-000000000008"),

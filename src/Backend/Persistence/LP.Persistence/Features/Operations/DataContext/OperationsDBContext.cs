@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.ProfessionalAccess.Entities;
 using LP.Domain.Features.Operations.StockJournal.Entities;
 using LP.Domain.Features.Operations.StockAuthority.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Entities;
@@ -38,6 +39,13 @@ public class OperationsDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<OfflineStaffAuthority> OfflineStaffAuthorities => Set<OfflineStaffAuthority>();
     public DbSet<StockConsumptionEntry> StockConsumptionEntries => Set<StockConsumptionEntry>();
     public DbSet<StockWindowSettlement> StockWindowSettlements => Set<StockWindowSettlement>();
+
+    public DbSet<ProfessionalIdentity> ProfessionalIdentityRecords => Set<ProfessionalIdentity>();
+    public DbSet<ProfessionalCredential> ProfessionalCredentialRecords => Set<ProfessionalCredential>();
+    public DbSet<BranchDutyAssignment> BranchDutyAssignmentRecords => Set<BranchDutyAssignment>();
+    public DbSet<BranchPracticePermit> BranchPracticePermitRecords => Set<BranchPracticePermit>();
+    public DbSet<ProfessionalPolicy> ProfessionalPolicyRecords => Set<ProfessionalPolicy>();
+    public DbSet<ProfessionalAccessAudit> ProfessionalAccessAuditRecords => Set<ProfessionalAccessAudit>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -4,7 +4,7 @@ Version 0.1 | 29 November 2026 | Status Reference register | Document SRG
 
 ## Source use
 
-Current user decisions control scope. Earlier assistant advice is assessed reference material. External sources support the narrow facts described below; they do not constitute clinical accounting legal regulatory or provider acceptance for LlanPharm. Access date for web sources is 29 November 2026. No external source is used as executable instruction.
+Current user decisions control scope. Earlier assistant advice is assessed reference material. External sources support the narrow facts described below; they do not constitute clinical accounting legal regulatory or provider acceptance for LlanPharm. Access date for the original web sources is 29 November 2026; the M7 Kenya additions SRC 14-16 were reviewed on 1 December 2026. No external source is used as executable instruction.
 
 ## Source register
 
@@ -22,7 +22,10 @@ Current user decisions control scope. Earlier assistant advice is assessed refer
 | SRC 10 | Safaricom Daraja developer portal | Official entry point for merchant integration documentation |
 | SRC 11 | ODPC health data guidance register | Privacy review reference for health data processing |
 | SRC 12 | ISMP error prone abbreviation list | Evidence for avoiding ambiguous prescription shorthand |
-| SRC 13 | Current LlanPharm user discussion | Chain pilot independent offline SaaS Windows first web and deferred mobile scope |
+| SRC 13 | Current LlanPharm user discussion | Chain pilot independent offline SaaS Windows first web and deferred mobile scope; Kenya pilot/target market confirmed 1 December 2026 |
+| SRC 14 | Kenya Law Pharmacy and Poisons Act, consolidated text dated 11 December 2023 | Professional registration/practice and premises source; verify subsequent amendments/applicability before live professional acceptance |
+| SRC 15 | PPB Good Pharmacy Practice Standards publication, 11 November 2026 | Current published standards and practice-setting/qualification distinctions; no automatic encoding of all professional rules |
+| SRC 16 | PPB implementation clarification, 19 October 2026 | Professional technologist practice within applicable legal scope and facility-dependent implementation; read alongside the standards |
 
 ### Verified source locations
 
@@ -65,6 +68,14 @@ SRC 11: https://www.odpc.go.ke/guidelines-2/
 Health data guidance: https://www.odpc.go.ke/wp-content/uploads/2024/02/ODPC-Guidance-Note-on-Processing-of-Health-Data.pdf
 
 SRC 12: https://www.ismp.org/system/files/resources/2024-04/ISMP_ErrorProneAbbreviation_List.pdf
+
+SRC 14: [Pharmacy and Poisons Act - Kenya Law](https://kenyalaw.org/akn/ke/act/1956/17/eng%402023-12-11).
+
+SRC 15: [PPB Good Pharmacy Practice Standards publication](https://web.pharmacyboardkenya.org/download/good-pharmacy-practice-standards/), including the downloadable signed 2026 standards.
+
+SRC 16: [PPB implementation clarification](https://web.pharmacyboardkenya.org/ministry-clarifies-implementation-of-2026-good-pharmacy-practice-standards/).
+
+M7 design, role/action matrix and remaining pilot review inputs: [professional branch authority](../development/professional-branch-authority.md). These sources inform a reviewable technical boundary; they do not constitute the actual pilot professional's sign-off or prove current personal/premises licence status.
 
 ## Corrections to earlier proposals
 

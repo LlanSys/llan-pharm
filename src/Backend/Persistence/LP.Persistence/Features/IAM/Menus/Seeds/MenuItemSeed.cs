@@ -14,6 +14,7 @@ internal static class MenuItemSeed
 
     internal static IReadOnlyList<MenuItem> Items =>
     [
+        Create("0194f705-0000-7000-8000-000000000012", null, "professional-access", "Professional Access", "Professional evidence, branch duties and policy review.", "/operations/professional-access", "Badge", "Sidebar", "professional.access", "Core", 5),
         Create("0194f704-0000-7000-8000-000000000011", null, "offline-staff-access", "Offline Staff Access", "Authorize your own inventory shift key.", "/operations/offline-access", "Key", "Sidebar", "stock.consume", "Core", 4),
         Create("0194f702-0000-7000-8000-000000000011", null, "catalog-stock", "Catalog & Stock", "Legal ownership, catalog and stock custody.", "/operations/stock", "Inventory2", "Sidebar", "stock.view", "Core", 3),
         Create("0194f701-0000-7000-8000-000000000008", AdminId, "branch-tills", "Branches & Tills", "Manage branches and register tills.", "/admin/branches", "Devices", "AdminCenter", "branches.view", "Core", 55),

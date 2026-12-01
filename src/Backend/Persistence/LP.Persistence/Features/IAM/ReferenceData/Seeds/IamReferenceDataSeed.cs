@@ -20,6 +20,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionResource> PermissionResources =>
     [
+        CreateResource("0194f705-0000-7000-8000-000000000011", "professional", "Professional Access", "Operations", "Professional eligibility and reviewed branch policy."),
         CreateResource("0194f702-0000-7000-8000-000000000008", "catalog", "Catalog", "Operations", "Chain catalog stewardship."),
         CreateResource("0194f702-0000-7000-8000-000000000009", "stock", "Stock", "Operations", "Owned stock and custody."),
         CreateResource("0194f701-0000-7000-8000-000000000006", "branches", "Branches", "Operations", "Chain branch structure."),
@@ -37,6 +38,14 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionAction> PermissionActions =>
     [
+        CreateAction("0194f705-0000-7000-8000-000000000020", "access", "Access", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000021", "verify", "Verify", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000022", "approve", "Approve", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000023", "review", "Review", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000024", "substitute", "Substitute", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000025", "release", "Release", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000026", "restricted", "Restricted", "Professional access operation."),
+
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10301", "view", "View", "Read and list records."),
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10302", "create", "Create", "Create new records."),
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10303", "edit", "Edit", "Update existing records."),
@@ -75,6 +84,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<MenuRoute> MenuRoutes =>
     [
+        CreateRoute("0194f705-0000-7000-8000-000000000013", "professional-access", "Professional Access", "/operations/professional-access", "Sidebar"),
         CreateRoute("0194f704-0000-7000-8000-000000000010", "offline-staff-access", "Offline Staff Access", "/operations/offline-access", "Sidebar"),
         CreateRoute("0194f702-0000-7000-8000-000000000010", "catalog-stock", "Catalog & Stock", "/operations/stock", "Sidebar"),
         CreateRoute("0194f701-0000-7000-8000-000000000009", "branch-tills", "Branches & Tills", "/admin/branches", "AdminCenter"),

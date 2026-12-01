@@ -10,7 +10,7 @@ The original documentation/clone preparation is historical: the owner renamed th
 
 ## Current delivery checklist
 
-**Current position:** M1-M6 are implemented and locally verified within their recorded boundaries. **Next: M7 professional policy and branch-scoped professional authorization.** The full pharmacy release is incomplete. Hardware, deployed operation, clinical/financial acceptance and recovery have open gates.
+**Current position:** M1-M6 are implemented and locally verified within their recorded boundaries. **M7.1 engineering locally verified; M7.2 actual Kenya pilot professional review open.** The full pharmacy release is incomplete. Hardware, deployed operation, clinical/financial acceptance and recovery have open gates.
 
 Implementation milestone numbers (M1, M2, ...) identify bounded work packages. Delivery Stage numbers (0-6 below) describe broader business outcomes. M6 is technical inventory reconciliation within Stages 2/3; it does not mean the Stage 6 pilot is complete. A checked milestone means its stated slice passed local verification, not that every associated SRS requirement or production release is accepted.
 
@@ -33,15 +33,15 @@ Implementation milestone numbers (M1, M2, ...) identify bounded work packages. D
 | [x] | M5 Unused-budget returns - Stages 2/3 | Durable freeze, manager completion, full manifest, retained receipt and unused reservation release; bounded SRS-INV-05 evidence | [M5 record](../development/unused-stock-budget-returns.md). Limited to never-consumable budgets; expiry/revocation alone releases nothing. |
 | [x] | M6 Staff authorization and consumption reconciliation - Stages 2/3 | Branch-assigned personal keys, local reauthentication, signed quantity journal, idempotent stock ingestion and final-watermark settlement; parts of SRS-INV-04/05, SRS-SEC-02/05 and SRS-SYN-01/02/03/05/06/09/10 | [M6 record](../development/offline-staff-and-consumption.md). Inventory quantities are implemented; pharmacist authority, prescriptions, invoices, payments and lost-device/cloud-restore recovery remain open. |
 
-The latest verification baseline is commit `110da20`: Release build/publish, 330 unit, 72 architecture, 52 distinct scoped integration/component/PWA and 25 browser regressions, plus desktop/narrow layout evidence. The [M6 record](../development/offline-staff-and-consumption.md#verification-checkpoint) preserves the 51-case successful full-run portion and corrected component assertion rerun. These historical results do not automatically verify later changes. Application database updates, deployment and remote CI were not part of M1-M6 delivery.
+The prior M6 verification baseline is commit `110da20`: Release build/publish, 330 unit, 72 architecture, 52 distinct scoped integration/component/PWA and 25 browser regressions, plus desktop/narrow layout evidence. The [M6 record](../development/offline-staff-and-consumption.md#verification-checkpoint) preserves the 51-case successful full-run portion and corrected component assertion rerun. These historical results do not automatically verify later changes. Application database updates, deployment and remote CI were not part of M1-M6 delivery.
 
 ### Remaining work checklist
 
-This is the proposed sequence of remaining work, with stable IDs for follow-through. M7 is next; all later rows remain planned. Dependencies can require an earlier policy/design decision even when its full implementation is listed later. Independent work, such as supplier administration or hardware evaluation, can proceed while professional decisions are reviewed; record any reordered slice here before starting it. Split large rows into child slices such as M9.1 without renumbering completed milestones. No Must requirement is deferred by this table.
+This is the proposed sequence of remaining work, with stable IDs for follow-through. M7.1 is locally verified; M7.2 needs actual pilot professional input. All later rows remain planned. Dependencies can require an earlier policy/design decision even when its full implementation is listed later. Independent work, such as supplier administration or hardware evaluation, can proceed while professional decisions are reviewed; record any reordered slice here before starting it. Split large rows into child slices such as M9.1 without renumbering completed milestones. No Must requirement is deferred by this table.
 
 | Done / status | Milestone and stage | Planned outputs / requirement scope | Minimum exit evidence and dependencies |
 | --- | --- | --- | --- |
-| [ ] Next - definition/review | M7 Professional policy and branch authority - Stages 2/4 | Versioned pilot professional policy, role/action matrix, branch assignment scope, named professional release authority distinct from stock.consume; SRS-TEN-02/08, SRS-CLI-06/09, SRS-SEC-01/02/05 | Complete the M7 checklist below. Resolve the relevant DEC 05/08/10 policy inputs; no pharmacist permission may arise merely from an administrator/cashier role. |
+| [ ] Technical verified; pilot review open | M7 Professional policy and branch authority - Stages 2/4 | Versioned pilot professional policy, role/action matrix, branch assignment scope, named professional release authority distinct from stock.consume; SRS-TEN-02/08, SRS-CLI-06/09, SRS-SEC-01/02/05 | [M7.1 technical evidence](../development/professional-branch-authority.md) is verified (337 unit, 72 architecture, 70 scoped integration, 16 layout checks); complete M7.2 and the checklist below. Resolve the relevant DEC 05/08/10 policy inputs; no pharmacist permission may arise merely from an administrator/cashier role. |
 | [ ] Planned | M8 Patient, prescription and professional supply - Stage 4 | OTC/patient identity, duplicate merge history, private prescription evidence, structured regimens/quantity explanation, reviewed labels, substitution/safety provenance, optional diagnosis coding and bounded partial-fulfillment rights; SRS-CLI-01 through SRS-CLI-10, SRS-SEC-03/04 | Pharmacist-reviewed scenarios; missing/unknown safety information is explicit; ambiguous quantities block release; concurrent disconnected tills cannot oversupply one prescription balance. Depends on M7, licensed/source decisions DEC 08 and approved privacy/evidence policy. Physical/sale effects integrate with M10. |
 | [ ] Planned | M9 Catalog and physical inventory completion - Stage 3 | Catalog lifecycle, container/non-medicine policies, effective restrictions/recall data, FEFO and reviewed exceptions, full stocktake cutoff/variance workflow, transfer discrepancies and reorder proposals; SRS-CAT-01 through SRS-CAT-08, SRS-INV-01/02/03/06/07/08/09 | Versioned historical descriptions and conversions survive change; blocked stock is excluded; actual FEFO stays within own till rights; counts reconcile concurrent movements; unresolved custody stays visible. Existing M3/M4/M6 evidence is reused only for its tested boundary. Decide non-expiring item policy; recall exposure joins M8/M10/M14/M15. |
 | [ ] Planned | M10 Pricing, checkout and sale acceptance - Stages 4/5 | Versioned price/tax snapshots, named price approvals, draft cart holds, cash tender/change scenario, operational receipt/reprint identity, atomic sale/supply/allowance/payment/audit/outbox and idempotent cloud acceptance; SRS-SAL-01 through SRS-SAL-07, SRS-PAY-02, SRS-TEN-03/05, SRS-INV-03/04/05, SRS-SYN-01/02/03/05/06/10 | A real permitted cash checkout survives offline restart and lost acknowledgement with one stock/supply/payment effect; failure acknowledges nothing partial. Depends on M7/M8/M9 for enabled items, approved price/tax/rounding definitions and the coordinated transaction decision DEC 12. Resolve needed DEC 06/14 contracts before posting; M11/M12/M13/M14 are required for the complete commercial workflow. The M1 cash primitive is not this deliverable. |
@@ -57,18 +57,26 @@ This is the proposed sequence of remaining work, with stable IDs for follow-thro
 
 Mobile/customer ordering, advanced insurance/SHA/HMIS and LlanHealth remain Later scope. This sequence does not move an initial-release Must requirement into Later scope or approve clinical, tax, retention, credit or recovery policy values.
 
+### M7 child slices
+
+| Status | Child slice | Exit / remaining input |
+| --- | --- | --- |
+| [x] Locally verified | M7.1 Technical professional evidence and branch eligibility | [Implementation and verification record](../development/professional-branch-authority.md): retained evidence, independent policy approval, explicit live permissions, native UI and disposable PostgreSQL acceptance. |
+| Open - professional input needed | M7.2 Actual Kenya pilot policy review | Named qualified pilot reviewer and actual PPB premises category, private reviewed evidence, approved action/clinical restrictions and recorded acceptance. No synthetic sign-off. |
+
 ### Next milestone M7 acceptance checklist
 
-Status: **Next - definition/review; runtime implementation has not started.** This roadmap update schedules the work; it does not assert that professional policy has been approved.
+Status: **M7.1 engineering locally verified; M7.2 actual pilot professional review open**. Kenya is confirmed. Follow [the implementation and evidence record](../development/professional-branch-authority.md). No real professional policy approval is implied.
 
-- [ ] Record the pilot jurisdiction and responsible pharmacist/reviewer, evidence reference and policy owner. The initial KES/Nairobi assumptions do not establish jurisdictional approval.
-- [ ] Define the role/action matrix for chain/branch administrators, professional reviewers, cashiers and storekeepers. Separate branch assignment, online permission, professional eligibility and action-specific release authority.
-- [ ] Specify required professional evidence and any approved expiry/suspension rules, prescription release/substitution/restricted-item controls, offline eligibility/freshness/reauthentication and emergency restrictions. Keep open values explicit; the 12-hour inventory maximum does not automatically authorize 12-hour professional dispensing.
-- [ ] Define versioning, effective dates, revocation, audit and safe retention of already completed work. Record relevant DEC 05/08/10 outcomes and map each changed rule to the SRS and acceptance scenarios.
-- [ ] Write the concrete implementation boundary and acceptance cases before enabling runtime actions: native Blazor page policies and live backend checks, tenant/branch negative cases, same-account evidence, named reviewer attribution and professional authority separate from cash collection.
-- [ ] Implement the reviewed technical boundary through the existing bounded contexts and IAM contracts. An administrator role label, stock.consume certificate or successful payment cannot confer prescription release authority.
-- [ ] Verify current online denial after access changes, expired/revoked professional authority denial for new work, preservation of historical pending work, two-tenant/two-branch isolation and the pharmacist-reviewed release scenarios for the enabled scope. Keep disconnected revocation limitations explicit.
-- [ ] Record builds/tests, actual human sign-in/MFA and professional review outcomes separately; link the development record and commit. Leave M8 prescription/quantity/label workflows and every unperformed acceptance gate open.
+- [x] Record Kenya as the actual pilot/target market (owner, 1 December 2026, CONF 12).
+- [x] Implement explicit role/action separation, branch professional duties, current reviewed credential/premises evidence, independent named policy approval and retained version/revocation/correction history.
+- [x] Deny offline professional requests; keep M6's 12-hour inventory authority separate. Do not infer clinical eligibility from administrator/cashier labels, payment or stock.consume.
+- [x] Implement the context-owned technical boundary, native manager/self-review Blazor page, live API permissions/MFA, same-account reviewer attribution and own-evidence queries.
+- [x] Verify branch/tenant denial, expiry/revocation, latest-effective evidence with no stale fallback, exact replay, competing approvals and historical evidence preservation on disposable PostgreSQL.
+- [x] Verify real password/TOTP/JWT API access removal and deactivation. Verify actual component output and desktop/narrow layouts separately. Record builds, 337 unit, 72 architecture and 70 scoped integration cases in the development record; normal local commit hooks apply.
+- [ ] Name the actual qualified pilot professional/policy owner and record private reviewed evidence and actual PPB premises category.
+- [ ] Obtain that professional's action/scope, restricted-medicine, substitution, release and emergency policy review; resolve relevant DEC 05/08/10 inputs. Confirm applicable source amendments and any future clinical offline freshness/reauthentication rules.
+- [ ] Record actual human portal workflow acceptance and pilot professional sign-off. Keep M8 prescription/quantity/label/patient rules and every unperformed acceptance gate open.
 
 Professional review is a dependency for enabling its related behavior. Independent design, fixtures and unrelated planned slices may continue while the policy owner resolves open values. No new default clinical rule or legal conclusion is created by this checklist.
 
@@ -93,6 +101,7 @@ Use this reader path: this checklist for **where we are and what is next**; 08 f
 | CONF 09 | Arbitrary supported split tender combinations and pharmacy specific stock and prescription detail are required |
 | CONF 10 | Maximum offline duration is 12 hours per working shift, confirmed 30 November 2026 |
 | CONF 11 | Signed stock budgets may be delivered through read-only device-proof endpoints; management requires MFA and stock.allocate, and expiry/revocation does not release stock, approved 30 November 2026 |
+| CONF 12 | Kenya is the first pilot and target market, confirmed 1 December 2026 |
 
 ## Proposed decisions requiring review
 

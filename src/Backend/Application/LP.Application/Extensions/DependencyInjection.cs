@@ -1,4 +1,5 @@
 using LP.Application.Behaviours;
+using LP.Application.Features.Operations.ProfessionalAccess;
 using LP.Application.Configuration;
 using LP.Application.Contracts.Implementations.Common;
 using LP.Application.Contracts.Interfaces.Common;
@@ -29,6 +30,7 @@ public static class DependencyInjection
 
         var mediatrSettings = configuration.GetSection(MediatRSettings.SectionName).Get<MediatRSettings>() ?? new MediatRSettings();
         var licenseKey = mediatrSettings.LicenseKey;
+
         if (string.IsNullOrWhiteSpace(licenseKey))
         {
             licenseKey = "your-community-license-key-here";
@@ -49,6 +51,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
         services.AddScoped<IServiceManager, ServiceManager>();
+        services.AddScoped<IProfessionalAccessEvaluator, ProfessionalAccessEvaluator>();
 
     }
 }

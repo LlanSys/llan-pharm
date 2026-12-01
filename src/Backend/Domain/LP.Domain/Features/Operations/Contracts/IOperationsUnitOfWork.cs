@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.ProfessionalAccess.Entities;
 using LP.Domain.Features.Operations.StockJournal.Entities;
 using LP.Domain.Features.Operations.StockAuthority.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Entities;
@@ -99,6 +100,31 @@ public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
         get;
     }
     IRepository<StockWindowSettlement> StockWindowSettlements
+    {
+        get;
+    }
+
+    IRepository<ProfessionalIdentity> ProfessionalIdentityRecords
+    {
+        get;
+    }
+    IRepository<ProfessionalCredential> ProfessionalCredentialRecords
+    {
+        get;
+    }
+    IRepository<BranchDutyAssignment> BranchDutyAssignmentRecords
+    {
+        get;
+    }
+    IRepository<BranchPracticePermit> BranchPracticePermitRecords
+    {
+        get;
+    }
+    IRepository<ProfessionalPolicy> ProfessionalPolicyRecords
+    {
+        get;
+    }
+    IRepository<ProfessionalAccessAudit> ProfessionalAccessAuditRecords
     {
         get;
     }

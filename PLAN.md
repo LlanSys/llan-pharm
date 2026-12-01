@@ -1,8 +1,8 @@
 # LlanPharm - Living Architecture And Delivery Plan
 
-> **Product work order:** [09 current delivery checklist](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) is the single product queue. M1-M6 are locally verified within scope; next is **M7 professional policy and branch-scoped professional authorization - definition/review**. See [08 requirement coverage](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) for remaining SRS gates. The inherited template plans below remain historical/reference material.
+> **Product work order:** [09 current delivery checklist](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) is the single product queue. M1-M6 are locally verified within scope; current work is **M7.1 professional policy and branch authority - locally verified; M7.2 Kenya pilot professional review open**. See [08 requirement coverage](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) for remaining SRS gates. The inherited template plans below remain historical/reference material.
 
-> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest implemented product milestone: [offline staff authorization and consumption reconciliation](docs/development/offline-staff-and-consumption.md), following [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
+> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest engineering slice: [Kenya professional policy and branch authority](docs/development/professional-branch-authority.md), with actual pilot review open. Prior implemented product milestone: [offline staff authorization and consumption reconciliation](docs/development/offline-staff-and-consumption.md), following [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
 
 > Inherited SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
 
@@ -20,6 +20,10 @@
 > Update it at the end of every meaningful work session.
 
 ---
+
+## Kenya professional policy and branch authority — 2026-12-01
+
+M7.1 is implemented and locally verified: distinct pharmacist/technologist evidence, branch duties and premises, independent named policy approval, retained correction/revocation history, explicit live permissions and native manager/self-review UI. Kenya is confirmed. Full Release build, 337 unit, 72 architecture, 70 selected PostgreSQL/API/migration/component/PWA cases and all 16 desktop/narrow panel checks passed. Real password/TOTP/JWT API tests verify same-token permission removal and deactivation; static component layouts do not prove human portal acceptance. See [workflow and evidence](docs/development/professional-branch-authority.md). M7.2 needs the actual qualified pilot reviewer and premises category/policy acceptance. M8 clinical workflows and all later release gates remain open; no application database update, deployment or push occurred.
 
 ## Offline staff authorization and consumption reconciliation — 2026-12-01
 

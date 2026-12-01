@@ -54,7 +54,20 @@ internal static class ModuleCatalogueSeed
                 Kind = ModuleCatalogueKind.RoleTemplate,
                 ShowInNavigation = false,
                 Version = 3,
-                PermissionKeys = ["branches.view", "branches.manage", "tills.manage", "catalog.view", "catalog.manage", "catalog.approve", "stock.view", "stock.manage", "stock.approve", "stock.transfer", "stock.allocate", "stock.consume"],
+                PermissionKeys = ["branches.view", "branches.manage", "tills.manage", "catalog.view", "catalog.manage", "catalog.approve", "stock.view", "stock.manage", "stock.approve", "stock.transfer", "stock.allocate", "stock.consume", "professional.access", "professional.view", "professional.manage", "professional.verify"],
+                CreatedBy = "System",
+                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+            });
+
+            entries.Add(new ModuleCatalogueEntry
+            {
+                Id = Guid.Parse("0194f705-0000-7000-8000-000000000030"),
+                ModuleKey = "core",
+                Key = "pharmacy-professional",
+                Title = "Pharmacy Professional",
+                Kind = ModuleCatalogueKind.RoleTemplate,
+                ShowInNavigation = false,
+                PermissionKeys = ["professional.access", "professional.approve", "professional.review", "professional.substitute", "professional.release", "professional.restricted"],
                 CreatedBy = "System",
                 CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
             });

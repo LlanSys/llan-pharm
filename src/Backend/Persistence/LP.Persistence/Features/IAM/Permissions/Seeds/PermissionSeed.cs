@@ -52,6 +52,15 @@ internal static class PermissionSeed
         Create("0194f702-0000-7000-8000-000000000007", "Operations", "stock", "transfer", "Request, issue and receive transfers within one legal owner."),
         Create("0194f703-0000-7000-8000-000000000001", "Operations", "stock", "allocate", "Issue and revoke bounded till stock allocations."),
         Create("0194f704-0000-7000-8000-000000000001", "Operations", "stock", "consume", "Record authorized inventory use within assigned branch stock rights."),
+        Create("0194f705-0000-7000-8000-000000000001", "Operations", "professional", "access", "Read your own professional evidence and branch duties."),
+        Create("0194f705-0000-7000-8000-000000000002", "Operations", "professional", "view", "View retained professional, premises, policy and audit records across this chain."),
+        Create("0194f705-0000-7000-8000-000000000003", "Operations", "professional", "manage", "Assign branch duties and prepare or revoke professional policy versions."),
+        Create("0194f705-0000-7000-8000-000000000004", "Operations", "professional", "verify", "Independently record and revoke reviewed personal and premises licence evidence."),
+        Create("0194f705-0000-7000-8000-000000000005", "Operations", "professional", "approve", "Approve your designated branch policy using your own current professional evidence."),
+        Create("0194f705-0000-7000-8000-000000000006", "Operations", "professional", "review", "Check current professional eligibility for prescription review."),
+        Create("0194f705-0000-7000-8000-000000000007", "Operations", "professional", "substitute", "Check current professional eligibility for substitution authorization."),
+        Create("0194f705-0000-7000-8000-000000000008", "Operations", "professional", "release", "Check current professional eligibility for supply release."),
+        Create("0194f705-0000-7000-8000-000000000009", "Operations", "professional", "restricted", "Check current professional eligibility for restricted supply."),
         .. PlatformItems
     ];
 

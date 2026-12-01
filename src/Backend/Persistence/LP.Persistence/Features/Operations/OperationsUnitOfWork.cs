@@ -1,3 +1,4 @@
+using LP.Domain.Features.Operations.ProfessionalAccess.Entities;
 using LP.Domain.Features.Operations.StockJournal.Entities;
 using LP.Domain.Features.Operations.StockAuthority.Entities;
 using LP.Domain.Features.Operations.StockFoundation.Entities;
@@ -49,6 +50,13 @@ public sealed class OperationsUnitOfWork(OperationsDBContext db, IPublisher publ
     public IRepository<OfflineStaffAuthority> OfflineStaffAuthorities { get; } = new Repository<OfflineStaffAuthority>(db);
     public IRepository<StockConsumptionEntry> StockConsumptionEntries { get; } = new Repository<StockConsumptionEntry>(db);
     public IRepository<StockWindowSettlement> StockWindowSettlements { get; } = new Repository<StockWindowSettlement>(db);
+
+    public IRepository<ProfessionalIdentity> ProfessionalIdentityRecords { get; } = new Repository<ProfessionalIdentity>(db);
+    public IRepository<ProfessionalCredential> ProfessionalCredentialRecords { get; } = new Repository<ProfessionalCredential>(db);
+    public IRepository<BranchDutyAssignment> BranchDutyAssignmentRecords { get; } = new Repository<BranchDutyAssignment>(db);
+    public IRepository<BranchPracticePermit> BranchPracticePermitRecords { get; } = new Repository<BranchPracticePermit>(db);
+    public IRepository<ProfessionalPolicy> ProfessionalPolicyRecords { get; } = new Repository<ProfessionalPolicy>(db);
+    public IRepository<ProfessionalAccessAudit> ProfessionalAccessAuditRecords { get; } = new Repository<ProfessionalAccessAudit>(db);
 
     public async Task LockTenantAsync(CancellationToken cancellationToken)
     {

@@ -63,7 +63,7 @@ jobs:
         working-directory: tests/LP.Tests.Browser
         run: npm test
       - name: Verify real API enrollment, allocation and offline recovery
-        run: dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj -c Release --filter "Category=BrowserAcceptance|FullyQualifiedName~StockFoundationTests|FullyQualifiedName~OperationsTenantIsolationTests|FullyQualifiedName~FreshStarterPostgreSqlMigrationTests" -p:UseSharedCompilation=false
+        run: dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj -c Release --filter "Category=BrowserAcceptance|Category=ProfessionalAcceptance|FullyQualifiedName~StockFoundationTests|FullyQualifiedName~OperationsTenantIsolationTests|FullyQualifiedName~FreshStarterPostgreSqlMigrationTests" -p:UseSharedCompilation=false
       - name: Retain browser evidence
         if: always()
         uses: actions/upload-artifact@v4

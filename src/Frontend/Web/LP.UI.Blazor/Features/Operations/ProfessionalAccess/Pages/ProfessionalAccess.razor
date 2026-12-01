@@ -1,0 +1,471 @@
+@page "/operations/professional-access"
+@attribute [Authorize(Policy = "Page:/operations/professional-access")]
+@using LP.UI.Blazor.Features.Operations.ProfessionalAccess.Contracts.Interfaces
+@using LP.SharedKernel.Features.Operations.ProfessionalAccess.Dtos
+@inject IProfessionalAccessClient Api
+@inject IAuthSession AuthSession
+@inject TimeProvider Clock
+@implements IAsyncDisposable
+<PageTitle>Professional Access</PageTitle>
+<section class="dashboard-page">
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="access-heading">
+            <h2>Professional Access</h2>
+            <MudButton Disabled="@(_busy || !Ready)"
+                       OnClick="RefreshAsync">Refresh</MudButton>
+        </div>
+        <p>Kenya pilot. Review personal licences, branch practice evidence and named policy approvals. Branch duties and administrator roles do not confer professional permission.</p>
+        <p>Your account ID: <strong>@AuthSession.CurrentUser?.AppUserId</strong></p>
+        @if (!Ready)
+        {
+            <MudAlert Severity="Severity.Warning">Sign in with your own account and complete MFA before using this workspace.</MudAlert>
+        }
+        @if (_message is not null)
+        {
+            <MudAlert Severity="Severity.Info">@_message</MudAlert>
+        }
+        @if (Ready)
+        {
+            <MudTabs KeepPanelsAlive="true">
+                <MudTabPanel Text="My Authority">
+                    <h3>Check My Current Authority</h3>
+                    <p>A check records current eligibility only. It does not release a prescription or replace the authority check inside a clinical workflow. Offline professional workflows are not enabled.</p>
+                    <form @onsubmit="AssessAsync"
+                          @onsubmit:preventDefault>
+                        <div class="access-fields">
+                            <label>My Branch<select @bind="_myBranchId"><option value="@Guid.Empty">Choose Branch</option>@foreach (var branch in _myDuties.DistinctBy(x => x.BranchId))
+                                    {
+                                        <option value="@branch.BranchId">@branch.BranchName</option>
+                                    }
+                                </select></label>
+                            <label>Professional Action<select @bind="_assessAction">@foreach (var action in Actions)
+                                    {
+                                        if (Can(action.Key)) { <option value="@action.Key">@action.Label</option>
+                                    }
+                                    }</select></label>
+                        </div>
+                        <MudButton ButtonType="ButtonType.Submit"
+                                   Disabled="@(_busy || _myBranchId == Guid.Empty || !Can(_assessAction))"
+                                   Variant="Variant.Filled"
+                                   Color="Color.Success">Check Current Authority</MudButton>
+                    </form>
+                    @if (_decision is not null)
+                    {
+                        <MudAlert Severity="@(_decision.Allowed ? Severity.Success : Severity.Warning)">@(_decision.Allowed ? "Currently Eligible" : "Not Eligible") - @_decision.Reason</MudAlert>
+                        <p>Checked @Utc(_decision.CheckedAt). Policy: @_decision.PolicyVersion. This result cannot be reused as permission to dispense.</p>
+                    }
+                    <h3>My Reviewed Credentials</h3>
+                    <MudTable Items="_mine"
+                              RowsPerPage="50"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Qualification</MudTh>
+                            <MudTh>Licence</MudTh>
+                            <MudTh>Validity</MudTh>
+                            <MudTh>Review</MudTh>
+                            <MudTh>State</MudTh>
+                            <MudTh>Credential ID</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Qualification">@context.Kind / @context.Registration</MudTd>
+                            <MudTd DataLabel="Licence">@context.Licence</MudTd>
+                            <MudTd DataLabel="Validity">@Utc(context.ValidFrom) - @Utc(context.ValidUntil)</MudTd>
+                            <MudTd DataLabel="Review">@context.Evidence</MudTd>
+                            <MudTd DataLabel="State">@(context.IdentityRetiredAt.HasValue ? "Registration Retired" : context.RevokedAt.HasValue ? "Revoked" : "Recorded - Current Eligibility Must Be Checked")</MudTd>
+                            <MudTd DataLabel="Credential ID">@context.Id</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="access-actions">
+                        <button disabled="@(_busy || Number("my-credentials") == 0)"
+                                @onclick="@(() => MoveAsync("my-credentials", -1))">Previous</button><span>Page @(Number("my-credentials") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("my-credentials"))" @onclick="@(() => MoveAsync("my-credentials", 1))">Next</button>
+                    </div>
+                    <h3>My Branch Duties</h3>
+                    <MudTable Items="_myDuties"
+                              RowsPerPage="50"
+                              Dense="true"
+                              Elevation="0">
+                        <HeaderContent>
+                            <MudTh>Branch</MudTh>
+                            <MudTh>Duty</MudTh>
+                            <MudTh>Ends</MudTh>
+                            <MudTh>State</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Branch">@context.BranchName</MudTd>
+                            <MudTd DataLabel="Duty">@context.Duty</MudTd>
+                            <MudTd DataLabel="Ends">@Utc(context.ValidUntil)</MudTd>
+                            <MudTd DataLabel="State">@(context.RevokedAt.HasValue ? "Revoked" : "Assigned")</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                    <div class="access-actions">
+                        <button disabled="@(_busy || Number("my-duties") == 0)"
+                                @onclick="@(() => MoveAsync("my-duties", -1))">Previous</button><span>Page @(Number("my-duties") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("my-duties"))" @onclick="@(() => MoveAsync("my-duties", 1))">Next</button>
+                    </div>
+                </MudTabPanel>
+                @if (Can("approve") && !Can("view"))
+                {
+                    <MudTabPanel Text="My Policy Reviews">
+                        <h3>My Designated Policy Reviews</h3><p>Prepare a separate policy for the branch and its actual practice setting. A different, named responsible professional must review it. No clinical permission or offline dispensing is granted by preparing a draft.</p>
+                        @if (Can("approve"))
+                        {
+                            <div class="access-fields">
+                                <label>My Reviewed Credential<select @bind="_approvalCredential"><option value="@Guid.Empty">Choose Your Credential</option>@foreach (var credential in _mine)
+                                        {
+                                            <option value="@credential.Id">@credential.Kind / @credential.Registration / @credential.Revision</option>
+                                        }
+                                    </select></label><label>Policy Review Evidence Reference<input maxlength="1000"
+                                                                                                   @bind="_reviewEvidence" />
+                                </label>
+                            </div>
+                        }
+                        <MudTable Items="_myPolicies"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0">
+                            <HeaderContent>
+                                <MudTh>Version / Branch</MudTh>
+                                <MudTh>Scope And Source</MudTh>
+                                <MudTh>Review</MudTh>
+                                <MudTh>Validity / State</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Version / Branch">@context.Version / @BranchName(context.BranchId)<br />@context.Id</MudTd>
+                                <MudTd DataLabel="Scope And Source">
+                                    <details><summary>Read Policy</summary><p>@context.Rules</p><p>@context.Source</p><p>Pharmacist actions: @ActionNames(context.PharmacistActions). Technologist actions: @ActionNames(context.TechnologistActions). Offline professional access disabled.</p></details>
+                                </MudTd>
+                                <MudTd DataLabel="Review">@context.ResponsibleActorId<br />@context.ReviewEvidence</MudTd>
+                                <MudTd DataLabel="Validity / State">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)<br />@PolicyState(context, Clock.GetUtcNow())</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <MudButton Disabled="@(_busy || !Can("approve") || context.ApprovedAt.HasValue || context.RevokedAt.HasValue || context.PreparedBy == AuthSession.CurrentUser?.AppUserId || context.ResponsibleActorId != AuthSession.CurrentUser?.AppUserId)"
+                                               OnClick="@(() => ApproveAsync(context.Id))">Approve My Designated Policy</MudButton>
+                                    <MudButton Disabled="@(_busy || !Can("manage") || context.RevokedAt.HasValue)"
+                                               OnClick="@(() => RevokeAsync("policies", context.Id))">Revoke Policy</MudButton>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                        <div class="access-actions">
+                            <button disabled="@(_busy || Number("my-policies") == 0)"
+                                    @onclick="@(() => MoveAsync("my-policies", -1))">Previous</button><span>Page @(Number("my-policies") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("my-policies"))" @onclick="@(() => MoveAsync("my-policies", 1))">Next</button>
+                        </div>
+                    </MudTabPanel>
+                }
+                @if (Can("view"))
+                {
+                    <MudTabPanel Text="Credentials">
+                        <h3>Reviewed Personal Licence Evidence</h3><p>Record the reviewed evidence for another named account. This records your attestation; it is not an automatic PPB registry check. Record renewals as a new revision. For a reviewed registration error or complete withdrawal, retire the identity with a reason before recording corrected evidence; its original history stays readable.</p>
+                        @if (Can("verify"))
+                        {
+                            <form @onsubmit="CredentialAsync"
+                                  @onsubmit:preventDefault>
+                                <div class="access-fields">
+                                    <label>Account ID<input maxlength="100"
+                                                            @bind="_subject" />
+                                    </label><label>Qualification<select @bind="_kind"><option>Pharmacist</option><option>PharmaceuticalTechnologist</option></select></label><label>Registration / Enrolment Number<input maxlength="100"
+                                                                                                                                                                                                                                                @bind="_registration" />
+                                    </label><label>Practice Licence Reference<input maxlength="150"
+                                                                                    @bind="_licence" />
+                                    </label><label>Private Review Evidence Reference<input maxlength="1000"
+                                                                                           @bind="_evidence" />
+                                    </label>
+                                </div>
+                                <div class="access-fields">
+                                    <label>Valid From (UTC)<input type="datetime-local"
+                                                                  @bind="_validFrom" />
+                                    </label><label>Valid Until - Exclusive (UTC)<input type="datetime-local"
+                                                                                       @bind="_validUntil" />
+                                    </label>
+                                </div>
+                                <MudButton ButtonType="ButtonType.Submit"
+                                           Disabled="_busy"
+                                           Color="Color.Success"
+                                           Variant="Variant.Filled"
+                                           StartIcon="@Icons.Material.Filled.Save">Record Reviewed Licence</MudButton>
+                            </form>
+                        }
+                        <MudTable Items="_credentials"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0">
+                            <HeaderContent>
+                                <MudTh>Account / Qualification</MudTh>
+                                <MudTh>Licence / Revision</MudTh>
+                                <MudTh>Validity</MudTh>
+                                <MudTh>Evidence / Reviewer</MudTh>
+                                <MudTh>State</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Account / Qualification">@context.ActorId<br />@context.Kind / @context.Registration</MudTd>
+                                <MudTd DataLabel="Licence / Revision">@context.Licence / @context.Revision</MudTd>
+                                <MudTd DataLabel="Validity">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)</MudTd>
+                                <MudTd DataLabel="Evidence / Reviewer">@context.Evidence<br />@context.VerifiedBy</MudTd>
+                                <MudTd DataLabel="State">@(context.IdentityRetiredAt.HasValue ? "Registration Retired" : context.RevokedAt.HasValue ? "Revoked" : "Retained")<br />@context.RevocationReason<br />@context.IdentityRetirementReason</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("verify"))"
+                                               OnClick="@(() => RevokeAsync("credentials", context.Id))">Revoke Credential</MudButton>
+                                    <MudButton Disabled="@(_busy || context.IdentityRetiredAt.HasValue || !Can("verify") || context.ActorId == AuthSession.CurrentUser?.AppUserId)"
+                                               OnClick="@(() => RetireIdentityAsync(context.IdentityId))">Retire Registration Identity</MudButton>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                        <div class="access-actions">
+                            <button disabled="@(_busy || Number("credentials") == 0)"
+                                    @onclick="@(() => MoveAsync("credentials", -1))">Previous</button><span>Page @(Number("credentials") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("credentials"))" @onclick="@(() => MoveAsync("credentials", 1))">Next</button>
+                        </div>
+                    </MudTabPanel>
+                    <MudTabPanel Text="Branch Duties">
+                        <h3>Branch Duty Assignments</h3><p>These assignments scope duties to a branch. Online permissions and professional evidence are checked separately. Revoke an old assignment before assigning the same duty again.</p>
+                        @if (Can("manage"))
+                        {
+                            <form @onsubmit="DutyAsync"
+                                  @onsubmit:preventDefault>
+                                <div class="access-fields">
+                                    <label>Branch<select @bind="_branchId"><option value="@Guid.Empty">Choose Branch</option>@foreach (var branch in _branches)
+                                            {
+                                                <option value="@branch.Id">@branch.Name</option>
+                                            }
+                                        </select></label><label>Account ID<input maxlength="100"
+                                                                                 @bind="_subject" />
+                                    </label><label>Duty<select @bind="_duty"><option>BranchManager</option><option>Professional</option><option>Cashier</option><option>Storekeeper</option><option>Finance</option></select></label><label>Duty Ends (UTC)<input type="datetime-local"
+                                                                                                                                                                                                                                                                                        @bind="_validUntil" />
+                                    </label><label>Assignment Reason<input maxlength="1000"
+                                                                           @bind="_reason" />
+                                    </label>
+                                </div>
+                                <MudButton ButtonType="ButtonType.Submit"
+                                           Disabled="_busy"
+                                           Color="Color.Success"
+                                           Variant="Variant.Filled"
+                                           StartIcon="@Icons.Material.Filled.Save">Assign Branch Duty</MudButton>
+                            </form>
+                        }
+                        <MudTable Items="_duties"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0">
+                            <HeaderContent>
+                                <MudTh>Branch / Account</MudTh>
+                                <MudTh>Duty</MudTh>
+                                <MudTh>Expiry / Reason</MudTh>
+                                <MudTh>State</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Branch / Account">@context.BranchName<br />@context.ActorId</MudTd>
+                                <MudTd DataLabel="Duty">@context.Duty</MudTd>
+                                <MudTd DataLabel="Expiry / Reason">@Utc(context.ValidUntil)<br />@context.Reason</MudTd>
+                                <MudTd DataLabel="State">@(context.RevokedAt.HasValue ? "Revoked" : "Assigned")<br />@context.RevocationReason</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("manage"))"
+                                               OnClick="@(() => RevokeAsync("duties", context.Id))">Revoke Duty</MudButton>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                        <div class="access-actions">
+                            <button disabled="@(_busy || Number("duties") == 0)"
+                                    @onclick="@(() => MoveAsync("duties", -1))">Previous</button><span>Page @(Number("duties") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("duties"))" @onclick="@(() => MoveAsync("duties", 1))">Next</button>
+                        </div>
+                    </MudTabPanel>
+                    <MudTabPanel Text="Premises">
+                        <h3>Branch Practice Evidence</h3><p>Use the actual reviewed premises licence and applicable facility category. A branch name does not establish a licensed practice setting.</p>
+                        @if (Can("verify"))
+                        {
+                            <form @onsubmit="PermitAsync"
+                                  @onsubmit:preventDefault>
+                                <div class="access-fields">
+                                    <label>Branch<select @bind="_branchId"><option value="@Guid.Empty">Choose Branch</option>@foreach (var branch in _branches)
+                                            {
+                                                <option value="@branch.Id">@branch.Name</option>
+                                            }
+                                        </select></label><label>Premises Registration<input maxlength="100"
+                                                                                            @bind="_premises" />
+                                    </label><label>Premises Licence Reference<input maxlength="150"
+                                                                                    @bind="_licence" />
+                                    </label><label>Reviewed Facility Category<input maxlength="200"
+                                                                                    @bind="_category" />
+                                    </label><label>Private Review Evidence Reference<input maxlength="1000"
+                                                                                           @bind="_evidence" />
+                                    </label>
+                                </div>
+                                <div class="access-fields">
+                                    <label>Valid From (UTC)<input type="datetime-local"
+                                                                  @bind="_validFrom" />
+                                    </label><label>Valid Until - Exclusive (UTC)<input type="datetime-local"
+                                                                                       @bind="_validUntil" />
+                                    </label>
+                                </div>
+                                <MudButton ButtonType="ButtonType.Submit"
+                                           Disabled="_busy"
+                                           Color="Color.Success"
+                                           Variant="Variant.Filled"
+                                           StartIcon="@Icons.Material.Filled.Save">Record Reviewed Premises</MudButton>
+                            </form>
+                        }
+                        <MudTable Items="_permits"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0">
+                            <HeaderContent>
+                                <MudTh>Branch / Premises</MudTh>
+                                <MudTh>Licence / Category</MudTh>
+                                <MudTh>Validity</MudTh>
+                                <MudTh>Review / State</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Branch / Premises">@BranchName(context.BranchId)<br />@context.Premises</MudTd>
+                                <MudTd DataLabel="Licence / Category">@context.Licence<br />@context.Category</MudTd>
+                                <MudTd DataLabel="Validity">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)</MudTd>
+                                <MudTd DataLabel="Review / State">@context.Evidence<br />@(context.RevokedAt.HasValue ? "Revoked" : "Retained")</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("verify"))"
+                                               OnClick="@(() => RevokeAsync("premises", context.Id))">Revoke Premises Evidence</MudButton>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                        <div class="access-actions">
+                            <button disabled="@(_busy || Number("premises") == 0)"
+                                    @onclick="@(() => MoveAsync("premises", -1))">Previous</button><span>Page @(Number("premises") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("premises"))" @onclick="@(() => MoveAsync("premises", 1))">Next</button>
+                        </div>
+                    </MudTabPanel>
+                    <MudTabPanel Text="Policies">
+                        <h3>Professional Policy Versions</h3><p>Prepare a separate policy for the branch and its actual practice setting. A different, named responsible professional must review it. No clinical permission or offline dispensing is granted by preparing a draft.</p>
+                        @if (Can("manage"))
+                        {
+                            <form @onsubmit="PolicyAsync"
+                                  @onsubmit:preventDefault>
+                                <div class="access-fields">
+                                    <label>Branch<select @bind="_branchId"><option value="@Guid.Empty">Choose Branch</option>@foreach (var branch in _branches)
+                                            {
+                                                <option value="@branch.Id">@branch.Name</option>
+                                            }
+                                        </select></label><label>Policy Version<input type="number"
+                                                                                     min="1"
+                                                                                     @bind="_version" />
+                                    </label><label>Responsible Professional Account ID<input maxlength="100"
+                                                                                             @bind="_responsible" />
+                                    </label>
+                                </div>
+                                <div class="access-fields">
+                                    <label>Valid From (UTC)<input type="datetime-local"
+                                                                  @bind="_validFrom" />
+                                    </label><label>Valid Until - Exclusive (UTC)<input type="datetime-local"
+                                                                                       @bind="_validUntil" />
+                                    </label>
+                                </div>
+                                <div class="access-fields">
+                                    <fieldset>
+                                        <legend>Pharmacist Action Scope</legend>@for (var i = 0; i < Actions.Length; i++)
+                                        {
+                                            var index = i; <label class="check">
+                                                <input type="checkbox"
+                                                       @bind="_pharmacist[index]" />@Actions[index].Label</label>
+                                        }
+                                    </fieldset>
+                                    <fieldset>
+                                        <legend>Pharmaceutical Technologist Action Scope</legend>@for (var i = 0; i < Actions.Length; i++)
+                                        {
+                                            var index = i; <label class="check">
+                                                <input type="checkbox"
+                                                       @bind="_technologist[index]" />@Actions[index].Label</label>
+                                        }
+                                    </fieldset>
+                                </div>
+                                <label>Clinical Scope, Restrictions And Review Rules<textarea rows="6" maxlength="16000" @bind="_rules"></textarea></label><label>Source And Applicable Practice Reference<textarea rows="3" maxlength="3000" @bind="_source"></textarea></label>
+                                <MudButton ButtonType="ButtonType.Submit"
+                                           Disabled="_busy"
+                                           Color="Color.Success"
+                                           Variant="Variant.Filled"
+                                           StartIcon="@Icons.Material.Filled.Save">Save Draft Policy</MudButton>
+                            </form>
+                        }
+                        @if (Can("approve"))
+                        {
+                            <div class="access-fields">
+                                <label>My Reviewed Credential<select @bind="_approvalCredential"><option value="@Guid.Empty">Choose Your Credential</option>@foreach (var credential in _mine)
+                                        {
+                                            <option value="@credential.Id">@credential.Kind / @credential.Registration / @credential.Revision</option>
+                                        }
+                                    </select></label><label>Policy Review Evidence Reference<input maxlength="1000"
+                                                                                                   @bind="_reviewEvidence" />
+                                </label>
+                            </div>
+                        }
+                        <MudTable Items="_policies"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0">
+                            <HeaderContent>
+                                <MudTh>Version / Branch</MudTh>
+                                <MudTh>Scope And Source</MudTh>
+                                <MudTh>Review</MudTh>
+                                <MudTh>Validity / State</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Version / Branch">@context.Version / @BranchName(context.BranchId)<br />@context.Id</MudTd>
+                                <MudTd DataLabel="Scope And Source">
+                                    <details><summary>Read Policy</summary><p>@context.Rules</p><p>@context.Source</p><p>Pharmacist actions: @ActionNames(context.PharmacistActions). Technologist actions: @ActionNames(context.TechnologistActions). Offline professional access disabled.</p></details>
+                                </MudTd>
+                                <MudTd DataLabel="Review">@context.ResponsibleActorId<br />@context.ReviewEvidence</MudTd>
+                                <MudTd DataLabel="Validity / State">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)<br />@PolicyState(context, Clock.GetUtcNow())</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <MudButton Disabled="@(_busy || !Can("approve") || context.ApprovedAt.HasValue || context.RevokedAt.HasValue || context.PreparedBy == AuthSession.CurrentUser?.AppUserId || context.ResponsibleActorId != AuthSession.CurrentUser?.AppUserId)"
+                                               OnClick="@(() => ApproveAsync(context.Id))">Approve My Designated Policy</MudButton>
+                                    <MudButton Disabled="@(_busy || !Can("manage") || context.RevokedAt.HasValue)"
+                                               OnClick="@(() => RevokeAsync("policies", context.Id))">Revoke Policy</MudButton>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                        <div class="access-actions">
+                            <button disabled="@(_busy || Number("policies") == 0)"
+                                    @onclick="@(() => MoveAsync("policies", -1))">Previous</button><span>Page @(Number("policies") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("policies"))" @onclick="@(() => MoveAsync("policies", 1))">Next</button>
+                        </div>
+                    </MudTabPanel>
+                    <MudTabPanel Text="Audit">
+                        <h3>Retained Access Audit</h3>
+                        <MudTable Items="_audit"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0">
+                            <HeaderContent>
+                                <MudTh>When</MudTh>
+                                <MudTh>Action</MudTh>
+                                <MudTh>Account</MudTh>
+                                <MudTh>Branch</MudTh>
+                                <MudTh>Record / Operation</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="When">@Utc(context.OccurredAt)</MudTd>
+                                <MudTd DataLabel="Action">@context.Kind</MudTd>
+                                <MudTd DataLabel="Account">@context.ActorId</MudTd>
+                                <MudTd DataLabel="Branch">@(context.BranchId.HasValue ? BranchName(context.BranchId.Value) : "Professional Identity")</MudTd>
+                                <MudTd DataLabel="Record / Operation">@context.EntityId<br />@context.Id</MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                        <div class="access-actions">
+                            <button disabled="@(_busy || Number("audit") == 0)"
+                                    @onclick="@(() => MoveAsync("audit", -1))">Previous</button><span>Page @(Number("audit") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("audit"))" @onclick="@(() => MoveAsync("audit", 1))">Next</button>
+                        </div>
+                    </MudTabPanel>
+                }
+            </MudTabs>
+            @if (Can("view"))
+            {
+                <div class="access-controls">
+                    <h3>Reference Pages And Revocation</h3><p>Each list and branch selector shows at most 50 records from its own page. Refresh before review. Record a reason before any revocation; original evidence is retained.</p>
+                    <div class="access-actions">
+                        <button disabled="@(_busy || Number("branches") == 0)"
+                                @onclick="@(() => MoveAsync("branches", -1))">Previous</button><span>Page @(Number("branches") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("branches"))" @onclick="@(() => MoveAsync("branches", 1))">Next</button>
+                    </div>
+                    <label>Revocation Reason<input maxlength="1000"
+                                                   @bind="_reason" />
+                    </label>
+                </div>
+            }
+        }
+    </MudPaper>
+</section>

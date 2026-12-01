@@ -10,7 +10,7 @@ The acceptance criterion is the minimum observable outcome rather than the compl
 
 ## Initial operating environment
 
-The target is a pharmacy chain SaaS with independent offline tills. Windows web and installed PWA operation is first for certification. The connected management portal can retain Interactive Server rendering. Tills require local execution storage and explicit sync. Other operating systems staff mobile apps customer ordering insurance SHA and broader HMIS workflows are outside initial certification.
+The target is a pharmacy chain SaaS with independent offline tills. The owner confirmed Kenya as the first pilot and target market on 1 December 2026; actual professional policy acceptance remains separate. Windows web and installed PWA operation is first for certification. The connected management portal can retain Interactive Server rendering. Tills require local execution storage and explicit sync. Other operating systems staff mobile apps customer ordering insurance SHA and broader HMIS workflows are outside initial certification.
 
 Currency defaults to KES for the pilot proposal but every monetary contract records currency. Branch timezone is configured and Nairobi is the initial regional assumption. Units tax rates and professional rules are versioned data rather than hard coded assumptions.
 

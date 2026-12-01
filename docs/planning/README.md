@@ -8,7 +8,7 @@ LlanPharm is a pharmacy chain SaaS with tenant isolation, multiple branches and 
 
 Start with the [current delivery checklist in 09](09-Delivery-and-Decisions.md#current-delivery-checklist). It lists M1-M6 locally verified slices, the remaining M7-M19 work packages, their dependencies and exit evidence, and the concrete next M7 checklist. The [96-row requirement ledger in 08](08-Verification-and-Traceability.md#traceability-matrix) shows partial/open evidence and remaining milestone ownership for each SRS ID. Development records are implementation/evidence details, not an alphabetical task queue.
 
-Current next work: **M7 professional policy and branch-scoped professional authorization - definition/review**. Inventory staff authorization from M6 does not confer pharmacist authority. Professional policy remains with the named review owner; later rows are planned and do not imply completed acceptance.
+Current work: **M7.1 professional policy and branch authority - locally verified; M7.2 Kenya pilot professional review open**. Inventory staff authorization from M6 does not confer pharmacist authority. Professional policy remains with the named review owner; later rows are planned and do not imply completed acceptance.
 
 ## Reading order
 
@@ -47,4 +47,4 @@ The next revision must record accepted changes in the decision register. A requi
 
 At publication, this document pack represented requirements and design only. The renamed repository now exists; current implementation and pending acceptance work are tracked in the linked evidence record.
 
-Current implementation checkpoint: [offline staff and consumption reconciliation](../development/offline-staff-and-consumption.md), following [unused stock budget returns](../development/unused-stock-budget-returns.md), following [signed stock allocations](../development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](../development/catalog-stock-foundation.md), following [chain, branch and till enrollment](../development/branch-till-enrollment.md). This supplements the frozen requirements pack with tested implementation behavior and remaining release boundaries.
+Current engineering checkpoint: [Kenya professional policy and branch authority](../development/professional-branch-authority.md), with actual pilot review open. Prior checkpoint: [offline staff and consumption reconciliation](../development/offline-staff-and-consumption.md), following [unused stock budget returns](../development/unused-stock-budget-returns.md), following [signed stock allocations](../development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](../development/catalog-stock-foundation.md), following [chain, branch and till enrollment](../development/branch-till-enrollment.md). This supplements the frozen requirements pack with tested implementation behavior and remaining release boundaries.
