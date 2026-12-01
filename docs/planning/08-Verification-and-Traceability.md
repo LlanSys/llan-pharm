@@ -1,113 +1,117 @@
 # LlanPharm Verification and Traceability Plan
 
-Version 0.1 | 29 November 2026 | Status Planned verification | Document VTP
+Requirements baseline 0.1 | 29 November 2026 | Coverage ledger updated 1 December 2026 | Document VTP
 
 ## Purpose and evidence status
 
-This plan maps every SRS requirement to a BRS outcome design document and minimum acceptance test. It adds end to end failure scenarios that cross feature boundaries. All entries are planned and unexecuted. Documentation validation checks identifiers links and coverage; it is not application acceptance.
+This plan maps every SRS requirement to a BRS outcome design document and minimum acceptance test. It adds end to end failure scenarios that cross feature boundaries. The original scenarios are acceptance obligations. The current matrix records bounded local evidence and remaining milestone gates; it does not mark every scenario executed or every requirement accepted. Follow the [current delivery checklist](09-Delivery-and-Decisions.md#current-delivery-checklist) for work order. Documentation checks validate identifiers, links and coverage only.
 
 Use unit tests for domain invariants integration tests for real provider database transactions and API authority browser tests for the PWA and manual or automated device tests for storage printing and recovery. Professional review validates enabled clinical and financial policy. Provider sandbox and production acceptance are separate evidence categories.
 
 ## Traceability matrix
 
-| Requirement | Business | Design | Acceptance test |
-| --- | --- | --- | --- |
-| SRS-TEN-01 | BR 01 | 03-ISD | AT-TEN-01 |
-| SRS-TEN-02 | BR 01 | 03-ISD | AT-TEN-02 |
-| SRS-TEN-03 | BR 01 | 03-ISD | AT-TEN-03 |
-| SRS-TEN-04 | BR 15 | 03-ISD | AT-TEN-04 |
-| SRS-TEN-05 | BR 06 | 03-ISD | AT-TEN-05 |
-| SRS-TEN-06 | BR 13 | 03-ISD | AT-TEN-06 |
-| SRS-TEN-07 | BR 15 | 03-ISD | AT-TEN-07 |
-| SRS-TEN-08 | BR 12 | 03-ISD | AT-TEN-08 |
-| SRS-TEN-09 | BR 15 | 09-Delivery-and-Decisions | AT-TEN-09 |
-| SRS-CAT-01 | BR 02 | 04-Domain-and-Data | AT-CAT-01 |
-| SRS-CAT-02 | BR 02 | 04-Domain-and-Data | AT-CAT-02 |
-| SRS-CAT-03 | BR 02 | 04-Domain-and-Data | AT-CAT-03 |
-| SRS-CAT-04 | BR 03 | 04-Domain-and-Data | AT-CAT-04 |
-| SRS-CAT-05 | BR 02 | 04-Domain-and-Data | AT-CAT-05 |
-| SRS-CAT-06 | BR 02 | 04-Domain-and-Data | AT-CAT-06 |
-| SRS-CAT-07 | BR 02 | 04-Domain-and-Data | AT-CAT-07 |
-| SRS-CAT-08 | BR 02 | 04-Domain-and-Data | AT-CAT-08 |
-| SRS-CLI-01 | BR 03 | 04-Domain-and-Data | AT-CLI-01 |
-| SRS-CLI-02 | BR 03 | 04-Domain-and-Data | AT-CLI-02 |
-| SRS-CLI-03 | BR 03 | 04-Domain-and-Data | AT-CLI-03 |
-| SRS-CLI-04 | BR 03 | 04-Domain-and-Data | AT-CLI-04 |
-| SRS-CLI-05 | BR 03 | 04-Domain-and-Data | AT-CLI-05 |
-| SRS-CLI-06 | BR 03 | 04-Domain-and-Data | AT-CLI-06 |
-| SRS-CLI-07 | BR 03 | 04-Domain-and-Data | AT-CLI-07 |
-| SRS-CLI-08 | BR 03 | 04-Domain-and-Data | AT-CLI-08 |
-| SRS-CLI-09 | BR 17 | 04-Domain-and-Data | AT-CLI-09 |
-| SRS-CLI-10 | BR 03 | 04-Domain-and-Data | AT-CLI-10 |
-| SRS-PUR-01 | BR 04 | 04-Domain-and-Data | AT-PUR-01 |
-| SRS-PUR-02 | BR 04 | 04-Domain-and-Data | AT-PUR-02 |
-| SRS-PUR-03 | BR 04 | 04-Domain-and-Data | AT-PUR-03 |
-| SRS-PUR-04 | BR 10 | 04-Domain-and-Data | AT-PUR-04 |
-| SRS-PUR-05 | BR 10 | 04-Domain-and-Data | AT-PUR-05 |
-| SRS-PUR-06 | BR 04 | 04-Domain-and-Data | AT-PUR-06 |
-| SRS-PUR-07 | BR 18 | 04-Domain-and-Data | AT-PUR-07 |
-| SRS-INV-01 | BR 05 | 05-Offline-and-Synchronization | AT-INV-01 |
-| SRS-INV-02 | BR 05 | 05-Offline-and-Synchronization | AT-INV-02 |
-| SRS-INV-03 | BR 05 | 05-Offline-and-Synchronization | AT-INV-03 |
-| SRS-INV-04 | BR 06 | 05-Offline-and-Synchronization | AT-INV-04 |
-| SRS-INV-05 | BR 06 | 05-Offline-and-Synchronization | AT-INV-05 |
-| SRS-INV-06 | BR 05 | 05-Offline-and-Synchronization | AT-INV-06 |
-| SRS-INV-07 | BR 05 | 05-Offline-and-Synchronization | AT-INV-07 |
-| SRS-INV-08 | BR 05 | 05-Offline-and-Synchronization | AT-INV-08 |
-| SRS-INV-09 | BR 11 | 05-Offline-and-Synchronization | AT-INV-09 |
-| SRS-SAL-01 | BR 07 | 04-Domain-and-Data | AT-SAL-01 |
-| SRS-SAL-02 | BR 07 | 04-Domain-and-Data | AT-SAL-02 |
-| SRS-SAL-03 | BR 07 | 04-Domain-and-Data | AT-SAL-03 |
-| SRS-SAL-04 | BR 06 | 04-Domain-and-Data | AT-SAL-04 |
-| SRS-SAL-05 | BR 16 | 04-Domain-and-Data | AT-SAL-05 |
-| SRS-SAL-06 | BR 10 | 04-Domain-and-Data | AT-SAL-06 |
-| SRS-SAL-07 | BR 05 | 04-Domain-and-Data | AT-SAL-07 |
-| SRS-PAY-01 | BR 08 | 06-Interface-and-Integration | AT-PAY-01 |
-| SRS-PAY-02 | BR 08 | 06-Interface-and-Integration | AT-PAY-02 |
-| SRS-PAY-03 | BR 08 | 06-Interface-and-Integration | AT-PAY-03 |
-| SRS-PAY-04 | BR 08 | 06-Interface-and-Integration | AT-PAY-04 |
-| SRS-PAY-05 | BR 08 | 06-Interface-and-Integration | AT-PAY-05 |
-| SRS-PAY-06 | BR 08 | 06-Interface-and-Integration | AT-PAY-06 |
-| SRS-PAY-07 | BR 08 | 06-Interface-and-Integration | AT-PAY-07 |
-| SRS-PAY-08 | BR 10 | 06-Interface-and-Integration | AT-PAY-08 |
-| SRS-PAY-09 | BR 08 | 06-Interface-and-Integration | AT-PAY-09 |
-| SRS-PAY-10 | BR 11 | 06-Interface-and-Integration | AT-PAY-10 |
-| SRS-FIN-01 | BR 10 | 04-Domain-and-Data | AT-FIN-01 |
-| SRS-FIN-02 | BR 10 | 04-Domain-and-Data | AT-FIN-02 |
-| SRS-FIN-03 | BR 10 | 04-Domain-and-Data | AT-FIN-03 |
-| SRS-FIN-04 | BR 10 | 04-Domain-and-Data | AT-FIN-04 |
-| SRS-FIN-05 | BR 09 | 04-Domain-and-Data | AT-FIN-05 |
-| SRS-FIN-06 | BR 09 | 04-Domain-and-Data | AT-FIN-06 |
-| SRS-FIN-07 | BR 09 | 04-Domain-and-Data | AT-FIN-07 |
-| SRS-FIN-08 | BR 10 | 04-Domain-and-Data | AT-FIN-08 |
-| SRS-SYN-01 | BR 06 | 05-Offline-and-Synchronization | AT-SYN-01 |
-| SRS-SYN-02 | BR 06 | 05-Offline-and-Synchronization | AT-SYN-02 |
-| SRS-SYN-03 | BR 06 | 05-Offline-and-Synchronization | AT-SYN-03 |
-| SRS-SYN-04 | BR 12 | 05-Offline-and-Synchronization | AT-SYN-04 |
-| SRS-SYN-05 | BR 06 | 05-Offline-and-Synchronization | AT-SYN-05 |
-| SRS-SYN-06 | BR 13 | 05-Offline-and-Synchronization | AT-SYN-06 |
-| SRS-SYN-07 | BR 13 | 05-Offline-and-Synchronization | AT-SYN-07 |
-| SRS-SYN-08 | BR 17 | 05-Offline-and-Synchronization | AT-SYN-08 |
-| SRS-SYN-09 | BR 13 | 05-Offline-and-Synchronization | AT-SYN-09 |
-| SRS-SYN-10 | BR 11 | 05-Offline-and-Synchronization | AT-SYN-10 |
-| SRS-SEC-01 | BR 12 | 07-Security-and-Operations | AT-SEC-01 |
-| SRS-SEC-02 | BR 12 | 07-Security-and-Operations | AT-SEC-02 |
-| SRS-SEC-03 | BR 12 | 07-Security-and-Operations | AT-SEC-03 |
-| SRS-SEC-04 | BR 12 | 07-Security-and-Operations | AT-SEC-04 |
-| SRS-SEC-05 | BR 12 | 07-Security-and-Operations | AT-SEC-05 |
-| SRS-SEC-06 | BR 12 | 07-Security-and-Operations | AT-SEC-06 |
-| SRS-SEC-07 | BR 11 | 07-Security-and-Operations | AT-SEC-07 |
-| SRS-SEC-08 | BR 13 | 07-Security-and-Operations | AT-SEC-08 |
-| SRS-NFR-01 | BR 16 | 08-Verification-and-Traceability | AT-NFR-01 |
-| SRS-NFR-02 | BR 11 | 08-Verification-and-Traceability | AT-NFR-02 |
-| SRS-NFR-03 | BR 06 | 08-Verification-and-Traceability | AT-NFR-03 |
-| SRS-NFR-04 | BR 16 | 08-Verification-and-Traceability | AT-NFR-04 |
-| SRS-NFR-05 | BR 13 | 08-Verification-and-Traceability | AT-NFR-05 |
-| SRS-NFR-06 | BR 13 | 08-Verification-and-Traceability | AT-NFR-06 |
-| SRS-NFR-07 | BR 14 | 08-Verification-and-Traceability | AT-NFR-07 |
-| SRS-NFR-08 | BR 05 | 08-Verification-and-Traceability | AT-NFR-08 |
-| SRS-NFR-09 | BR 13 | 08-Verification-and-Traceability | AT-NFR-09 |
-| SRS-NFR-10 | BR 17 | 08-Verification-and-Traceability | AT-NFR-10 |
+Every SRS requirement has an acceptance ID, current evidence status and remaining milestone owner(s). **Partial** means a linked local slice covers part of the requirement; **Open** means complete product acceptance is unrecorded, including where inherited platform code already exists. No full requirement or release acceptance is asserted by these statuses. M1-M6 evidence is dated and must be revalidated when affected runtime code changes. Planned M7-M19 gates are defined in [09](09-Delivery-and-Decisions.md#remaining-work-checklist); their numbers identify work packages, not delivery stages.
+
+The first four columns preserve the original requirement/business/design/acceptance mapping. The last column identifies the remaining work packages, whose exit criteria explain what is still needed. Each parent milestone must expand its own SRS acceptance cases before implementation. This ledger allocates remaining scope; it is not a fresh audit of all inherited platform behavior.
+
+| Requirement | Business | Design | Acceptance test | Current evidence / status | Remaining milestone gates |
+| --- | --- | --- | --- | --- | --- |
+| SRS-TEN-01 | BR 01 | 03-ISD | AT-TEN-01 | Partial - [M2](../development/branch-till-enrollment.md), [M3](../development/catalog-stock-foundation.md), [M6](../development/offline-staff-and-consumption.md): tenant-bound Operations/enrollment checks | [M17](09-Delivery-and-Decisions.md#remaining-work-checklist), [M19](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-TEN-02 | BR 01 | 03-ISD | AT-TEN-02 | Partial - [M6](../development/offline-staff-and-consumption.md): assigned staff key bound to a branch; full branch roles open | [M7](09-Delivery-and-Decisions.md#remaining-work-checklist), [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-TEN-03 | BR 01 | 03-ISD | AT-TEN-03 | Partial - [M3](../development/catalog-stock-foundation.md): branch ownership and stock fences; merchant/fiscal scope open | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M14](09-Delivery-and-Decisions.md#remaining-work-checklist), [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-TEN-04 | BR 15 | 03-ISD | AT-TEN-04 | Partial - [M2](../development/branch-till-enrollment.md): key-bound online enrollment; recovery epoch acceptance open | [M16](09-Delivery-and-Decisions.md#remaining-work-checklist), [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-TEN-05 | BR 06 | 03-ISD | AT-TEN-05 | Partial - [M1](../development/offline-till-foundation.md), [M6](../development/offline-staff-and-consumption.md): independent local primitives/stock use; checkout/print open | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M18](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-TEN-06 | BR 13 | 03-ISD | AT-TEN-06 | Partial - [M2](../development/branch-till-enrollment.md), [M4](../development/signed-stock-allocations.md), [M6](../development/offline-staff-and-consumption.md): revocation retains unknown holds; replacement workflow open | [M16](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-TEN-07 | BR 15 | 03-ISD | AT-TEN-07 | Open - full product acceptance unrecorded | [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-TEN-08 | BR 12 | 03-ISD | AT-TEN-08 | Partial - [M2](../development/branch-till-enrollment.md), [M6](../development/offline-staff-and-consumption.md): chain permissions and technical staff scope; professional/finance roles open | [M7](09-Delivery-and-Decisions.md#remaining-work-checklist), [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-TEN-09 | BR 15 | 09-Delivery-and-Decisions | AT-TEN-09 | Open - full product acceptance unrecorded | [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CAT-01 | BR 02 | 04-Domain-and-Data | AT-CAT-01 | Partial - [M3](../development/catalog-stock-foundation.md): structured local formulation | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CAT-02 | BR 02 | 04-Domain-and-Data | AT-CAT-02 | Partial - [M3](../development/catalog-stock-foundation.md): local product/pack/barcode | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CAT-03 | BR 02 | 04-Domain-and-Data | AT-CAT-03 | Partial - [M3](../development/catalog-stock-foundation.md): exact base-unit conversion | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CAT-04 | BR 03 | 04-Domain-and-Data | AT-CAT-04 | Open - full product acceptance unrecorded | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist), [M9](09-Delivery-and-Decisions.md#remaining-work-checklist), [M10](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CAT-05 | BR 02 | 04-Domain-and-Data | AT-CAT-05 | Partial - [M3](../development/catalog-stock-foundation.md): local review/provenance; licensed master release open | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist), [M9](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CAT-06 | BR 02 | 04-Domain-and-Data | AT-CAT-06 | Partial - [M3](../development/catalog-stock-foundation.md): controlled local additions; global promotion acceptance open | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CAT-07 | BR 02 | 04-Domain-and-Data | AT-CAT-07 | Partial - [M3](../development/catalog-stock-foundation.md): basic restrictions; complete effective-dated lifecycle open | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist), [M14](09-Delivery-and-Decisions.md#remaining-work-checklist), [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CAT-08 | BR 02 | 04-Domain-and-Data | AT-CAT-08 | Open - full product acceptance unrecorded | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CLI-01 | BR 03 | 04-Domain-and-Data | AT-CLI-01 | Open - full product acceptance unrecorded | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CLI-02 | BR 03 | 04-Domain-and-Data | AT-CLI-02 | Open - full product acceptance unrecorded | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CLI-03 | BR 03 | 04-Domain-and-Data | AT-CLI-03 | Open - full product acceptance unrecorded | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CLI-04 | BR 03 | 04-Domain-and-Data | AT-CLI-04 | Open - full product acceptance unrecorded | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CLI-05 | BR 03 | 04-Domain-and-Data | AT-CLI-05 | Open - full product acceptance unrecorded | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CLI-06 | BR 03 | 04-Domain-and-Data | AT-CLI-06 | Open - full product acceptance unrecorded | [M7](09-Delivery-and-Decisions.md#remaining-work-checklist), [M8](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CLI-07 | BR 03 | 04-Domain-and-Data | AT-CLI-07 | Open - full product acceptance unrecorded | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist), [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CLI-08 | BR 03 | 04-Domain-and-Data | AT-CLI-08 | Open - full product acceptance unrecorded | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CLI-09 | BR 17 | 04-Domain-and-Data | AT-CLI-09 | Open - full product acceptance unrecorded | [M7](09-Delivery-and-Decisions.md#remaining-work-checklist), [M8](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-CLI-10 | BR 03 | 04-Domain-and-Data | AT-CLI-10 | Open - full product acceptance unrecorded | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PUR-01 | BR 04 | 04-Domain-and-Data | AT-PUR-01 | Open - full product acceptance unrecorded | [M12](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PUR-02 | BR 04 | 04-Domain-and-Data | AT-PUR-02 | Open - full product acceptance unrecorded | [M12](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PUR-03 | BR 04 | 04-Domain-and-Data | AT-PUR-03 | Open - full product acceptance unrecorded | [M12](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PUR-04 | BR 10 | 04-Domain-and-Data | AT-PUR-04 | Open - full product acceptance unrecorded | [M12](09-Delivery-and-Decisions.md#remaining-work-checklist), [M13](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PUR-05 | BR 10 | 04-Domain-and-Data | AT-PUR-05 | Open - full product acceptance unrecorded | [M12](09-Delivery-and-Decisions.md#remaining-work-checklist), [M13](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PUR-06 | BR 04 | 04-Domain-and-Data | AT-PUR-06 | Open - full product acceptance unrecorded | [M12](09-Delivery-and-Decisions.md#remaining-work-checklist), [M13](09-Delivery-and-Decisions.md#remaining-work-checklist), [M14](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PUR-07 | BR 18 | 04-Domain-and-Data | AT-PUR-07 | Partial - [M3](../development/catalog-stock-foundation.md): reviewed physical opening quantities; financial balances open | [M12](09-Delivery-and-Decisions.md#remaining-work-checklist), [M13](09-Delivery-and-Decisions.md#remaining-work-checklist), [M19](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-INV-01 | BR 05 | 05-Offline-and-Synchronization | AT-INV-01 | Partial - [M3](../development/catalog-stock-foundation.md), [M6](../development/offline-staff-and-consumption.md): physical movement/projection reconciliation | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist), [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M13](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-INV-02 | BR 05 | 05-Offline-and-Synchronization | AT-INV-02 | Partial - [M3](../development/catalog-stock-foundation.md), [M4](../development/signed-stock-allocations.md), [M6](../development/offline-staff-and-consumption.md): batch restrictions/expiry/quarantine and downloaded grant status | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist), [M9](09-Delivery-and-Decisions.md#remaining-work-checklist), [M14](09-Delivery-and-Decisions.md#remaining-work-checklist), [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-INV-03 | BR 05 | 05-Offline-and-Synchronization | AT-INV-03 | Open - full product acceptance unrecorded | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist), [M10](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-INV-04 | BR 06 | 05-Offline-and-Synchronization | AT-INV-04 | Partial - [M4](../development/signed-stock-allocations.md), [M6](../development/offline-staff-and-consumption.md): finite reservation and technical quantity consumption; sale integration open | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M16](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-INV-05 | BR 06 | 05-Offline-and-Synchronization | AT-INV-05 | Partial - [M5](../development/unused-stock-budget-returns.md), [M6](../development/offline-staff-and-consumption.md): unused return and consumed final-watermark settlement; loss/restore open | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M16](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-INV-06 | BR 05 | 05-Offline-and-Synchronization | AT-INV-06 | Partial - [M3](../development/catalog-stock-foundation.md): same-owner transfer custody/partial receipt | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-INV-07 | BR 05 | 05-Offline-and-Synchronization | AT-INV-07 | Partial - [M3](../development/catalog-stock-foundation.md): reviewed adjustments/stale positions; blind stocktake open | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-INV-08 | BR 05 | 05-Offline-and-Synchronization | AT-INV-08 | Partial - [M3](../development/catalog-stock-foundation.md): restriction/quarantine primitives; recall exposure/returns open | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist), [M14](09-Delivery-and-Decisions.md#remaining-work-checklist), [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-INV-09 | BR 11 | 05-Offline-and-Synchronization | AT-INV-09 | Open - full product acceptance unrecorded | [M9](09-Delivery-and-Decisions.md#remaining-work-checklist), [M12](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SAL-01 | BR 07 | 04-Domain-and-Data | AT-SAL-01 | Open - full product acceptance unrecorded | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SAL-02 | BR 07 | 04-Domain-and-Data | AT-SAL-02 | Open - full product acceptance unrecorded | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SAL-03 | BR 07 | 04-Domain-and-Data | AT-SAL-03 | Open - full product acceptance unrecorded | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SAL-04 | BR 06 | 04-Domain-and-Data | AT-SAL-04 | Open - full product acceptance unrecorded | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M11](09-Delivery-and-Decisions.md#remaining-work-checklist), [M13](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SAL-05 | BR 16 | 04-Domain-and-Data | AT-SAL-05 | Open - full product acceptance unrecorded | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SAL-06 | BR 10 | 04-Domain-and-Data | AT-SAL-06 | Open - full product acceptance unrecorded | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M14](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SAL-07 | BR 05 | 04-Domain-and-Data | AT-SAL-07 | Open - full product acceptance unrecorded | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PAY-01 | BR 08 | 06-Interface-and-Integration | AT-PAY-01 | Open - full product acceptance unrecorded | [M11](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PAY-02 | BR 08 | 06-Interface-and-Integration | AT-PAY-02 | Open - full product acceptance unrecorded | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M11](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PAY-03 | BR 08 | 06-Interface-and-Integration | AT-PAY-03 | Open - full product acceptance unrecorded | [M11](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PAY-04 | BR 08 | 06-Interface-and-Integration | AT-PAY-04 | Open - full product acceptance unrecorded | [M11](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PAY-05 | BR 08 | 06-Interface-and-Integration | AT-PAY-05 | Open - full product acceptance unrecorded | [M11](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PAY-06 | BR 08 | 06-Interface-and-Integration | AT-PAY-06 | Open - full product acceptance unrecorded | [M11](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PAY-07 | BR 08 | 06-Interface-and-Integration | AT-PAY-07 | Open - full product acceptance unrecorded | [M11](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PAY-08 | BR 10 | 06-Interface-and-Integration | AT-PAY-08 | Open - full product acceptance unrecorded | [M11](09-Delivery-and-Decisions.md#remaining-work-checklist), [M13](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PAY-09 | BR 08 | 06-Interface-and-Integration | AT-PAY-09 | Open - full product acceptance unrecorded | [M11](09-Delivery-and-Decisions.md#remaining-work-checklist), [M14](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-PAY-10 | BR 11 | 06-Interface-and-Integration | AT-PAY-10 | Open - full product acceptance unrecorded | [M11](09-Delivery-and-Decisions.md#remaining-work-checklist), [M13](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-FIN-01 | BR 10 | 04-Domain-and-Data | AT-FIN-01 | Open - full product acceptance unrecorded | [M13](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-FIN-02 | BR 10 | 04-Domain-and-Data | AT-FIN-02 | Open - full product acceptance unrecorded | [M13](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-FIN-03 | BR 10 | 04-Domain-and-Data | AT-FIN-03 | Open - full product acceptance unrecorded | [M13](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-FIN-04 | BR 10 | 04-Domain-and-Data | AT-FIN-04 | Open - full product acceptance unrecorded | [M13](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-FIN-05 | BR 09 | 04-Domain-and-Data | AT-FIN-05 | Open - full product acceptance unrecorded | [M14](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-FIN-06 | BR 09 | 04-Domain-and-Data | AT-FIN-06 | Open - full product acceptance unrecorded | [M14](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-FIN-07 | BR 09 | 04-Domain-and-Data | AT-FIN-07 | Open - full product acceptance unrecorded | [M14](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-FIN-08 | BR 10 | 04-Domain-and-Data | AT-FIN-08 | Open - full product acceptance unrecorded | [M13](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SYN-01 | BR 06 | 05-Offline-and-Synchronization | AT-SYN-01 | Partial - [M1](../development/offline-till-foundation.md), [M6](../development/offline-staff-and-consumption.md): durable primitive/quantity outbox; complete sales open | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SYN-02 | BR 06 | 05-Offline-and-Synchronization | AT-SYN-02 | Partial - [M6](../development/offline-staff-and-consumption.md): quantity replay/changed-content denial | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SYN-03 | BR 06 | 05-Offline-and-Synchronization | AT-SYN-03 | Partial - [M6](../development/offline-staff-and-consumption.md): window quantity sequence/hash; sale/return dependencies open | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SYN-04 | BR 12 | 05-Offline-and-Synchronization | AT-SYN-04 | Open - full product acceptance unrecorded | [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SYN-05 | BR 06 | 05-Offline-and-Synchronization | AT-SYN-05 | Partial - [M6](../development/offline-staff-and-consumption.md): foreground quantity synchronization/reconnect | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SYN-06 | BR 13 | 05-Offline-and-Synchronization | AT-SYN-06 | Partial - [M1](../development/offline-till-foundation.md), [M6](../development/offline-staff-and-consumption.md): injected storage fault rollback; actual quota/disk open | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SYN-07 | BR 13 | 05-Offline-and-Synchronization | AT-SYN-07 | Open - full product acceptance unrecorded | [M15](09-Delivery-and-Decisions.md#remaining-work-checklist), [M18](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SYN-08 | BR 17 | 05-Offline-and-Synchronization | AT-SYN-08 | Partial - [M6](../development/offline-staff-and-consumption.md): divergence blocks work; responsible review workflow open | [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SYN-09 | BR 13 | 05-Offline-and-Synchronization | AT-SYN-09 | Partial - [M4](../development/signed-stock-allocations.md), [M6](../development/offline-staff-and-consumption.md): ordinary clock/watermark fences; restored/lost-device recovery open | [M16](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SYN-10 | BR 11 | 05-Offline-and-Synchronization | AT-SYN-10 | Partial - [M6](../development/offline-staff-and-consumption.md): local/accepted quantity status; accounting/fiscal status open | [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M15](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SEC-01 | BR 12 | 07-Security-and-Operations | AT-SEC-01 | Partial - [M2](../development/branch-till-enrollment.md), [M6](../development/offline-staff-and-consumption.md): online MFA/permission checks for implemented Operations routes | [M7](09-Delivery-and-Decisions.md#remaining-work-checklist), [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SEC-02 | BR 12 | 07-Security-and-Operations | AT-SEC-02 | Partial - [M6](../development/offline-staff-and-consumption.md): bounded inventory staff key/unlock; professional policy open | [M7](09-Delivery-and-Decisions.md#remaining-work-checklist), [M8](09-Delivery-and-Decisions.md#remaining-work-checklist), [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SEC-03 | BR 12 | 07-Security-and-Operations | AT-SEC-03 | Open - full product acceptance unrecorded | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist), [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SEC-04 | BR 12 | 07-Security-and-Operations | AT-SEC-04 | Partial - [M2](../development/branch-till-enrollment.md): enrollment downloads no patient data; clinical cache policy open | [M8](09-Delivery-and-Decisions.md#remaining-work-checklist), [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SEC-05 | BR 12 | 07-Security-and-Operations | AT-SEC-05 | Partial - [M3](../development/catalog-stock-foundation.md), [M6](../development/offline-staff-and-consumption.md): named stock/source and signed consumption actor | [M7](09-Delivery-and-Decisions.md#remaining-work-checklist), [M14](09-Delivery-and-Decisions.md#remaining-work-checklist), [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SEC-06 | BR 12 | 07-Security-and-Operations | AT-SEC-06 | Partial - [M2](../development/branch-till-enrollment.md), [M4](../development/signed-stock-allocations.md), [M6](../development/offline-staff-and-consumption.md): implemented proof/body logging exclusions; full product telemetry open | [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SEC-07 | BR 11 | 07-Security-and-Operations | AT-SEC-07 | Open - full product acceptance unrecorded | [M13](09-Delivery-and-Decisions.md#remaining-work-checklist), [M15](09-Delivery-and-Decisions.md#remaining-work-checklist), [M17](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-SEC-08 | BR 13 | 07-Security-and-Operations | AT-SEC-08 | Open - full product acceptance unrecorded | [M16](09-Delivery-and-Decisions.md#remaining-work-checklist), [M19](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-NFR-01 | BR 16 | 08-Verification-and-Traceability | AT-NFR-01 | Open - full product acceptance unrecorded | [M18](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-NFR-02 | BR 11 | 08-Verification-and-Traceability | AT-NFR-02 | Open - full product acceptance unrecorded | [M18](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-NFR-03 | BR 06 | 08-Verification-and-Traceability | AT-NFR-03 | Partial - [M4](../development/signed-stock-allocations.md), [M6](../development/offline-staff-and-consumption.md): 12-hour maximum; defined outage workload not measured | [M18](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-NFR-04 | BR 16 | 08-Verification-and-Traceability | AT-NFR-04 | Open - full product acceptance unrecorded | [M18](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-NFR-05 | BR 13 | 08-Verification-and-Traceability | AT-NFR-05 | Open - full product acceptance unrecorded | [M16](09-Delivery-and-Decisions.md#remaining-work-checklist), [M19](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-NFR-06 | BR 13 | 08-Verification-and-Traceability | AT-NFR-06 | Open - full product acceptance unrecorded | [M18](09-Delivery-and-Decisions.md#remaining-work-checklist), [M19](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-NFR-07 | BR 14 | 08-Verification-and-Traceability | AT-NFR-07 | Partial - [M1](../development/offline-till-foundation.md), [M6](../development/offline-staff-and-consumption.md): .NET 10 and tested architecture boundaries; DEC 16 remains open | [M7](09-Delivery-and-Decisions.md#remaining-work-checklist), [M10](09-Delivery-and-Decisions.md#remaining-work-checklist), [M18](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-NFR-08 | BR 05 | 08-Verification-and-Traceability | AT-NFR-08 | Partial - [M3](../development/catalog-stock-foundation.md), [M4](../development/signed-stock-allocations.md), [M6](../development/offline-staff-and-consumption.md): bounded quantity queries/concurrency; checkout/report profiling open | [M18](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-NFR-09 | BR 13 | 08-Verification-and-Traceability | AT-NFR-09 | Open - full product acceptance unrecorded | [M15](09-Delivery-and-Decisions.md#remaining-work-checklist), [M18](09-Delivery-and-Decisions.md#remaining-work-checklist) |
+| SRS-NFR-10 | BR 17 | 08-Verification-and-Traceability | AT-NFR-10 | Partial - [M1](../development/offline-till-foundation.md), [M2](../development/branch-till-enrollment.md), [M3](../development/catalog-stock-foundation.md), [M4](../development/signed-stock-allocations.md), [M5](../development/unused-stock-budget-returns.md), [M6](../development/offline-staff-and-consumption.md): local evidence/limits recorded; release sign-off open | [M19](09-Delivery-and-Decisions.md#remaining-work-checklist) |
 
 Each acceptance test is defined beside its requirement in the SRS. The associated design is the primary owner; cross cutting controls also apply. A row establishes coverage intent rather than a passing result.
 

@@ -6,7 +6,7 @@ Version 0.1 | 29 November 2026 | Status Proposed baseline | Document SRS
 
 This specification translates the BRS into observable software requirements. Each record has a stable identifier priority business parent design owner and acceptance criterion. Initial production requires Must items unless a scoped release change is recorded. Should items require explicit scheduling or deferral. Numeric targets and policy choices remain proposed until their decision records are resolved.
 
-The acceptance criterion is the minimum observable outcome rather than the complete test suite. The verification plan adds adversarial concurrency integration and recovery scenarios. No tests described here have been executed. A completed local sale a cloud accepted sale an accounting posted sale and an accepted fiscal invoice are distinct states.
+The acceptance criterion is the minimum observable outcome rather than the complete test suite. The verification plan adds adversarial concurrency integration and recovery scenarios. This baseline originally recorded proposed acceptance criteria. Current bounded implementation evidence and remaining acceptance gates are maintained in [08 Verification and Traceability](08-Verification-and-Traceability.md#traceability-matrix); wording a criterion here does not mark it passed. A completed local sale a cloud accepted sale an accounting posted sale and an accepted fiscal invoice are distinct states.
 
 ## Initial operating environment
 

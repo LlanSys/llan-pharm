@@ -1,8 +1,10 @@
 # LlanPharm - Living Architecture And Delivery Plan
 
+> **Product work order:** [09 current delivery checklist](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) is the single product queue. M1-M6 are locally verified within scope; next is **M7 professional policy and branch-scoped professional authorization - definition/review**. See [08 requirement coverage](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) for remaining SRS gates. The inherited template plans below remain historical/reference material.
+
 > Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. Latest implemented product milestone: [offline staff authorization and consumption reconciliation](docs/development/offline-staff-and-consumption.md), following [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
 
-> Active SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
+> Inherited SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
 
 > Current starter baseline: IAM, Shared and ControlPlane only. The historical roadmap below records earlier implementation decisions; it does not require retention of removed business contexts. The active refactor/certification status is [domain-neutral-refactor-plan.md](docs/architecture/domain-neutral-refactor-plan.md). Six InitialStarter migrations target fresh databases only.
 
@@ -13,7 +15,7 @@
 
 > Last updated: 2026-12-01
 >
-> This file is the canonical roadmap for the LlanPharm solution.
+> This file retains solution architecture guardrails and historical roadmap entries; document 09 owns the active product delivery checklist.
 > It defines the architectural guardrails, execution order, and production-hardening specifications.
 > Update it at the end of every meaningful work session.
 
@@ -457,3 +459,7 @@ Guide: [owner operator checklist](docs/development/operator-acceptance-two-tenan
 ## Local operator acceptance (2026-11-15)
 
 Protected, audited platform staff administration and nine local QA operators are implemented. Two pooled customers completed KYC, invitations, MFA and limited-member setup through real product operations. Cache execution context, permission navigation/projection, proxy identity boundaries and sanitized workspace denials were corrected during acceptance. See results and remaining boundaries. Catalogued business settings/reset, deferred provider checks and cloud/dedicated/recovery certification remain separate.
+
+## Product delivery tracking consolidation - 1 December 2026
+
+[09](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) owns the visible M1-M19 product checklist and next M7 acceptance plan; [08](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) assigns current evidence and remaining work to every SRS ID. Update both affected records when a slice starts or finishes. Checked implementation slices do not close broader delivery stages or full SRS acceptance. This is a documentation change; no new runtime capability or professional policy approval is asserted.

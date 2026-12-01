@@ -1,10 +1,82 @@
 # LlanPharm Delivery Plan and Decision Register
 
-Version 0.1 | 29 November 2026 | Status Proposed plan | Document DDP
+Requirements baseline 0.1 | 29 November 2026 | Living delivery checklist updated 1 December 2026 | Document DDP
 
 ## Delivery intent
 
-Complete the documentation baseline before cloning or implementing product workflows. This pack is a reviewable starting specification. Review resolves operational and professional policy without treating every proposal as an already approved instruction. No dates staffing costs subscriptions or regulatory approvals are invented.
+This is the current product delivery checklist. Start here to follow implementation order, status, remaining work and acceptance gates. The BRS/SRS define scope; the ISD and supporting designs define boundaries; [08 Verification and Traceability](08-Verification-and-Traceability.md#traceability-matrix) connects every SRS ID to current evidence and remaining milestones. Development records explain each delivered slice. The root PLAN files summarize this checklist and retain inherited template history.
+
+The original documentation/clone preparation is historical: the owner renamed the checkout at E:\Projects\LlanPharm and selected PostgreSQL. See the [clone record](../development/llanpharm-clone-record.md). The current application baseline is .NET 10. No dates, staffing, costs, professional approvals or provider certifications are inferred from the technical implementation.
+
+## Current delivery checklist
+
+**Current position:** M1-M6 are implemented and locally verified within their recorded boundaries. **Next: M7 professional policy and branch-scoped professional authorization.** The full pharmacy release is incomplete. Hardware, deployed operation, clinical/financial acceptance and recovery have open gates.
+
+Implementation milestone numbers (M1, M2, ...) identify bounded work packages. Delivery Stage numbers (0-6 below) describe broader business outcomes. M6 is technical inventory reconciliation within Stages 2/3; it does not mean the Stage 6 pilot is complete. A checked milestone means its stated slice passed local verification, not that every associated SRS requirement or production release is accepted.
+
+| Status | Meaning |
+| --- | --- |
+| Locally verified | Recorded implementation boundary and local evidence exist; other requirement/release gates can remain open |
+| Next - definition/review | The next work package is identified; its policy and acceptance checklist must be made concrete before dependent runtime behavior is enabled |
+| Planned | Remaining scope with no completion claim; refine into smaller slices before implementation |
+| Partial | Some relevant evidence exists; the complete SRS acceptance criterion is still open |
+| Open | No full requirement acceptance is claimed in this product ledger; inherited platform functionality may exist and must be assessed |
+
+### Completed implementation milestones
+
+| Done | Milestone and stage | Delivered boundary / SRS references | Evidence and remaining boundary |
+| --- | --- | --- | --- |
+| [x] | M1 Offline till foundation - Stage 2 | Standalone PWA, local transaction/restart/storage primitives; foundations for SRS-TEN-05, SRS-SYN-01/02/06 and SRS-NFR-07 | [M1 record](../development/offline-till-foundation.md). Prototype cash/grant tests do not authorize production checkout, printing or device-loss recovery. |
+| [x] | M2 Branch and till enrollment - Stages 2/3 | Approved key-bound enrollment, revocation and tenant-bound local scope; foundations for SRS-TEN-01/04/06/08 | [M2 record](../development/branch-till-enrollment.md). Chain administration is implemented; complete branch/professional role scope and retirement/replacement recovery remain open. |
+| [x] | M3 Legal ownership, catalog and stock - Stage 3 | Local catalog/packs, reviewed opening quantities, ledger, restrictions, counts and same-owner transfer custody; parts of SRS-TEN-03, SRS-CAT-01/02/03/05/06, SRS-PUR-07 and SRS-INV-01/02/06/07 | [M3 record](../development/catalog-stock-foundation.md). Procurement, full catalog lifecycle, stocktake orchestration and financial valuation remain open. |
+| [x] | M4 Signed stock allocations - Stages 2/3 | Finite reservations, device-proof delivery and verified caching within fixed 12-hour windows; parts of SRS-INV-04/05, SRS-SYN-09 and SRS-NFR-03 | [M4 record](../development/signed-stock-allocations.md). Original budget-only rights remain unspendable. Confirmed duration is not measured outage capacity. |
+| [x] | M5 Unused-budget returns - Stages 2/3 | Durable freeze, manager completion, full manifest, retained receipt and unused reservation release; bounded SRS-INV-05 evidence | [M5 record](../development/unused-stock-budget-returns.md). Limited to never-consumable budgets; expiry/revocation alone releases nothing. |
+| [x] | M6 Staff authorization and consumption reconciliation - Stages 2/3 | Branch-assigned personal keys, local reauthentication, signed quantity journal, idempotent stock ingestion and final-watermark settlement; parts of SRS-INV-04/05, SRS-SEC-02/05 and SRS-SYN-01/02/03/05/06/09/10 | [M6 record](../development/offline-staff-and-consumption.md). Inventory quantities are implemented; pharmacist authority, prescriptions, invoices, payments and lost-device/cloud-restore recovery remain open. |
+
+The latest verification baseline is commit `110da20`: Release build/publish, 330 unit, 72 architecture, 52 distinct scoped integration/component/PWA and 25 browser regressions, plus desktop/narrow layout evidence. The [M6 record](../development/offline-staff-and-consumption.md#verification-checkpoint) preserves the 51-case successful full-run portion and corrected component assertion rerun. These historical results do not automatically verify later changes. Application database updates, deployment and remote CI were not part of M1-M6 delivery.
+
+### Remaining work checklist
+
+This is the proposed sequence of remaining work, with stable IDs for follow-through. M7 is next; all later rows remain planned. Dependencies can require an earlier policy/design decision even when its full implementation is listed later. Independent work, such as supplier administration or hardware evaluation, can proceed while professional decisions are reviewed; record any reordered slice here before starting it. Split large rows into child slices such as M9.1 without renumbering completed milestones. No Must requirement is deferred by this table.
+
+| Done / status | Milestone and stage | Planned outputs / requirement scope | Minimum exit evidence and dependencies |
+| --- | --- | --- | --- |
+| [ ] Next - definition/review | M7 Professional policy and branch authority - Stages 2/4 | Versioned pilot professional policy, role/action matrix, branch assignment scope, named professional release authority distinct from stock.consume; SRS-TEN-02/08, SRS-CLI-06/09, SRS-SEC-01/02/05 | Complete the M7 checklist below. Resolve the relevant DEC 05/08/10 policy inputs; no pharmacist permission may arise merely from an administrator/cashier role. |
+| [ ] Planned | M8 Patient, prescription and professional supply - Stage 4 | OTC/patient identity, duplicate merge history, private prescription evidence, structured regimens/quantity explanation, reviewed labels, substitution/safety provenance, optional diagnosis coding and bounded partial-fulfillment rights; SRS-CLI-01 through SRS-CLI-10, SRS-SEC-03/04 | Pharmacist-reviewed scenarios; missing/unknown safety information is explicit; ambiguous quantities block release; concurrent disconnected tills cannot oversupply one prescription balance. Depends on M7, licensed/source decisions DEC 08 and approved privacy/evidence policy. Physical/sale effects integrate with M10. |
+| [ ] Planned | M9 Catalog and physical inventory completion - Stage 3 | Catalog lifecycle, container/non-medicine policies, effective restrictions/recall data, FEFO and reviewed exceptions, full stocktake cutoff/variance workflow, transfer discrepancies and reorder proposals; SRS-CAT-01 through SRS-CAT-08, SRS-INV-01/02/03/06/07/08/09 | Versioned historical descriptions and conversions survive change; blocked stock is excluded; actual FEFO stays within own till rights; counts reconcile concurrent movements; unresolved custody stays visible. Existing M3/M4/M6 evidence is reused only for its tested boundary. Decide non-expiring item policy; recall exposure joins M8/M10/M14/M15. |
+| [ ] Planned | M10 Pricing, checkout and sale acceptance - Stages 4/5 | Versioned price/tax snapshots, named price approvals, draft cart holds, cash tender/change scenario, operational receipt/reprint identity, atomic sale/supply/allowance/payment/audit/outbox and idempotent cloud acceptance; SRS-SAL-01 through SRS-SAL-07, SRS-PAY-02, SRS-TEN-03/05, SRS-INV-03/04/05, SRS-SYN-01/02/03/05/06/10 | A real permitted cash checkout survives offline restart and lost acknowledgement with one stock/supply/payment effect; failure acknowledges nothing partial. Depends on M7/M8/M9 for enabled items, approved price/tax/rounding definitions and the coordinated transaction decision DEC 12. Resolve needed DEC 06/14 contracts before posting; M11/M12/M13/M14 are required for the complete commercial workflow. The M1 cash primitive is not this deliverable. |
+| [ ] Planned | M11 Split tenders and payment reconciliation - Stages 4/5 | Arbitrary/repeated tender allocations, M-Pesa STK/C2B lifecycle, external card references, approved credit, offline exposure rules, late success/reversal, refund states and shift/provider settlement; SRS-PAY-01 through SRS-PAY-10 | Duplicate/concurrent callbacks allocate verified funds once; acknowledgement/SMS evidence never masquerades as verified money; late funds remain recoverable; cash/change/fees reconcile independently. Depends on M10 and agreed merchant/provider/credit rules. Separate synthetic, sandbox and live-provider gates; linked return/refund execution completes with M14. |
+| [ ] Planned | M12 Supplier procurement and opening migration completion - Stage 3 | Supplier governance, requests/orders/direct exceptions, actual receipt/quarantine/shorts, paid/free goods and costs, receipt/invoice matching, supplier corrections and remaining opening data; SRS-PUR-01 through SRS-PUR-07 | Orders do not change stock; actual accepted receipts do; invoice matching does not duplicate quantities; supplier returns/credits retain originals. Depends on M9 and approved DEC 06/14 cost/finance contracts; payable/valuation effects must reconcile with M13 before acceptance. |
+| [ ] Planned | M13 Accounting, valuation and periods - Stage 5 | Balanced idempotent postings, reviewed valuation pool/method, payable/debtor/cash controls, pending/failed/posting queues, account mappings, periods/late arrivals and agreed reporting depth; SRS-FIN-01/02/03/04/08, SRS-PAY-10, SRS-PUR-04/05/06/07 | Operational source replay posts once; debits equal credits; control accounts and source totals reconcile; closed-period late arrival follows reviewed policy. Approve DEC 06/12/14 before dependent contracts are enabled; integrate M10/M11/M12. FIN-08 remains Should with explicit scope/scheduling review, not silent removal. |
+| [ ] Planned | M14 Tax, fiscal documents and commercial corrections - Stages 4/5 | Effective tax/rounding, fiscal submit/query/uncertain/rejected/corrected states, linked sale voids/returns/credits/refunds and governed physical disposition; SRS-FIN-05/06/07, SRS-SAL-06, SRS-PAY-09, SRS-INV-08, SRS-PUR-06 | Original sale/provider/fiscal facts survive correction; uncertain fiscal outcomes are reconciled before retry issuance; refund and stock disposition are separate; returned medicines are not automatically sellable. Depends on M8/M10/M11/M12/M13 and pharmacist/accountant/tax-owner decisions DEC 07/10/14. Record merchant-specific sandbox and live acceptance separately. |
+| [ ] Planned | M15 Full synchronization, compatibility and exception review - Stage 5 | Scoped resumable snapshots/deltas/tombstones, complete sale/return dependencies, durable domain outcomes, responsible conflict queues, current/previous-client contract and safe PWA/local-schema upgrades; SRS-SYN-01 through SRS-SYN-08, SRS-SYN-10, SRS-SEC-07, SRS-NFR-09 | Interrupted snapshots activate no partial dataset; older supported clients retain/upload pending business work; rejected physical facts remain attributable and actionable. Depends on M8-M14 business contracts; decide compatibility window under DEC 15. M6 inventory reconciliation remains bounded prior evidence. |
+| [ ] Planned | M16 Device and cloud recovery - Stages 2/5/6 | Suspension/retirement/replacement with unknown consumption, approved encrypted recovery/export process, restore fencing, independent watermarks/receipts and reconciled cutover; SRS-TEN-04/06, SRS-INV-04/05, SRS-SYN-09, SRS-SEC-08, SRS-NFR-05 | Restore an older cloud and local dataset; prevent a second spender and duplicate stock/money/posting; reconcile independently retained evidence; measure actual loss/recovery time. Decide DEC 11 and unsent-data residual risk; original signing keys and supported-version contracts are prerequisites. Ordinary clock checks and a browser persistence grant do not close this gate. |
+| [ ] Planned | M17 SaaS commercial and product security completion - Stages 1/5/6 | Assess inherited platform against pharmacy tenant/branch roles, module/capacity and offline entitlements, paid activation consent, live permission revocation, evidence minimization/retention and safe support/telemetry; SRS-TEN-01/02/07/08/09, SRS-SEC-01 through SRS-SEC-07 | Real signed-in roles and two-tenant/branch negative cases pass across API/files/jobs/sync; commercial changes require authorized recorded acceptance and preserve unfinished obligations/history. Resolve DEC 13 and applicable privacy/retention policy. Assess and keep proven StarterTemplate behavior; do not equate inherited functionality with pharmacy acceptance. |
+| [ ] Planned | M18 Windows hardware, performance and operational certification - Stages 2/6 | Supported Windows browser/device/scanner/receipt/label matrix, keyboard/screen-reader checkout, actual quota/disk behavior, backlog/load/contention measurements, version support and observability; SRS-TEN-05, SRS-SAL-05, SRS-NFR-01/02/03/04/06/07/08/09/10 | Actual devices and reproducible datasets meet agreed targets; 12-hour outage backlog, printing/reprint and recovery are measured; no new N+1/lock-order regression. Resolve DEC 02/09/15/16 and the availability measurement policy. Hardware evaluation starts early; final certification uses M8-M17 workflows. Proposed numeric targets and the Should availability target remain subject to explicit review. |
+| [ ] Planned | M19 Chain pilot and release acceptance - Stage 6 | Agreed pilot branches/tills, training, stock/finance opening approvals, real sign-in, provider and operational sign-offs, monitored rollout, incident ownership, backup/restore rehearsal and rollback/cutover pack; SRS-SEC-08, SRS-NFR-05/10 and all Must requirement exit gates | Reconcile all open rows in 08; named business, pharmacist, accountant, tax and operations reviewers accept actual evidence. M7-M18 required release outcomes are complete or an explicit scoped release change is recorded. Passing builds or a locally verified milestone never substitutes for hardware/provider/deployed/pilot acceptance. |
+
+Mobile/customer ordering, advanced insurance/SHA/HMIS and LlanHealth remain Later scope. This sequence does not move an initial-release Must requirement into Later scope or approve clinical, tax, retention, credit or recovery policy values.
+
+### Next milestone M7 acceptance checklist
+
+Status: **Next - definition/review; runtime implementation has not started.** This roadmap update schedules the work; it does not assert that professional policy has been approved.
+
+- [ ] Record the pilot jurisdiction and responsible pharmacist/reviewer, evidence reference and policy owner. The initial KES/Nairobi assumptions do not establish jurisdictional approval.
+- [ ] Define the role/action matrix for chain/branch administrators, professional reviewers, cashiers and storekeepers. Separate branch assignment, online permission, professional eligibility and action-specific release authority.
+- [ ] Specify required professional evidence and any approved expiry/suspension rules, prescription release/substitution/restricted-item controls, offline eligibility/freshness/reauthentication and emergency restrictions. Keep open values explicit; the 12-hour inventory maximum does not automatically authorize 12-hour professional dispensing.
+- [ ] Define versioning, effective dates, revocation, audit and safe retention of already completed work. Record relevant DEC 05/08/10 outcomes and map each changed rule to the SRS and acceptance scenarios.
+- [ ] Write the concrete implementation boundary and acceptance cases before enabling runtime actions: native Blazor page policies and live backend checks, tenant/branch negative cases, same-account evidence, named reviewer attribution and professional authority separate from cash collection.
+- [ ] Implement the reviewed technical boundary through the existing bounded contexts and IAM contracts. An administrator role label, stock.consume certificate or successful payment cannot confer prescription release authority.
+- [ ] Verify current online denial after access changes, expired/revoked professional authority denial for new work, preservation of historical pending work, two-tenant/two-branch isolation and the pharmacist-reviewed release scenarios for the enabled scope. Keep disconnected revocation limitations explicit.
+- [ ] Record builds/tests, actual human sign-in/MFA and professional review outcomes separately; link the development record and commit. Leave M8 prescription/quantity/label workflows and every unperformed acceptance gate open.
+
+Professional review is a dependency for enabling its related behavior. Independent design, fixtures and unrelated planned slices may continue while the policy owner resolves open values. No new default clinical rule or legal conclusion is created by this checklist.
+
+### Keeping the checklist current
+
+Before starting a slice, identify its milestone/child ID, SRS IDs, dependency decisions, concrete outputs and exit checks. Change its status to In progress only when that work starts. At completion, record the tested boundary, evidence link, commit and remaining gates here; update 08's affected requirement rows in the same change. Preserve earlier checkpoints as dated history.
+
+Use this reader path: this checklist for **where we are and what is next**; 08 for **which requirement is still open and why**; the linked development record for **how the implemented workflow operates and what was verified**. Update the root PLAN/strategy summaries without creating a competing queue. Do not select the next feature by alphabetically processing docs/development.
 
 ## Confirmed decisions
 
@@ -27,9 +99,9 @@ Complete the documentation baseline before cloning or implementing product workf
 | ID | Decision and proposed position | Owner and deadline |
 | --- | --- | --- |
 | DEC 01 | ISD means Initial System Design in this pack | Product owner before baseline approval |
-| DEC 02 | Use Blazor WebAssembly PWA for tills retaining connected Blazor portal | Architect after durability and hardware proof |
-| DEC 03 | Select one cloud database provider PostgreSQL proposed SQL Server alternative | Product owner and operations before clone rename |
-| DEC 04 | Finite signed till stock budgets and reservation/device-delivery boundary approved by owner on 30 November 2026; authorized consumption and settlement remain separate gates | Inventory owner before checkout and pilot |
+| DEC 02 | Implemented architecture: standalone Blazor WebAssembly PWA plus connected Blazor portal; full durability/hardware certification remains open | Architect and operations, M16/M18 |
+| DEC 03 | Resolved for this clone: owner selected PostgreSQL during completed rename, recorded 29 November 2026 in the clone record | Product owner/operations; preserve selected provider |
+| DEC 04 | Finite signed till stock budgets and reservation/device-delivery boundary approved by owner on 30 November 2026; technical consumption/settlement implemented in M6; sale integration, professional scope and recovery remain open | Inventory owner, M7/M10/M16 before pilot |
 | DEC 05 | Maximum offline duration 12 hours per working shift confirmed by owner on 30 November 2026; high risk workflow restrictions remain under review | Pharmacist security and operations before pilot |
 | DEC 06 | Moving weighted average costing by legal entity and product | Accountant before inventory and ledger implementation |
 | DEC 07 | Define fiscal provider route merchant registrations and outage document policy | Tax owner before production integration |
@@ -47,9 +119,11 @@ Changing a proposal must update affected requirements design tests and traceabil
 
 ## StarterTemplate adoption procedure
 
-Use the live upstream instructions [SRC 03] at the exact revision selected for cloning. The README and setup describe IAM Shared and ControlPlane plus rename and downstream verification requirements. A document review is not a certification of the template or the downstream runtime.
+Historical adoption procedure: the clone/rename has already completed; see the [clone record](../development/llanpharm-clone-record.md). Do not rerun rename or reset this product history as a delivery step. The following procedure describes the original adoption/reusable setup, not current pending work.
 
-The current workspace already contains documentation in an otherwise uncommitted repository. Do not clone over it or delete its Git metadata. Choose a clean destination and preserve this pack for a deliberate copy into the downstream repository after rename. Destination and downstream remote are not yet specified.
+Use the upstream instructions [SRC 03] at the exact revision selected for cloning. The README and setup describe IAM Shared and ControlPlane plus rename and downstream verification requirements. A document review is not a certification of the template or the downstream runtime.
+
+At initial planning, the separate documentation workspace had no chosen clone destination. That checkpoint is superseded by the completed E:\Projects\LlanPharm clone. Preserve both workspaces and existing Git history. A downstream remote was not configured at the latest implementation checkpoint; this plan does not authorize pushing to the upstream template.
 
 Clone from https://github.com/LlanSys/starter-template.git rather than copying E Repos StarterTemplate. Record the cloned commit SHA and upstream URL before history reset. Read AGENTS.md PLAN.md PLAN_EXECUTION_STRATEGY.md and relevant architecture and setup files at that revision. Do not depend on BaseTemplate or a separate extraction commit.
 
@@ -63,16 +137,16 @@ Complete downstream tenant KYC invitation MFA session access and two tenant isol
 
 ## Delivery stages
 
-| Stage | Deliverable | Exit evidence |
-| --- | --- | --- |
-| 0 | Reconciled BRS SRS ISD and supporting specifications | Scope agreement and named unresolved policy owners |
-| 1 | Clean renamed StarterTemplate clone | Source SHA identity inventory builds tests fresh migrations tenant checks |
-| 2 | Offline client and hardware proof | Local transaction restart duplicate replay storage limit grant and print evidence |
-| 3 | Chain structure catalog procurement and stock | Verified imports opening stock branch transfers and reconciliation |
-| 4 | Prescription sales split tender and local journals | Professional workflow review and failure recovery scenarios |
-| 5 | Cloud sync payments fiscal and accounting | Duplicate and late event handling provider and period reconciliation |
-| 6 | Chain pilot operations and recovery | Multi branch acceptance training restore rehearsal and rollback plan |
-| Later | Customer ordering mobile advanced insurance or LlanHealth | New requirements and separate acceptance |
+| Stage | Deliverable | Current status | Exit evidence |
+| --- | --- | --- | --- |
+| 0 | Reconciled BRS SRS ISD and supporting specifications | Documented; professional/business policy review remains open | Scope agreement and named unresolved policy owners |
+| 1 | Clean renamed StarterTemplate clone | Clone/local developer baseline verified; pharmacy/deployed acceptance remains open | Source SHA identity inventory builds tests fresh migrations tenant checks |
+| 2 | Offline client and hardware proof | Partial - M1/M2/M4/M5/M6 technical evidence; M16/M18 release gates open | Local transaction restart duplicate replay storage limit grant and actual print/recovery evidence |
+| 3 | Chain structure catalog procurement and stock | Partial - M2/M3/M4/M5/M6 foundations; M9/M12/M13/M14 completion open | Verified imports opening stock branch transfers procurement and reconciliation |
+| 4 | Prescription sales split tender and local journals | Planned - M7/M8/M10/M11/M14; inventory use alone does not close it | Professional workflow review and failure recovery scenarios |
+| 5 | Cloud sync payments fiscal and accounting | Partial technical inventory sync only; M10-M17 business/provider gates open | Duplicate and late event handling provider and period reconciliation |
+| 6 | Chain pilot operations and recovery | Planned - M19 after M16/M17/M18 and business exits | Multi branch acceptance training restore rehearsal and rollback plan |
+| Later | Customer ordering mobile advanced insurance or LlanHealth | Deferred by confirmed initial scope | New requirements and separate acceptance |
 
 Each stage is reviewed before the next dependent stage proceeds. Stage 2 is deliberately early because the web storage and stock authority assumptions can change the design.
 
@@ -95,16 +169,20 @@ Review BRS with the product owner and pilot branch lead SRS with implementation 
 
 Changes retain requirement IDs unless meaning is replaced. Record superseded requirements and migration consequences. Update the requirement traceability and acceptance scenarios in the same change. Documentation version 0.1 does not supersede the legacy BRDs as an approved contract until an approval record exists.
 
-## Implementation checkpoint 29 November 2026
+## Historical implementation checkpoints
+
+The following dated entries preserve what was known at each milestone. Their phrases such as next or remains open describe that checkpoint. The current checklist above and latest linked evidence supersede historical pending statements.
+
+### Implementation checkpoint 29 November 2026
 
 The owner completed clone naming and PostgreSQL selection at E:\Projects\LlanPharm. DEC 03 is resolved for this clone. Baseline developer builds and tests have passed; application database, identity browser and deployed acceptance remain pending. A separate PWA client and local storage proof implement part of Stage 2 without enabling real sales. See [implementation evidence](../development/offline-till-foundation.md). Other proposed clinical, financial, retention and offline authority policies remain open.
 
-## Enrollment implementation checkpoint
+### Enrollment implementation checkpoint
 
 Initial chain/branch/till enrollment now has explicit chain permissions, a management screen, P-256 browser proof, hashed single-use invitations, tenant-isolated PostgreSQL persistence, revocation and local receipt binding. Implementation and local verification are complete: 302 unit, 68 architecture, nine scoped integration and 14 storage-browser cases passed; a dedicated rerun also proves enrollment retry after an actual browser process restart. See [milestone evidence](../development/branch-till-enrollment.md). This does not close all Stage 2 failure proofs, authorize real checkout, or resolve clinical/financial decisions. Branch staff scope and legal ownership remain subsequent product work.
 
 
-## Legal ownership, catalog and stock checkpoint — 30 November 2026
+### Legal ownership, catalog and stock checkpoint — 30 November 2026
 
 Implementation milestone 3 is complete as a Stage 3 foundation slice. Operations now owns legal entities, fixed initial branch ownership/time zones, reviewed local catalog and exact packs, opening-stock preview/import, atomic quantity ledgers, count adjustment review, restrictions/quarantine and same-owner transfer custody with partial receipts. Operation replay and normalized source-reference uniqueness prevent duplicate quantity effects, including after browser operation state is lost.
 
@@ -112,17 +190,17 @@ Local verification passed: full Release build, 308 unit, 69 architecture and 11 
 
 This does not complete Stage 3 procurement, catalog lifecycle, non-expiring-stock policy, valuation, financial opening balances or stocktake orchestration. Signed bounded stock/staff authority remains the next dependent slice before real independent offline checkout. Clinical, tax, retention and recovery decisions remain under their existing owners.
 
-## Signed allocation checkpoint — 30 November 2026
+### Signed allocation checkpoint — 30 November 2026
 
 [Milestone 4](../development/signed-stock-allocations.md) is implemented and locally verified: 316 unit, 71 architecture, 30 PostgreSQL/API/migration/browser and 19 Edge module/storage cases passed, plus final component/layout checks. The owner confirmed the fixed 12-hour working-shift maximum and explicitly approved the device-proof API and reservation rules. Signed budgets remain separate from consumable sale authority. Expiry/revocation cannot release stock; consumption, settlement, staff/professional authorization and restore fencing remain prerequisite work before checkout/pilot acceptance. No application database or deployment was changed.
 
-## Unused budget return checkpoint — 30 November 2026
+### Unused budget return checkpoint — 30 November 2026
 
 [Implementation milestone 5](../development/unused-stock-budget-returns.md) completes a bounded unused-budget surrender path within Stages 2/3: durable source freeze, fresh P-256 installation proof, existing MFA/stock.allocate manager completion, exact full-window manifest checks, retained signed receipt and reservation release without physical stock movement. Lost acknowledgements remain frozen across offline browser restart and recover through existing read-only delivery. Only the original never-consumable budget policy is supported; sale consumption and lost/revoked-device recovery are refused.
 
 Local evidence passed: full Release build, 323 unit, 72 architecture, 40 scoped PostgreSQL/API/migration/published-browser and 25 Edge storage/protocol cases. The additive Operations migration was applied only to disposable test databases. No application database or deployment changed. This does not complete SRS-INV-05, Stage 4 sales or Stage 5 synchronization. Offline staff/professional authorization, consumable-grant settlement, restore fencing and pilot/business acceptance remain open.
 
-## Offline staff and consumption checkpoint — 1 December 2026
+### Offline staff and consumption checkpoint — 1 December 2026
 
 [Implementation milestone 6](../development/offline-staff-and-consumption.md) implements technical staff authorization, separately consumable stock rights, signed offline quantity journals, idempotent stock ingestion and final-watermark settlement. It preserves the owner-confirmed twelve-hour window and all unresolved professional, financial and recovery decisions. Existing budget-only windows are not promoted. Local verification passed: full Release build/publish, 330 unit, 72 architecture, 52 distinct scoped integration/component/browser cases, 25 Edge regressions and desktop/narrow layout checks. The evidence record preserves the corrected component fixture rerun. Source migrations have not been applied to an application database.
 

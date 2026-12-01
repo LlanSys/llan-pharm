@@ -169,6 +169,8 @@ This file is the canonical source of truth and working contract for AI coding to
 
 ## Workflow Rules
 
+- Product implementation order comes from `docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist`, not the directory order of `docs/development`. Use stable milestone/child IDs, SRS IDs, dependency decisions and explicit acceptance gates before starting a slice. Update 09 status/evidence and 08 requirement coverage together; keep root PLAN summaries aligned. Distinguish locally verified slice completion from full requirement, delivery-stage and production acceptance. Dated development checkpoints retain historical limits; current remaining work is consolidated in 09. User instructions and confirmed decisions continue to govern scope.
+
 - Preserve user changes. Do not revert unrelated work.
 - Restore from the public-only repository nuget.config; no GitHub NuGet feed or token is required. GHCR container publishing is separate. Keep versions in Directory.Packages.props and project PackageReference items unversioned; per-project VersionOverride is disabled. Keep the SDK, target frameworks, ASP.NET/EF and approved Microsoft package families on stable 10.x. Run scripts/check-package-policy.ps1 for dependency changes and preserve the CI audit failures. Dependabot proposes reviewed patch/minor groups; MassTransit, Quartz and RazorStyle updates remain deliberate. See docs/development/package-management.md.
 - Prefer small, focused commits with clear messages.
