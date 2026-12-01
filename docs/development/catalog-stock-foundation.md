@@ -14,7 +14,7 @@ Catalog, batch identities and stock custody share Operations for atomic posting 
 
 Ingredients, formulations, commercial products and packs have separate identities. A formulation records each ingredient's strength numerator, denominator and units, together with dosage form, route and release. Combination ingredients and modified release therefore remain explicit. Product categories cover Medicine, Device, Consumable and Retail; medicine products require a verified formulation and registration reference. Source, source version and permitted use are required provenance fields. A different actor verifies a formulation and approves a product using an evidence reference. Pack creation requires catalog approval permission and an approved product.
 
-Catalog maintenance in this slice is creation and review; editing or retiring definitions is not exposed. Production revision and retirement requires a reviewed lifecycle workflow.
+M3 covers catalog creation and review. [M9.1 reviewed pack conversions and retirement](reviewed-pack-lifecycle.md) adds successor versions and withdrawal for packs. The wider commercial product lifecycle stays in M9.
 
 Pack conversion is an immutable positive integer number of the product's base unit. Arithmetic is checked; no floating-point conversion, rounding or inferred dimensional conversion is used. Optional normalized barcodes resolve a particular pack. Whole-container-only is captured as product metadata for future dispensing rules; it is not clinical authorization. Units, expiry, release and strength must be supplied from the actual source. The application does not seed medicinal facts, claim therapeutic equivalence, license a terminology dataset or verify regulatory validity automatically.
 

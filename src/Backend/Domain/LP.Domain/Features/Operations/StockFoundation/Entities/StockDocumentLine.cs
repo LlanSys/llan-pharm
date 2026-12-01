@@ -9,7 +9,7 @@ public sealed class StockDocumentLine : BaseEntity
     }
 
     [SetsRequiredMembers]
-    public StockDocumentLine(Guid documentId, Guid batchId, long delta, long? expected, long entered, long factor, decimal unitCost, string productSnapshot, string unit, string actor)
+    public StockDocumentLine(Guid documentId, Guid batchId, long delta, long? expected, long entered, long factor, decimal unitCost, string productSnapshot, string unit, string actor, Guid? packId = null)
     {
         ArgumentNullException.ThrowIfNull(productSnapshot);
         ArgumentNullException.ThrowIfNull(unit);
@@ -20,6 +20,7 @@ public sealed class StockDocumentLine : BaseEntity
         ExpectedQuantity = expected;
         EnteredQuantity = entered;
         PackFactor = factor;
+        PackId = packId;
         BaseUnitCost = unitCost;
         ProductSnapshot = productSnapshot;
         BaseUnit = unit;
@@ -32,6 +33,8 @@ public sealed class StockDocumentLine : BaseEntity
     public long? ExpectedQuantity { get; private set; }
     public long EnteredQuantity { get; private set; }
     public long PackFactor { get; private set; }
+    public Guid? PackId { get; private set; }
+    public ProductPack? Pack { get; private set; }
     public decimal BaseUnitCost { get; private set; }
     public string ProductSnapshot { get; private set; } = "";
     public string BaseUnit { get; private set; } = "";

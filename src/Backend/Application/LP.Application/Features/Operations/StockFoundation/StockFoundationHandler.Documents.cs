@@ -1,5 +1,7 @@
+using System.Text.Json;
 using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.SharedKernel.Dtos.Common;
+using LP.SharedKernel.Features.Operations.StockFoundation.Dtos;
 
 namespace LP.Application.Features.Operations.StockFoundation;
 
@@ -58,7 +60,7 @@ internal sealed partial class StockFoundationHandler
         }
 
         var packIds = r.Lines.Where(item => item.PackId.HasValue).Select(item => item.PackId!.Value).Distinct().ToArray();
-        var packs = (await unit.ProductPacks.ListAsync(query => query.Where(item => packIds.Contains(item.Id)), ct).ConfigureAwait(false)).ToDictionary(item => item.Id);
+        var packs = (await unit.ProductPacks.ListAsync(query => query.Where(item => packIds.Contains(item.Id) && item.EndedAt == null), ct).ConfigureAwait(false)).ToDictionary(item => item.Id);
         var (positions, consistent) = await PositionsAsync([location.Id], ids, ct).ConfigureAwait(false);
 
         if (!consistent)
@@ -82,7 +84,7 @@ internal sealed partial class StockFoundationHandler
             {
                 if (!packs.TryGetValue(line.PackId.Value, out var pack) || pack.ProductId != product.Id || pack.BaseUnit != product.BaseUnit)
                 {
-                    return Fail("A selected pack belongs to a different product or unit.");
+                    return Fail("Select a current pack for the exact product and stock unit.");
                 }
 
                 factor = pack.UnitsPerPack;
@@ -112,12 +114,38 @@ internal sealed partial class StockFoundationHandler
                 return Fail("A count without a variance needs no stock adjustment.");
             }
 
-            row.Lines.Add(new StockDocumentLine(row.Id, batch.Id, delta, r.Kind is "Opening" or "Adjustment" ? current : null, line.Quantity, factor, line.BaseUnitCost, product.Sku + " | " + product.Name, product.BaseUnit, Actor) { TenantId = tenant.TenantId });
+            row.Lines.Add(new StockDocumentLine(row.Id, batch.Id, delta, r.Kind is "Opening" or "Adjustment" ? current : null, line.Quantity, factor, line.BaseUnitCost, product.Sku + " | " + product.Name, product.BaseUnit, Actor, line.PackId) { TenantId = tenant.TenantId });
         }
 
         await unit.StockDocuments.CreateAsync(row, ct).ConfigureAwait(false);
         return await SaveAsync(row.Id, ct).ConfigureAwait(false);
     }, ct);
+    }
+
+    private static Guid[] CapturedPackIds(StockDocument document)
+    {
+        var packIds = document.Lines.Select(x => x.PackId).OfType<Guid>().ToHashSet();
+
+        if (document.Lines.Any(x => x.PackId is null))
+        {
+            // Older drafts stored pack identity only in the canonical input. Imports have Rows instead of Lines.
+            using var snapshot = JsonDocument.Parse(document.Canonical);
+
+            if (snapshot.RootElement.TryGetProperty(nameof(CreateStockDocumentRequest.Lines), out var lines)
+                && lines.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var line in lines.EnumerateArray())
+                {
+                    if (line.TryGetProperty(nameof(StockInputLine.PackId), out var pack)
+                        && pack.ValueKind == JsonValueKind.String && pack.TryGetGuid(out var id))
+                    {
+                        packIds.Add(id);
+                    }
+                }
+            }
+        }
+
+        return packIds.ToArray();
     }
 
     public Task<AppResponse<Guid>> Handle(PostStockDocumentCommand command, CancellationToken ct)
@@ -146,6 +174,19 @@ internal sealed partial class StockFoundationHandler
             if (location is null || location.LegalOwnerId != row.LegalOwnerId)
             {
                 return Fail("The document's branch or legal ownership is unavailable.");
+            }
+
+            var packIds = CapturedPackIds(row);
+
+            if (packIds.Length > 0)
+            {
+                var currentPacks = await unit.ProductPacks.ListAsync(q => q.Where(x => packIds.Contains(x.Id)
+                    && x.EndedAt == null).Select(x => x.Id), ct).ConfigureAwait(false);
+
+                if (currentPacks.Count != packIds.Length)
+                {
+                    return Fail("A pack changed after this draft was captured. Reject the draft and prepare a new document with the current pack.");
+                }
             }
 
             var ids = row.Lines.Select(item => item.BatchId).ToArray();

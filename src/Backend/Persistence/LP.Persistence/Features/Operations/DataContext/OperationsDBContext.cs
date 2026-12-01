@@ -23,6 +23,8 @@ public class OperationsDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<CatalogFormulation> CatalogFormulations => Set<CatalogFormulation>();
     public DbSet<CatalogProduct> CatalogProducts => Set<CatalogProduct>();
     public DbSet<ProductPack> ProductPacks => Set<ProductPack>();
+
+    public DbSet<ProductPackChange> ProductPackChanges => Set<ProductPackChange>();
     public DbSet<StockLocation> StockLocations => Set<StockLocation>();
     public DbSet<StockBatch> StockBatches => Set<StockBatch>();
     public DbSet<StockBalance> StockBalances => Set<StockBalance>();

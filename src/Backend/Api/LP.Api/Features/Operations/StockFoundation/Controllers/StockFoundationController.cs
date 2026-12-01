@@ -73,6 +73,24 @@ public sealed class StockFoundationController(ISender sender) : BaseController
         return HandleResponse(await sender.Send(new CreatePackCommand(request), ct).ConfigureAwait(false));
     }
 
+    [HttpPost("packs/{id:guid}/changes"), RequirePermission("catalog.manage")]
+    public async Task<IActionResult> ProposePackChange(Guid id, ProposeProductPackChangeRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new ProposeProductPackChangeCommand(id, request), ct).ConfigureAwait(false));
+    }
+
+    [HttpPost("packs/{id:guid}/changes/{changeId:guid}/review"), RequirePermission("catalog.approve")]
+    public async Task<IActionResult> ReviewPackChange(Guid id, Guid changeId, ReviewProductPackChangeRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new ReviewProductPackChangeCommand(id, changeId, request), ct).ConfigureAwait(false));
+    }
+
+    [HttpGet("packs/{id:guid}/changes"), RequirePermission("catalog.view")]
+    public async Task<IActionResult> PackChanges(Guid id, CancellationToken ct, int page = 0)
+    {
+        return HandleResponse(await sender.Send(new GetProductPackChangesQuery(id, page), ct).ConfigureAwait(false));
+    }
+
     [HttpPost("locations")]
     [RequirePermission("stock.manage")]
     public async Task<IActionResult> CreateLocation(CreateLocationRequest request, CancellationToken ct)
@@ -166,9 +184,9 @@ public sealed class StockFoundationController(ISender sender) : BaseController
 
     [HttpGet("packs")]
     [RequirePermission("catalog.view")]
-    public async Task<IActionResult> GetPacks(Guid? productId = null, int page = 0, CancellationToken ct = default)
+    public async Task<IActionResult> GetPacks(Guid? productId = null, int page = 0, bool includeEnded = false, CancellationToken ct = default)
     {
-        return HandleResponse(await sender.Send(new GetPacksQuery(productId, page), ct).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new GetPacksQuery(productId, page, includeEnded), ct).ConfigureAwait(false));
     }
 
     [HttpGet("locations")]

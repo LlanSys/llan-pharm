@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = "Page:/operations/stock")]
 @using LP.SharedKernel.Features.Operations.StockAuthority.Dtos
 @using LP.SharedKernel.Features.Operations.StockFoundation.Dtos
+@using LP.UI.Blazor.Features.Operations.StockFoundation.Components
 @using LP.UI.Blazor.Features.Operations.StockFoundation.Contracts.Interfaces
 @using LP.UI.Blazor.Features.Operations.StockFoundation.Models
 @using Microsoft.AspNetCore.Components.Forms
@@ -328,7 +329,7 @@ else
                     </div>
                     @if (Can("catalog.approve"))
                     {
-                        <h3>Immutable Pack For Selected Approved Product</h3>
+                        <h3>New pack for the selected product</h3>
                         <form class="stock-fields"
                               @onsubmit="PackAsync"
                               @onsubmit:preventDefault>
@@ -349,21 +350,43 @@ else
                                        StartIcon="@Icons.Material.Filled.Save">Save Pack Definition</MudButton>
                         </form>
                     }
+                    <div class="stock-actions">
+                        <label>
+                            <input type="checkbox"
+                                   @bind="_showEndedPacks"
+                                   @bind:after="ResetPackPageAsync" /> Show historical versions</label>
+                        <button disabled="@(_packPage == 0)"
+                                @onclick="() => MovePackPageAsync(-1)">Previous packs</button>
+                        <button disabled="@(!_morePackRows)"
+                                @onclick="() => MovePackPageAsync(1)">Next packs</button>
+                    </div>
                     <MudTable RowsPerPage="50"
-                              Items="_packs"
+                              Items="_packRows"
                               Dense="true"
                               Elevation="0">
                         <HeaderContent>
                             <MudTh>Pack</MudTh>
                             <MudTh>Conversion</MudTh>
                             <MudTh>Barcode</MudTh>
+                            <MudTh>Version</MudTh>
+                            <MudTh>Changes</MudTh>
                         </HeaderContent>
                         <RowTemplate>
                             <MudTd DataLabel="Pack">@context.Name</MudTd>
                             <MudTd DataLabel="Conversion">@context.UnitsPerPack @context.BaseUnit</MudTd>
                             <MudTd DataLabel="Barcode">@context.Barcode</MudTd>
+                            <MudTd DataLabel="Version">@context.Version · @(context.EndedAt.HasValue ? "Historical" : "Current")</MudTd>
+                            <MudTd DataLabel="Changes">
+                                <MudButton OnClick="() => SelectPackHistory(context)">Changes</MudButton>
+                            </MudTd>
                         </RowTemplate>
                     </MudTable>
+                    @if (_selectedPackHistory is { } selectedPack)
+                    {
+                        <ProductPackChangesPanel @key="selectedPack.Id"
+                                                 Pack="selectedPack"
+                                                 OnPublished="RefreshPacksAsync" />
+                    }
                     <div class="stock-fields">
                         <label>Scan Or Enter Barcode<input @bind="_scan"
                                                            maxlength="80" />
@@ -489,7 +512,12 @@ else
                             <MudTd DataLabel="Reference">@context.Reference — @context.Kind<br />@LocationName(context.LocationId)</MudTd>
                             <MudTd DataLabel="Reviewed Lines">@foreach (var line in context.Lines)
                                 {
-                                    <p>@line.ProductSnapshot: @line.Delta @line.BaseUnit (entered @line.EnteredQuantity × @line.PackFactor), unit cost @line.BaseUnitCost KES</p>
+                                    <p>@line.ProductSnapshot: @line.Delta @line.BaseUnit (entered @line.EnteredQuantity × @line.PackFactor), unit cost @line.BaseUnitCost KES
+                                        @if (line.PackVersion is { } version)
+                                        {
+                                            <span> · Pack version @version</span>
+                                        }
+                                    </p>
                                 }
                             </MudTd>
                             <MudTd DataLabel="Status">@(context.CancelledAt.HasValue ? "Rejected: " + context.CancellationReason : context.PostedBy is not null ? "Posted" : Mine(context.CreatedBy) ? "Awaiting Another Approver" : "Awaiting Review")<p>@context.Reason</p>@context.ApprovalEvidence</MudTd>

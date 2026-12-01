@@ -17,6 +17,9 @@ internal sealed class StockDocumentLineConfiguration : IEntityTypeConfiguration<
         builder.Property(item => item.BaseUnit).HasMaxLength(30);
         builder.Property(item => item.BaseUnitCost).HasPrecision(20, 6);
         builder.HasIndex(item => new { item.TenantId, item.DocumentId, item.BatchId }).IsUnique();
+        builder.HasOne(x => x.Pack).WithMany().HasForeignKey(x => new { x.TenantId, x.PackId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+
         builder.HasOne<StockBatch>().WithMany().HasForeignKey(item => new { item.TenantId, item.BatchId }).HasPrincipalKey(parent => new { parent.TenantId, parent.Id }).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -48,6 +48,8 @@ public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
     {
         get;
     }
+
+    IRepository<ProductPackChange> ProductPackChanges { get; }
     IRepository<StockLocation> StockLocations
     {
         get;

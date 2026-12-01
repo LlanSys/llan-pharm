@@ -170,7 +170,7 @@ public partial class CatalogStock
 
         if (Can("catalog.view"))
         {
-            _packs = await ReadAsync<PackResponse>("packs", "?page=0" + filter);
+            await RefreshPacksAsync();
         }
         var result = await Api.ListAsync<BatchResponse>("batches", $"?page={_batchPage}" + filter);
         _batches = result.Data?.Items ?? [];

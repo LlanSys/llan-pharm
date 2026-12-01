@@ -34,6 +34,8 @@ public sealed class OperationsUnitOfWork(OperationsDBContext db, IPublisher publ
     public IRepository<CatalogFormulation> CatalogFormulations { get; } = new Repository<CatalogFormulation>(db);
     public IRepository<CatalogProduct> CatalogProducts { get; } = new Repository<CatalogProduct>(db);
     public IRepository<ProductPack> ProductPacks { get; } = new Repository<ProductPack>(db);
+
+    public IRepository<ProductPackChange> ProductPackChanges { get; } = new Repository<ProductPackChange>(db);
     public IRepository<StockLocation> StockLocations { get; } = new Repository<StockLocation>(db);
     public IRepository<StockBatch> StockBatches { get; } = new Repository<StockBatch>(db);
     public IRepository<StockBalance> StockBalances { get; } = new Repository<StockBalance>(db);

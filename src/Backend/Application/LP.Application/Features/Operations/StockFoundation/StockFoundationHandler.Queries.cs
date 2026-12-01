@@ -8,8 +8,16 @@ internal sealed partial class StockFoundationHandler
     public async Task<AppResponse<PackResponse>> Handle(FindPackQuery command, CancellationToken ct)
     {
         var code = command.Barcode.Trim().ToUpperInvariant();
-        var pack = await unit.ProductPacks.FirstOrDefaultAsync(item => item.Barcode == code, ct).ConfigureAwait(false);
-        return pack is null ? AppResponses.NotFound<PackResponse>("The barcode is not registered in this chain.") : AppResponses.Success(new PackResponse(pack.Id, pack.ProductId, pack.Name, pack.UnitsPerPack, pack.BaseUnit, pack.Barcode));
+        var root = await unit.ProductPacks.FirstOrDefaultAsync(q => q.Where(x => x.Barcode == code)
+            .Select(x => (Guid?)x.Id), ct).ConfigureAwait(false);
+
+        var pack = root is null ? null : await unit.ProductPacks.FirstOrDefaultAsync(q => q
+            .Where(x => x.EndedAt == null && (x.Id == root.Value || x.SeriesRootId == root.Value))
+            .Select(x => new PackResponse(x.Id, x.ProductId, x.Name, x.UnitsPerPack, x.BaseUnit, code, x.Version,
+                x.SeriesRootId, x.EndedAt)), ct).ConfigureAwait(false);
+
+        return pack is null ? AppResponses.NotFound<PackResponse>("The barcode has no current pack in this chain.")
+            : AppResponses.Success(pack);
     }
 
     public async Task<AppResponse<PageResponse<LegalOwnerResponse>>> Handle(GetLegalOwnersQuery command, CancellationToken ct)
@@ -46,7 +54,12 @@ internal sealed partial class StockFoundationHandler
 
     public async Task<AppResponse<PageResponse<PackResponse>>> Handle(GetPacksQuery command, CancellationToken ct)
     {
-        var rows = await unit.ProductPacks.ListAsync(query => query.Where(item => !command.ProductId.HasValue || item.ProductId == command.ProductId.Value).OrderByDescending(item => item.Id).Skip(command.Page * 50).Take(51).Select(item => new PackResponse(item.Id, item.ProductId, item.Name, item.UnitsPerPack, item.BaseUnit, item.Barcode)), ct).ConfigureAwait(false);
+        var rows = await unit.ProductPacks.ListAsync(q => q
+            .Where(x => (command.IncludeEnded || x.EndedAt == null) && (!command.ProductId.HasValue || x.ProductId == command.ProductId.Value))
+            .OrderByDescending(x => x.Id).Skip(command.Page * 50).Take(51)
+            .Select(x => new PackResponse(x.Id, x.ProductId, x.Name, x.UnitsPerPack, x.BaseUnit,
+                x.Barcode ?? x.SeriesRoot!.Barcode, x.Version, x.SeriesRootId, x.EndedAt)), ct).ConfigureAwait(false);
+
         return AppResponses.Success(Page(rows));
     }
 
@@ -64,7 +77,9 @@ internal sealed partial class StockFoundationHandler
 
     public async Task<AppResponse<PageResponse<StockDocumentResponse>>> Handle(GetStockDocumentsQuery command, CancellationToken ct)
     {
-        var rows = await unit.StockDocuments.ListAsync(query => query.OrderByDescending(item => item.Id).Skip(command.Page * 50).Take(51).Select(item => new StockDocumentResponse(item.Id, item.LocationId, item.Kind, item.Reference, item.Reason, item.CreatedBy, item.PostedBy, item.ApprovalEvidence, item.Lines.Select(line => new StockDocumentLineResponse(line.BatchId, line.Delta, line.ExpectedQuantity, line.EnteredQuantity, line.PackFactor, line.BaseUnitCost, line.ProductSnapshot, line.BaseUnit)).ToArray(), item.CancelledAt, item.CancellationReason)), ct).ConfigureAwait(false);
+        var rows = await unit.StockDocuments.ListAsync(query => query.OrderByDescending(item => item.Id).Skip(command.Page * 50).Take(51).Select(item => new StockDocumentResponse(item.Id, item.LocationId, item.Kind, item.Reference, item.Reason, item.CreatedBy, item.PostedBy, item.ApprovalEvidence, item.Lines.Select(line => new StockDocumentLineResponse(line.BatchId, line.Delta, line.ExpectedQuantity, line.EnteredQuantity, line.PackFactor, line.BaseUnitCost, line.ProductSnapshot, line.BaseUnit,
+            line.PackId, line.Pack == null ? null : line.Pack.Version)).ToArray(), item.CancelledAt, item.CancellationReason)), ct).ConfigureAwait(false);
+
         return AppResponses.Success(Page(rows));
     }
 

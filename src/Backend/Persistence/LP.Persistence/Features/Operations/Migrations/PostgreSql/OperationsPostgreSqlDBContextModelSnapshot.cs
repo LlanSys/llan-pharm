@@ -2144,6 +2144,13 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.Property<string>("DeletedBy")
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EndedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -2155,11 +2162,17 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ReplacesId")
+                        .HasColumnType("uuid");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("bytea")
                         .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid?>("SeriesRootId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("TenantId")
                         .IsConcurrencyToken()
@@ -2175,18 +2188,127 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.HasKey("Id");
+                    b.Property<int>("Version")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
 
-                    b.HasAlternateKey("TenantId", "Id");
+                    b.HasKey("Id");
 
                     b.HasIndex("TenantId", "Barcode")
                         .IsUnique();
 
-                    b.HasIndex("TenantId", "ProductId");
+                    b.HasIndex("TenantId", "ReplacesId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ProductId", "ReplacesId");
+
+                    b.HasIndex("TenantId", "ProductId", "SeriesRootId");
+
+                    b.HasIndex("TenantId", "SeriesRootId", "Version")
+                        .IsUnique();
 
                     b.ToTable("ProductPack", "operations", t =>
                         {
+                            t.HasCheckConstraint("CK_ProductPack_End", "(\"EndedAt\" IS NULL AND \"EndedBy\" IS NULL) OR (\"EndedAt\" IS NOT NULL AND \"EndedBy\" IS NOT NULL)");
+
                             t.HasCheckConstraint("CK_ProductPack_Invariant", "\"UnitsPerPack\" > 0");
+
+                            t.HasCheckConstraint("CK_ProductPack_Lineage", "(\"Version\" = 1 AND \"SeriesRootId\" IS NULL AND \"ReplacesId\" IS NULL)\r\nOR (\"Version\" > 1 AND \"SeriesRootId\" IS NOT NULL AND \"ReplacesId\" IS NOT NULL AND \"Barcode\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.ProductPackChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool?>("Approved")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PackId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProposedName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<long?>("ProposedUnits")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("ReplacementId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReviewEvidence")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("ReviewOperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ReplacementId");
+
+                    b.HasIndex("TenantId", "ReviewOperationId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "PackId", "Id");
+
+                    b.ToTable("ProductPackChange", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductPackChange_Proposal", "(\"Action\" = 'Revise' AND \"ProposedName\" IS NOT NULL AND \"ProposedUnits\" IS NOT NULL AND \"ProposedUnits\" BETWEEN 1 AND 1000000000)\r\nOR (\"Action\" = 'Retire' AND \"ProposedName\" IS NULL AND \"ProposedUnits\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_ProductPackChange_Review", "(\"ReviewOperationId\" IS NULL AND \"Approved\" IS NULL AND \"ReviewedBy\" IS NULL AND \"ReviewedAt\" IS NULL AND \"ReviewEvidence\" IS NULL AND \"ReplacementId\" IS NULL)\r\nOR (\"ReviewOperationId\" IS NOT NULL AND \"Approved\" IS NOT NULL AND \"ReviewedBy\" IS NOT NULL AND \"ReviewedBy\" <> \"CreatedBy\"\r\n    AND \"ReviewedAt\" IS NOT NULL AND \"ReviewEvidence\" IS NOT NULL\r\n    AND ((\"Action\" = 'Revise' AND \"Approved\" AND \"ReplacementId\" IS NOT NULL)\r\n        OR ((\"Action\" = 'Retire' OR NOT \"Approved\") AND \"ReplacementId\" IS NULL)))");
                         });
                 });
 
@@ -2450,6 +2572,9 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.Property<long>("PackFactor")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("PackId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ProductSnapshot")
                         .IsRequired()
                         .HasMaxLength(240)
@@ -2477,6 +2602,8 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.HasAlternateKey("TenantId", "Id");
 
                     b.HasIndex("TenantId", "BatchId");
+
+                    b.HasIndex("TenantId", "PackId");
 
                     b.HasIndex("TenantId", "DocumentId", "BatchId")
                         .IsUnique();
@@ -3396,6 +3523,38 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.ProductPack", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProductId", "ReplacesId")
+                        .HasPrincipalKey("TenantId", "ProductId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.ProductPack", "SeriesRoot")
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProductId", "SeriesRootId")
+                        .HasPrincipalKey("TenantId", "ProductId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("SeriesRoot");
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.ProductPackChange", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.ProductPack", "Pack")
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PackId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.ProductPack", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReplacementId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Pack");
                 });
 
             modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.StockBalance", b =>
@@ -3464,6 +3623,14 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.ProductPack", "Pack")
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PackId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Pack");
                 });
 
             modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.StockLocation", b =>
