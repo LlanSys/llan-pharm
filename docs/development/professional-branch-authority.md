@@ -51,6 +51,29 @@ The new duty records do not retroactively restrict or expand established chain-w
 
 The current online clinical assessment actions are review prescription, authorize substitution, release supply and restricted supply. These names describe eligibility checks, not implemented M8 prescription transitions. The future clinical workflow must enforce its own item/patient/prescription rules and recheck current IAM/domain authority under its reviewed transaction boundary immediately before mutation. Text in the policy is retained review evidence, not an executable rules engine.
 
+## Kenya pilot rehearsal profile
+
+Use this fictional profile in a disposable development or QA tenant. It gives M8 a concrete workflow to build and rehearse while the live pilot site and professional are being selected.
+
+Start with an established walk-in community pharmacy in a multi-branch chain. Use PPB's **Retail** premises type for the business profile and the GPP **Level 2 Dispensing Pharmacy** category as the rehearsal assumption. Section 4.3.1 covers OTC and selected prescription dispensing, labelling and counselling. This fits the first branch workflow. For the real branch, prefer an existing retail site with steady prescription traffic, a named on-site professional and two Windows tills. Verify its actual category and licence with the operator and PPB. [PPB retail register](https://practice.pharmacyboardkenya.org/LicenseStatus?ftype=retail2023&register=facilities), [2026 GPP standards, Table 4.1-2 and Section 4.3](https://web.pharmacyboardkenya.org/download/good-pharmacy-practice-standards/), [PPB implementation clarification](https://web.pharmacyboardkenya.org/ministry-clarifies-implementation-of-2026-good-pharmacy-practice-standards/).
+
+| Field | Rehearsal value |
+| --- | --- |
+| Tenant and first branch | Lantern Community Pharmacy (fictional), Nairobi Demo Branch (DEMO-NBO-01), Kenya |
+| Premises type and GPP category | Retail community pharmacy, Level 2 Dispensing Pharmacy (rehearsal assumption) |
+| Premises and permit references | DEMO-KE-PREM-NBO-01, DEMO-KE-PERMIT-NBO-01, evidence DEMO-KE-EVID-PREM-01 |
+| Responsible reviewer | Nia Mwanga (fictional pharmacist), nia.mwanga@example.test, M7 Professional branch duty at DEMO-NBO-01 |
+| Personal registration and practice references | DEMO-KE-PHARM-001, DEMO-KE-PRACTICE-001, evidence DEMO-KE-EVID-CRED-01 |
+| Evidence verifier and policy preparer | Sam Kito (fictional chain administrator), sam.kito@example.test, a separate MFA-enabled human account |
+| Evidence and duty validity | Start personal and premises evidence one day before rehearsal. Expire both and the branch duty 30 days after rehearsal. Enter UTC instants with exclusive end times. |
+| Policy | KE version 1, effective at the rehearsal time and expiring seven days later. Nia reviews using her own current credential and MFA session. Use review evidence DEMO-KE-EVID-REVIEW-V1. |
+| Policy scope | Pharmacist: Review Prescription and Release Supply for synthetic routine scenarios. Leave Substitute and Restricted Supply unchecked. Start the technologist mask empty for this scenario. Test a separate reviewed scope with technologist authority where applicable. |
+| Tills and second branch | Two independent Windows till profiles at DEMO-NBO-01. Add DEMO-NBO-02 in the same tenant for a wrong-branch test and a separate test tenant for isolation. |
+
+Use the generated IAM account IDs and branch ID when entering evidence. Sam records the credential and premises, assigns Nia's branch duty and drafts the policy. Nia approves it using her own account. Rehearse an approved online check, a different branch, revoked evidence, a cashier attempting professional release, and an offline professional request. M8 can use synthetic patient and prescription records to rehearse its workflow. Start with walk-in OTC and routine prescription cases. Pharmacy staff review the real item scope and actions before live use. The rehearsal leaves controlled supply, substitutions and offline professional decisions outside its first policy. Reserve the 12-hour shift for the existing inventory authority.
+
+All DEMO- references are application test values. Keep the actual premises category, current practice and premises licences, and signed policy review in the real pilot's private records. Confirm the appointed superintendent for each site and arrange qualified coverage for operating hours. [PPB licensing and pharmacy practice FAQ](https://web.pharmacyboardkenya.org/faq-pharmacy-practice/).
+
 ## Pilot professional review input
 
 The engineering workflow is testable with synthetic evidence. Live policy acceptance requires the actual pilot's responsible Kenyan pharmacy professional and actual premises category. Use this review form; enter private licence documents/references through the permission-protected application, not a public repository.
