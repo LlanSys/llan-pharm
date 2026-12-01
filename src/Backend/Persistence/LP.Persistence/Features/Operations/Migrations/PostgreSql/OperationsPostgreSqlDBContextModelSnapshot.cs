@@ -369,6 +369,83 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                     b.ToTable("PrescriptionIntake", "operations");
                 });
 
+            modelBuilder.Entity("LP.Domain.Features.Operations.ClinicalIntake.Entities.PrescriptionRegimenRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("IntakeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("LineId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("ProtectedDocument")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<byte[]>("ProtectedReview")
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid?>("ReviewOperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ReviewOperationId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "IntakeId", "LineId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("PrescriptionRegimenRevision", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_PrescriptionRegimenRevision_Positive", "\"Revision\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("LP.Domain.Features.Operations.ClinicalIntake.Entities.PrescriptionSafetyRevision", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2956,6 +3033,16 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .IsRequired();
 
                     b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.ClinicalIntake.Entities.PrescriptionRegimenRevision", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.ClinicalIntake.Entities.PrescriptionIntake", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "IntakeId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LP.Domain.Features.Operations.ClinicalIntake.Entities.PrescriptionSafetyRevision", b =>

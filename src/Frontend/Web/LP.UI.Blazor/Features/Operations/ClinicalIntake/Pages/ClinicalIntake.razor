@@ -207,6 +207,10 @@
                                     <MudTh>Source</MudTh>
                                     <MudTh>Valid through</MudTh>
                                     <MudTh>State</MudTh>
+                                    @if (Can("regimen"))
+                                    {
+                                        <MudTh>Regimen</MudTh>
+                                    }
                                     @if (Can("safety"))
                                     {
                                         <MudTh>Safety</MudTh>
@@ -222,6 +226,14 @@
                                     <MudTd DataLabel="Source">@context.Source</MudTd>
                                     <MudTd DataLabel="Valid through">@(context.ValidThrough?.ToString("yyyy-MM-dd") ?? "Unspecified")</MudTd>
                                     <MudTd DataLabel="State">Intake draft</MudTd>
+                                    @if (Can("regimen"))
+                                    {
+                                        <MudTd DataLabel="Regimen">
+                                            <button type="button"
+                                                    disabled="@_busy"
+                                                    @onclick="() => OpenRegimen(context.Id)">Open regimen</button>
+                                        </MudTd>
+                                    }
                                     @if (Can("safety"))
                                     {
                                         <MudTd DataLabel="Safety">
@@ -254,6 +266,13 @@
                                                      BranchId="_branch"
                                                      IntakeId="safetyDraft.Id"
                                                      Caption="@($"{safetyDraft.IssuedOn:yyyy-MM-dd} · {safetyDraft.Prescriber} · {safetyDraft.Source}")" />
+                        }
+                        @if (Can("regimen") && _drafts.FirstOrDefault(draft => draft.Id == _regimenIntake)is { } regimenDraft)
+                        {
+                            <PrescriptionRegimenPanel @key="(_branch, regimenDraft.Id)"
+                                                      BranchId="_branch"
+                                                      IntakeId="regimenDraft.Id"
+                                                      Caption="@($"{regimenDraft.IssuedOn:yyyy-MM-dd} · {regimenDraft.Prescriber} · {regimenDraft.Source}")" />
                         }
                         @if (_intakePage > 0)
                         {

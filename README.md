@@ -18,6 +18,7 @@ The renamed PostgreSQL-only StarterTemplate foundation is present. The first pro
 - [Prescription safety history and diagnosis provenance](docs/development/prescription-safety.md)
 - [Private prescription attachments and scan status](docs/development/prescription-evidence.md)
 - [Patient identity, duplicate merges and prescription intake](docs/development/clinical-intake.md)
+- [Structured prescription regimens and reviewed labels](docs/development/prescription-regimens.md)
 - [Kenya professional policy, branch authority and review inputs](docs/development/professional-branch-authority.md)
 - [Delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md)
 - [Clone provenance and acceptance record](docs/development/llanpharm-clone-record.md)

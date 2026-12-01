@@ -51,7 +51,8 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
         services.AddScoped<IServiceManager, ServiceManager>();
-        services.AddScoped<IProfessionalAccessEvaluator, ProfessionalAccessEvaluator>();
+        services.AddScoped<ProfessionalAccessEvaluator>();
+        services.AddScoped<IProfessionalAccessEvaluator>(provider => provider.GetRequiredService<ProfessionalAccessEvaluator>());
 
     }
 }

@@ -6,9 +6,9 @@ LlanPharm is a pharmacy chain SaaS with tenant isolation, multiple branches and 
 
 ## Follow delivery progress
 
-Start with the [current delivery checklist in 09](09-Delivery-and-Decisions.md#current-delivery-checklist). It lists M1-M6 locally verified slices, the remaining M7-M19 work packages, their dependencies and exit evidence, and the concrete next M7 checklist. The [96-row requirement ledger in 08](08-Verification-and-Traceability.md#traceability-matrix) shows partial/open evidence and remaining milestone ownership for each SRS ID. Development records are implementation/evidence details, not an alphabetical task queue.
+Start with the [current delivery checklist in 09](09-Delivery-and-Decisions.md#current-delivery-checklist). It lists M1-M6 locally verified slices, the remaining M7-M19 work packages, their dependencies and exit evidence, and the M7 professional policy and M8 clinical delivery checklists. The [96-row requirement ledger in 08](08-Verification-and-Traceability.md#traceability-matrix) shows partial/open evidence and remaining milestone ownership for each SRS ID. Development records are implementation/evidence details, not an alphabetical task queue.
 
-Current work: **M8.2b prescription safety and diagnosis provenance - locally verified**. See the [safety workflow](../development/prescription-safety.md). See the [attachment workflow](../development/prescription-evidence.md). M7.2 Kenya pilot professional review remains open. See the [M8.1 development record](../development/clinical-intake.md). Inventory staff authorization from M6 does not confer pharmacist authority. Professional policy remains with the named review owner; later rows are planned and do not imply completed acceptance.
+**M8.3 regimens, quantities and labels is locally verified.** M8.4 professional release and fulfillment is next. [Regimen workflow](../development/prescription-regimens.md), [safety workflow](../development/prescription-safety.md), [attachment workflow](../development/prescription-evidence.md). M7.2 Kenya pilot professional review remains open. See the [M8.1 development record](../development/clinical-intake.md). Inventory staff authorization from M6 does not confer pharmacist authority. Professional policy remains with the named review owner; later rows are planned and do not imply completed acceptance.
 
 ## Reading order
 

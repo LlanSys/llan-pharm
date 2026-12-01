@@ -1405,6 +1405,22 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f709-0000-7000-8000-000000000001"),
+                            Action = "regimen",
+                            Context = "Operations",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Record and view structured prescription regimens and quantity explanations within a current branch duty.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "clinical.regimen",
+                            ModuleKey = "core",
+                            Resource = "clinical",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             Action = "view",
                             Context = "IAM",
@@ -2804,6 +2820,19 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.ToTable("PermissionActions", (string)null);
 
                     b.HasData(
+                        new
+                        {
+                            Id = new Guid("0194f709-0000-7000-8000-000000000020"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Record and view scoped prescription regimens.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "regimen",
+                            Label = "Regimen",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
                         new
                         {
                             Id = new Guid("0194f708-0000-7000-8000-000000000020"),
