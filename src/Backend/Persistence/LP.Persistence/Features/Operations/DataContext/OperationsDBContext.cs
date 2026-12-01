@@ -47,6 +47,10 @@ public class OperationsDBContext(DbContextOptions options, TimeProvider clock,
 
     public DbSet<PrescriptionRegimenRevision> PrescriptionRegimenRevisions => Set<PrescriptionRegimenRevision>();
 
+    public DbSet<PrescriptionSupplyRule> PrescriptionSupplyRules => Set<PrescriptionSupplyRule>();
+
+    public DbSet<PrescriptionReleaseDecision> PrescriptionReleaseDecisions => Set<PrescriptionReleaseDecision>();
+
     public DbSet<PrescriptionSafetyRevision> PrescriptionSafetyRevisions => Set<PrescriptionSafetyRevision>();
 
     public DbSet<PrescriptionEvidence> PrescriptionEvidenceRecords => Set<PrescriptionEvidence>();

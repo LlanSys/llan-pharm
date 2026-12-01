@@ -18,6 +18,7 @@ public sealed class KycRequestPrivacyTests
     [InlineData("/api/v1/operations/clinical-intake/branches/demo/prescriptions/demo/safety")]
     [InlineData("/api/v1/operations/clinical-intake/branches/demo/prescriptions/demo/safety/diagnosis/search")]
     [InlineData("/api/v1/operations/clinical-intake/branches/demo/prescriptions/demo/regimens")]
+    [InlineData("/api/v1/operations/clinical-intake/branches/demo/prescriptions/demo/regimens/demo/release")]
     public async Task SensitiveRequestBodiesAreNeverWrittenToDebugLogs(string path)
     {
         var logger = new CapturingLogger();

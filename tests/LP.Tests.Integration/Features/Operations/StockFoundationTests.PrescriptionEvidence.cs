@@ -140,7 +140,7 @@ public sealed partial class StockFoundationTests
         Assert.Equal(HttpStatusCode.Forbidden, noMfa.StatusCode);
     }
 
-    private static async Task<string> PrepareEvidenceDraft(ProfessionalFixture fixture)
+    private static async Task<string> PrepareEvidenceDraft(ProfessionalFixture fixture, DateOnly? validThrough = null)
     {
         var client = fixture.Reviewer.Client;
         var patient = await ClinicalPost(client, "patients",
@@ -149,7 +149,7 @@ public sealed partial class StockFoundationTests
         var branchPath = $"branches/{fixture.Data.BranchId:D}/prescriptions";
         var intake = await ClinicalPost(client, branchPath, new RecordPrescriptionIntakeRequest(Guid.CreateVersion7(),
             patient, "Paper", "Fictional prescriber", "DEMO-PRESCRIBER", DateOnly.FromDateTime(
-                fixture.Clock.GetUtcNow().UtcDateTime.AddDays(-1)), null));
+                fixture.Clock.GetUtcNow().UtcDateTime.AddDays(-1)), validThrough));
 
         return ClinicalRoot + $"{branchPath}/{intake:D}/evidence";
     }

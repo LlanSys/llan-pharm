@@ -187,10 +187,10 @@ public sealed partial class StockFoundationTests
             [new("FixedInterval", 1, "tablet", "Oral", start, start.AddDays(2), 12, null, null, null, "Unspecified")]);
     }
 
-    private static async Task<(string Path, Guid Product)> PrepareRegimen(ProfessionalFixture fixture)
+    private static async Task<(string Path, Guid Product)> PrepareRegimen(ProfessionalFixture fixture, DateOnly? validThrough = null)
     {
         SetClinicalPermissions(fixture.Reviewer.Client, RegimenPermissions);
-        var priorPath = await PrepareEvidenceDraft(fixture);
+        var priorPath = await PrepareEvidenceDraft(fixture, validThrough);
         var path = priorPath[..^"evidence".Length] + "regimens";
         var ingredient = await Post(fixture.Data.Creator, "ingredients", new CreateIngredientRequest("DEMO-REG", "Fictional ingredient"));
         var formulation = await Post(fixture.Data.Creator, "formulations", new CreateFormulationRequest("Fictional formulation",

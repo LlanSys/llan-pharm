@@ -191,7 +191,7 @@ internal sealed class PrescriptionEvidenceHandler(
                 return Fail<PrescriptionEvidenceDownload>(NotReady);
             }
 
-            var content = OpenVerified(record);
+            var content = OpenVerified(record, tenant.TenantId, protector);
 
             if (content is null)
             {
@@ -212,7 +212,7 @@ internal sealed class PrescriptionEvidenceHandler(
 
     private async Task<PrescriptionScanResult> CheckContentsAsync(PrescriptionEvidence record, CancellationToken ct)
     {
-        var content = OpenVerified(record);
+        var content = OpenVerified(record, tenant.TenantId, protector);
 
         if (content is null)
         {
@@ -230,9 +230,9 @@ internal sealed class PrescriptionEvidenceHandler(
         }
     }
 
-    private byte[]? OpenVerified(PrescriptionEvidence record)
+    internal static byte[]? OpenVerified(PrescriptionEvidence record, Guid tenantId, IPrescriptionEvidenceProtector protector)
     {
-        var content = protector.TryUnprotect(tenant.TenantId, record.Id, record.ProtectedContent);
+        var content = protector.TryUnprotect(tenantId, record.Id, record.ProtectedContent);
 
         if (content is null)
         {

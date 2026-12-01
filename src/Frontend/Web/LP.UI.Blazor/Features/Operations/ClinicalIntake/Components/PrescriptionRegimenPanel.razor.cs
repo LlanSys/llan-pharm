@@ -24,6 +24,15 @@ public partial class PrescriptionRegimenPanel
     private IReadOnlyList<PrescriptionRegimenResponse> _history = [];
     private PrescriptionRegimenProduct? _product;
     private PrescriptionRegimenResponse? _review;
+    private Guid? _releaseRevision;
+
+    private bool CanRelease => AuthSession.HasPermission("professional.release")
+        && AuthSession.HasPermission("clinical.safety") && AuthSession.HasPermission("clinical.evidence");
+
+    private void ToggleRelease(Guid revisionId)
+    {
+        _releaseRevision = _releaseRevision == revisionId ? null : revisionId;
+    }
     private string _term = "", _pattern = "Standard", _original = "", _clarification = "", _evidence = "";
     private string? _message, _savedDraft, _reviewDraft;
     private bool _searched, _busy, _failed, _more, _confirmed;

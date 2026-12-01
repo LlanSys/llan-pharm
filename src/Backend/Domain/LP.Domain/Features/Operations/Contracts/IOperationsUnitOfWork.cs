@@ -140,5 +140,9 @@ public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
 
     IRepository<PrescriptionRegimenRevision> PrescriptionRegimenRevisions { get; }
 
+    IRepository<PrescriptionSupplyRule> PrescriptionSupplyRules { get; }
+
+    IRepository<PrescriptionReleaseDecision> PrescriptionReleaseDecisions { get; }
+
     Task LockTenantAsync(CancellationToken cancellationToken);
 }

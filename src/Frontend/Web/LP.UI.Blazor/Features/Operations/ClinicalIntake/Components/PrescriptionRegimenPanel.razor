@@ -160,6 +160,17 @@
                 <MudButton Disabled="@_busy"
                            OnClick="() => Edit(row)">Revise line</MudButton>
             }
+            @if (CanRelease)
+            {
+                <MudButton Disabled="@_busy"
+                           OnClick="() => ToggleRelease(row.Id)">Release decisions</MudButton>
+            }
+            @if (CanRelease && _releaseRevision == row.Id)
+            {
+                <PrescriptionReleasePanel @key="row.Id"
+                                          Regimen="row"
+                                          Endpoint="@(Endpoint + $"/{row.Id:D}/release")" />
+            }
             @if (MayReview(row))
             {
                 <MudButton Disabled="@_busy"

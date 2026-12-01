@@ -166,6 +166,8 @@ public static class DependencyInjection
         services.AddSingleton<IClinicalDiagnosisCatalog, ClinicalDiagnosisCatalog>();
         services.AddScoped<IPrescriptionSafetyProtection, PrescriptionSafetyProtection>();
         services.AddScoped<IPrescriptionRegimenProtection, PrescriptionRegimenProtection>();
+
+        services.AddScoped<IPrescriptionReleaseProtection, PrescriptionReleaseProtection>();
         services.AddScoped<IPrescriptionEvidenceProtector, PrescriptionEvidenceProtector>();
         services.AddScoped<IPrescriptionEvidenceScanner, PrescriptionEvidenceScanner>();
         services.AddSingleton<IKycDocumentSafetyProcessor, KycDocumentSafetyProcessor>();
