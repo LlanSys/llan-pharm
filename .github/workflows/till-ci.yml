@@ -70,6 +70,8 @@ jobs:
         run: dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj -c Release --filter "Category=BrowserAcceptance|Category=ProfessionalAcceptance|FullyQualifiedName~StockFoundationTests|FullyQualifiedName~OperationsTenantIsolationTests|FullyQualifiedName~FreshStarterPostgreSqlMigrationTests" -p:UseSharedCompilation=false
       - name: Retain browser evidence
         if: always()
+        # Evidence is best-effort: a full artifact storage quota must not fail verified tests.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: offline-till-evidence
@@ -80,3 +82,4 @@ jobs:
             tmp/verification/budget-returns/*.png
             tmp/verification/inventory-journal/*.png
           if-no-files-found: ignore
+          retention-days: 7
