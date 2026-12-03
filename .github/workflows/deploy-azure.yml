@@ -165,16 +165,22 @@ jobs:
         run: dotnet publish src/Frontend/Web/LP.UI.Blazor/LP.UI.Blazor.csproj --configuration Release --no-restore --no-build --output ./publish-ui
 
       - name: Upload API Artifacts
+        # Deploy jobs consume these in the same run; skip storage while deployment is paused.
+        if: needs.setup.outputs.deployment_enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: api-app
           path: ./publish-api
+          retention-days: 1
 
       - name: Upload UI Artifacts
+        # Deploy jobs consume these in the same run; skip storage while deployment is paused.
+        if: needs.setup.outputs.deployment_enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ui-app
           path: ./publish-ui
+          retention-days: 1
 
   run-migrations:
     name: Run DB Migrations
