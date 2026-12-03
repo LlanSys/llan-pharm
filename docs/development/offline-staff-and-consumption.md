@@ -74,7 +74,8 @@ dotnet test tests/LP.Tests.Unit/LP.Tests.Unit.csproj -c Release --no-build --no-
 dotnet test tests/LP.Tests.Architecture/LP.Tests.Architecture.csproj -c Release --no-build --no-restore
 dotnet publish src/Frontend/Web/LP.UI.Till/LP.UI.Till.csproj -c Release --no-restore -o artifacts/till
 npm ci --ignore-scripts --prefix tests/LP.Tests.Browser
-# Install pinned Chromium, or set LLANPHARM_BROWSER_CHANNEL=msedge.
+# Set LLANPHARM_BROWSER_CHANNEL=msedge. Bundled headless Chromium does not report Playwright offline
+# emulation through navigator.onLine, so the reconnect (recovery) scenario only passes in Edge.
 npm test --prefix tests/LP.Tests.Browser
 dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj -c Release --no-build --no-restore --filter 'FullyQualifiedName~StockFoundationTests|FullyQualifiedName~OperationsTenantIsolationTests|FullyQualifiedName~FreshStarterPostgreSqlMigrationTests'
 ```

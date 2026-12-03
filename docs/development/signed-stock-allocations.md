@@ -79,7 +79,7 @@ npm test --prefix tests/LP.Tests.Browser
 dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj -c Release --filter 'FullyQualifiedName~StockFoundationTests|FullyQualifiedName~OperationsTenantIsolationTests|FullyQualifiedName~FreshStarterPostgreSqlMigrationTests'
 ```
 
-The unit suite writes the synthetic interoperability fixture needed by npm test. CI runs that focused unit class first, installs Chromium and retains only screenshot evidence from this feature. Select the branch above and refresh allocation lists before choosing its till; choose the matching Available location before issuing stock. Local publishing is not deployment.
+The unit suite writes the synthetic interoperability fixture needed by npm test. CI runs that focused unit class first, installs Microsoft Edge through Playwright and retains only screenshot evidence from this feature. Select the branch above and refresh allocation lists before choosing its till; choose the matching Available location before issuing stock. Local publishing is not deployment.
 
 | Requirement | Delivered portion and limit |
 | --- | --- |

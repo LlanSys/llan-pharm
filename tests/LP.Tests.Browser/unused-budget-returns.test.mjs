@@ -17,7 +17,7 @@ before(async () => {
             response.writeHead(200, { 'Content-Type': 'text/html' }); response.end('<!doctype html><title>Stock authority verification</title>'); return;
         }
         const name = request.url?.split('/').pop();
-        if (!['till-store.js', 'stock-authority-client.js'].includes(name)) { response.writeHead(404); response.end(); return; }
+        if (!['till-store.js', 'stock-authority-client.js', 'inventory-fefo.js'].includes(name)) { response.writeHead(404); response.end(); return; }
         const text = await readFile(path.join(root, 'src/Frontend/Web/LP.UI.Till/wwwroot/js/offline', name));
         response.writeHead(200, { 'Content-Type': 'text/javascript' }); response.end(text);
     });

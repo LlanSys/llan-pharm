@@ -59,7 +59,7 @@ For development, run the Till profile from Visual Studio or dotnet run with the 
 - Final architecture tests: 65 passed with no skips, including the independent till-client dependency boundary.
 - Published till: Release publish passed. All fourteen browser tests passed in headless Microsoft Edge on Windows, with no skips.
 - Visual review: the published device-readiness screen was inspected at 1280 pixels wide. Online and offline screenshots were captured under tmp/verification/till.
-- CI workflow: added for published-client verification with pinned Playwright and Chromium; remote execution has not occurred because no downstream remote is configured.
+- CI workflow: added for published-client verification with pinned Playwright and Microsoft Edge (`LLANPHARM_BROWSER_CHANNEL=msedge`); remote execution has not occurred because no downstream remote is configured.
 
 Browser coverage includes local scope rejection, atomic stock and journal commit, exact cash change, page reopening, actual browser process restart, repeated operation delivery, changed payload detection, concurrent tabs, immutable grant import, invalid inputs, repeated grant lines, aborted writes, an injected quota failure during a real IndexedDB transaction and offline published reload. These cases were executed successfully against real browser IndexedDB. The quota case injects a QuotaExceededError at the outbox write; it does not establish behavior under physical disk pressure.
 
