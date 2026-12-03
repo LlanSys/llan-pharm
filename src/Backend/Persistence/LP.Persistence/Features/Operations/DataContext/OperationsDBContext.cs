@@ -31,6 +31,9 @@ public class OperationsDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<StockBalance> StockBalances => Set<StockBalance>();
     public DbSet<StockDocument> StockDocuments => Set<StockDocument>();
     public DbSet<StockTransfer> StockTransfers => Set<StockTransfer>();
+    public DbSet<Stocktake> Stocktakes => Set<Stocktake>();
+    public DbSet<StocktakeLine> StocktakeLines => Set<StocktakeLine>();
+    public DbSet<TransferDiscrepancy> TransferDiscrepancies => Set<TransferDiscrepancy>();
     public DbSet<InventoryEvent> InventoryEvents => Set<InventoryEvent>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 

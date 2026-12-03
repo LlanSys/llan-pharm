@@ -60,6 +60,8 @@ public sealed partial class StockFoundationTests
         Assert.Contains("Synthetic owner", html, StringComparison.Ordinal);
         Assert.Contains("Source store", html, StringComparison.Ordinal);
         Assert.Contains("Reconciliation", html, StringComparison.Ordinal);
+        Assert.Contains("Stocktakes", html, StringComparison.Ordinal);
+        Assert.Contains("Reorder Proposals", html, StringComparison.Ordinal);
         Assert.Contains("Till Allocations", html, StringComparison.Ordinal);
         Assert.Contains("Rendered review evidence", html, StringComparison.Ordinal);
         Assert.Contains("Unallocated", html, StringComparison.Ordinal);

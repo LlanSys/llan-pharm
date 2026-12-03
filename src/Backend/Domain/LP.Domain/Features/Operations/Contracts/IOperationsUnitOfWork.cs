@@ -44,13 +44,19 @@ public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
     {
         get;
     }
-    IRepository<CatalogProductChange> CatalogProductChanges { get; }
+    IRepository<CatalogProductChange> CatalogProductChanges
+    {
+        get;
+    }
     IRepository<ProductPack> ProductPacks
     {
         get;
     }
 
-    IRepository<ProductPackChange> ProductPackChanges { get; }
+    IRepository<ProductPackChange> ProductPackChanges
+    {
+        get;
+    }
     IRepository<StockLocation> StockLocations
     {
         get;
@@ -71,6 +77,15 @@ public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
     {
         get;
     }
+    IRepository<Stocktake> Stocktakes
+    {
+        get;
+    }
+    IRepository<TransferDiscrepancy> TransferDiscrepancies
+    {
+        get;
+    }
+
     IRepository<InventoryEvent> InventoryEvents
     {
         get;
@@ -133,19 +148,43 @@ public interface IOperationsUnitOfWork : ITransactionalUnitOfWork
         get;
     }
 
-    IRepository<PatientRecord> PatientRecords { get; }
-    IRepository<PatientMerge> PatientMerges { get; }
-    IRepository<PrescriptionIntake> PrescriptionIntakes { get; }
+    IRepository<PatientRecord> PatientRecords
+    {
+        get;
+    }
+    IRepository<PatientMerge> PatientMerges
+    {
+        get;
+    }
+    IRepository<PrescriptionIntake> PrescriptionIntakes
+    {
+        get;
+    }
 
-    IRepository<PrescriptionEvidence> PrescriptionEvidenceRecords { get; }
+    IRepository<PrescriptionEvidence> PrescriptionEvidenceRecords
+    {
+        get;
+    }
 
-    IRepository<PrescriptionSafetyRevision> PrescriptionSafetyRevisions { get; }
+    IRepository<PrescriptionSafetyRevision> PrescriptionSafetyRevisions
+    {
+        get;
+    }
 
-    IRepository<PrescriptionRegimenRevision> PrescriptionRegimenRevisions { get; }
+    IRepository<PrescriptionRegimenRevision> PrescriptionRegimenRevisions
+    {
+        get;
+    }
 
-    IRepository<PrescriptionSupplyRule> PrescriptionSupplyRules { get; }
+    IRepository<PrescriptionSupplyRule> PrescriptionSupplyRules
+    {
+        get;
+    }
 
-    IRepository<PrescriptionReleaseDecision> PrescriptionReleaseDecisions { get; }
+    IRepository<PrescriptionReleaseDecision> PrescriptionReleaseDecisions
+    {
+        get;
+    }
 
     Task LockTenantAsync(CancellationToken cancellationToken);
 }

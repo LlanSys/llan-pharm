@@ -1,5 +1,6 @@
 using LP.Domain.Features.Operations.StockFoundation.Entities;
 using LP.SharedKernel.Dtos.Common;
+using LP.SharedKernel.Features.Operations.StockFoundation.Dtos;
 
 namespace LP.Application.Features.Operations.StockFoundation;
 
@@ -92,29 +93,54 @@ internal sealed partial class StockFoundationHandler
 
     public Task<AppResponse<Guid>> Handle(IssueStockTransferCommand command, CancellationToken ct)
     {
+        return DispatchAsync(command.Id, null, ct);
+    }
+
+    public Task<AppResponse<Guid>> Handle(DispatchStockTransferCommand command, CancellationToken ct)
+    {
+        return DispatchAsync(command.Id, command.Request, ct);
+    }
+
+    private Task<AppResponse<Guid>> DispatchAsync(Guid transferId, DispatchStockTransferRequest? request, CancellationToken ct)
+    {
         return WriteAsync(async () =>
         {
-            var row = await unit.StockTransfers.FirstOrDefaultAsync(item => item.Id == command.Id, ct).ConfigureAwait(false);
+            const string kind = "TransferIssued";
+            var canonical = request is null ? null : Canonical(request);
 
-            if (row is null)
+            if (request is not null)
             {
-                return Fail("The transfer is unavailable.");
+                var replay = await InventoryWorkReplayAsync(request.OperationId, kind, transferId, canonical!, ct)
+                    .ConfigureAwait(false);
+
+                if (replay is not null)
+                {
+                    return replay;
+                }
+            }
+
+            var row = await unit.StockTransfers.FirstOrDefaultAsync(item => item.Id == transferId, ct).ConfigureAwait(false);
+
+            if (row is null || row.CancelledAt.HasValue || !row.ApprovedAt.HasValue)
+            {
+                return Fail("Only an approved, active transfer can be issued.");
             }
 
             if (row.IssuedAt.HasValue)
             {
-                return AppResponses.Success(row.Id);
+                return request is null ? AppResponses.Success(row.Id) : Fail("This transfer already has a dispatch.");
             }
 
-            if (row.CancelledAt.HasValue)
+            var planned = row.Lines.ToDictionary(x => x.BatchId);
+
+            if (request is not null && (request.Lines.Select(x => x.BatchId).Distinct().Count() != request.Lines.Count
+                || request.Lines.Any(x => !planned.TryGetValue(x.BatchId, out var line) || x.Quantity > line.Quantity)))
             {
-                return Fail("The transfer was cancelled.");
+                return Fail("Dispatch each batch once and stay within its approved quantity.");
             }
 
-            if (!row.ApprovedAt.HasValue)
-            {
-                return Fail("Approve the transfer before issuing stock.");
-            }
+            var dispatched = request is null ? planned.ToDictionary(x => x.Key, x => x.Value.Quantity)
+                : request.Lines.ToDictionary(x => x.BatchId, x => x.Quantity);
 
             var source = await ActiveLocationAsync(row.SourceId, ct).ConfigureAwait(false);
             var destination = await ActiveLocationAsync(row.DestinationId, ct).ConfigureAwait(false);
@@ -124,8 +150,9 @@ internal sealed partial class StockFoundationHandler
                 return Fail("Transfer ownership or branch access is unavailable.");
             }
 
-            var ids = row.Lines.Select(item => item.BatchId).ToArray();
-            var batches = await unit.StockBatches.ListAsync(query => query.Where(item => ids.Contains(item.Id) && item.LegalOwnerId == row.LegalOwnerId), ct).ConfigureAwait(false);
+            var ids = dispatched.Keys.ToArray();
+            var batches = await unit.StockBatches.ListAsync(query => query.Where(item => ids.Contains(item.Id)
+                && item.LegalOwnerId == row.LegalOwnerId), ct).ConfigureAwait(false);
 
             if (batches.Count != ids.Length)
             {
@@ -139,45 +166,49 @@ internal sealed partial class StockFoundationHandler
                 return Fail("Stock and ledger do not reconcile. Transfer issue is blocked.");
             }
 
-            var heldRows = await unit.StockAllocations.ListAsync(q => q.Where(x => x.LocationId == source.Id && ids.Contains(x.BatchId) && !x.Window.BudgetReturnId.HasValue && !x.Window.SettlementId.HasValue)
-                .GroupBy(x => x.BatchId).Select(g => new { BatchId = g.Key, Quantity = g.Sum(x => x.Quantity - x.ConsumedQuantity) }), ct).ConfigureAwait(false);
+            var heldRows = await unit.StockAllocations.ListAsync(q => q.Where(x => x.LocationId == source.Id
+                && ids.Contains(x.BatchId) && x.Window.BudgetReturnId == null && x.Window.SettlementId == null)
+                .GroupBy(x => x.BatchId).Select(g => new { BatchId = g.Key, Quantity = g.Sum(x => x.Quantity - x.ConsumedQuantity) }),
+                ct).ConfigureAwait(false);
 
             var held = heldRows.ToDictionary(x => x.BatchId, x => x.Quantity);
 
-            if (row.Lines.Any(line => line.Quantity > (positions.GetValueOrDefault((source.Id, line.BatchId))?.Quantity ?? 0)
-                - held.GetValueOrDefault(line.BatchId)))
+            if (dispatched.Any(pair => pair.Value > (positions.GetValueOrDefault((source.Id, pair.Key))?.Quantity ?? 0)
+                - held.GetValueOrDefault(pair.Key)))
             {
                 return Fail("Transfer quantity exceeds stock not reserved for offline tills.");
             }
+
             var now = Now;
-            var date = await BusinessDateAsync(destination, now, ct).ConfigureAwait(false);
 
-            if (destination.Kind == "Available" && !await ProductsApprovedAsync(batches, ct).ConfigureAwait(false))
+            if (destination.Kind == "Available")
             {
-                return Fail("A transfer product is retired or not approved for available storage.");
-            }
+                var date = await BusinessDateAsync(destination, now, ct).ConfigureAwait(false);
 
-            foreach (var line in row.Lines)
-            {
-                if ((positions.GetValueOrDefault((source.Id, line.BatchId))?.Quantity ?? 0) < line.Quantity)
+                if (batches.Any(x => !x.IsEligible(date)) || !await ProductsApprovedAsync(batches, ct).ConfigureAwait(false))
                 {
-                    return Fail("Transfer quantity exceeds the remaining source stock.");
-                }
-
-                if (destination.Kind == "Available" && !batches.Single(item => item.Id == line.BatchId).IsEligible(date))
-                {
-                    return Fail("Restricted or expiring batches must move into quarantine.");
+                    return Fail("Restricted, expiring, or retired stock must move into quarantine.");
                 }
             }
 
-            var operationId = Guid.CreateVersion7();
-            row.Issue(operationId, now);
-            await unit.InventoryEvents.CreateAsync(new InventoryEvent(operationId, "TransferIssued", row.Id, row.Canonical, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+            var operationId = request?.OperationId ?? Guid.CreateVersion7();
 
-            foreach (var line in row.Lines)
+            if (!row.Issue(operationId, now, dispatched))
             {
-                await ApplyAsync(positions, source.Id, line.BatchId, -line.Quantity, ct).ConfigureAwait(false);
-                await unit.StockMovements.CreateAsync(new StockMovement(operationId, row.LegalOwnerId, source.Id, line.BatchId, -line.Quantity, line.ProductSnapshot, line.BaseUnit, null, Actor, now) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+                return Fail("The dispatched quantities do not match the approved transfer scope.");
+            }
+
+            await RecordInventoryWorkAsync(operationId, kind, row.Id, canonical ?? row.Canonical, now, ct).ConfigureAwait(false);
+
+            foreach (var (batchId, quantity) in dispatched)
+            {
+                var line = planned[batchId];
+                await ApplyAsync(positions, source.Id, batchId, -quantity, ct).ConfigureAwait(false);
+                await unit.StockMovements.CreateAsync(new StockMovement(operationId, row.LegalOwnerId, source.Id,
+                    batchId, -quantity, line.ProductSnapshot, line.BaseUnit, null, Actor, now)
+                {
+                    TenantId = tenant.TenantId
+                }, ct).ConfigureAwait(false);
             }
 
             await unit.StockTransfers.UpdateAsync(row, ct).ConfigureAwait(false);
@@ -253,9 +284,9 @@ internal sealed partial class StockFoundationHandler
             {
                 var planned = row.Lines.SingleOrDefault(item => item.BatchId == line.BatchId);
 
-                if (planned is null || line.Quantity > planned.Quantity - planned.Received)
+                if (planned is null || line.Quantity > planned.Receivable)
                 {
-                    return Fail("Receipt exceeds the issued quantity still in transit.");
+                    return Fail("Receipt exceeds the undisputed quantity still in transit.");
                 }
 
                 var batch = batches.SingleOrDefault(item => item.Id == line.BatchId);

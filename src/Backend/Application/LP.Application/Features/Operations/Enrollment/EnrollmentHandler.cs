@@ -163,8 +163,9 @@ internal sealed class EnrollmentHandler(IOperationsUnitOfWork unit, ICurrentTena
 
                 if (ledgerStock.HasValue || await unit.StockBalances.AnyAsync(item => locations.Contains(item.LocationId) && item.Quantity != 0, ct).ConfigureAwait(false)
                     || await unit.StockDocuments.AnyAsync(item => locations.Contains(item.LocationId) && !item.PostedAt.HasValue && !item.CancelledAt.HasValue, ct).ConfigureAwait(false)
+                    || await unit.Stocktakes.AnyAsync(item => item.ReviewedAt == null && locations.Contains(item.LocationId), ct).ConfigureAwait(false)
                     || await unit.StockTransfers.AnyAsync(item => !item.CancelledAt.HasValue && (locations.Contains(item.SourceId) || locations.Contains(item.DestinationId))
-                        && (!item.IssuedAt.HasValue || item.Lines.Any(line => line.Received < line.Quantity)), ct).ConfigureAwait(false))
+                        && (!item.IssuedAt.HasValue || item.Lines.Any(line => line.Received + line.Lost < (line.Dispatched ?? line.Quantity))), ct).ConfigureAwait(false))
                 {
                     return AppResponses.Failure<bool>("Reconcile branch stock and finish or cancel outstanding stock work before deactivating this branch.");
                 }

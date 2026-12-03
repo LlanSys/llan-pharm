@@ -32,6 +32,12 @@ internal sealed partial class StockFoundationHandler
             return Fail("Select an active, legally owned location in this chain.");
         }
 
+        if (r.Kind == "Adjustment" && await unit.Stocktakes.AnyAsync(
+            x => x.LocationId == location.Id && x.ReviewedAt == null, ct).ConfigureAwait(false))
+        {
+            return Fail("Review the location's open stocktake before preparing a standalone adjustment.");
+        }
+
         if (await unit.StockDocuments.AnyAsync(item => !item.CancelledAt.HasValue && item.LegalOwnerId == location.LegalOwnerId && item.Kind == r.Kind && item.Reference == r.Reference.Trim().ToUpperInvariant(), ct).ConfigureAwait(false))
         {
             return Fail("This source reference was already submitted for the legal owner and document kind.");
@@ -202,6 +208,12 @@ internal sealed partial class StockFoundationHandler
             if (!consistent)
             {
                 return Fail("Stock and ledger do not reconcile. Posting is blocked.");
+            }
+
+            if (row.Kind == "Adjustment" && await unit.Stocktakes.AnyAsync(
+                x => x.LocationId == location.Id && x.ReviewedAt == null, ct).ConfigureAwait(false))
+            {
+                return Fail("Review the location's open stocktake before posting a standalone adjustment.");
             }
 
             if (row.Kind == "Adjustment" && await unit.StockAllocations.AnyAsync(

@@ -42,6 +42,8 @@ public sealed class OperationsUnitOfWork(OperationsDBContext db, IPublisher publ
     public IRepository<StockBalance> StockBalances { get; } = new Repository<StockBalance>(db);
     public IRepository<StockDocument> StockDocuments { get; } = new Repository<StockDocument>(db);
     public IRepository<StockTransfer> StockTransfers { get; } = new Repository<StockTransfer>(db);
+    public IRepository<Stocktake> Stocktakes { get; } = new Repository<Stocktake>(db);
+    public IRepository<TransferDiscrepancy> TransferDiscrepancies { get; } = new Repository<TransferDiscrepancy>(db);
     public IRepository<InventoryEvent> InventoryEvents { get; } = new Repository<InventoryEvent>(db);
     public IRepository<StockMovement> StockMovements { get; } = new Repository<StockMovement>(db);
 

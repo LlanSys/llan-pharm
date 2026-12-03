@@ -2,6 +2,7 @@ using LP.Domain.Shared.Entities;
 using System.Diagnostics.CodeAnalysis;
 
 namespace LP.Domain.Features.Operations.StockFoundation.Entities;
+
 public sealed class StockTransfer : BaseEntity
 {
     private StockTransfer()
@@ -23,9 +24,18 @@ public sealed class StockTransfer : BaseEntity
         CreatedBy = actor;
     }
 
-    public DateTimeOffset? CancelledAt { get; private set; }
-    public string? CancelledBy { get; private set; }
-    public string? CancellationReason { get; private set; }
+    public DateTimeOffset? CancelledAt
+    {
+        get; private set;
+    }
+    public string? CancelledBy
+    {
+        get; private set;
+    }
+    public string? CancellationReason
+    {
+        get; private set;
+    }
 
     public bool Cancel(string actor, string reason, DateTimeOffset now)
     {
@@ -50,16 +60,40 @@ public sealed class StockTransfer : BaseEntity
         return true;
     }
 
-    public Guid LegalOwnerId { get; private set; }
-    public Guid SourceId { get; private set; }
-    public Guid DestinationId { get; private set; }
+    public Guid LegalOwnerId
+    {
+        get; private set;
+    }
+    public Guid SourceId
+    {
+        get; private set;
+    }
+    public Guid DestinationId
+    {
+        get; private set;
+    }
     public string Reference { get; private set; } = "";
     public string Canonical { get; private set; } = "";
-    public string? ApprovedBy { get; private set; }
-    public DateTimeOffset? ApprovedAt { get; private set; }
-    public string? ApprovalEvidence { get; private set; }
-    public DateTimeOffset? IssuedAt { get; private set; }
-    public Guid? IssueOperationId { get; private set; }
+    public string? ApprovedBy
+    {
+        get; private set;
+    }
+    public DateTimeOffset? ApprovedAt
+    {
+        get; private set;
+    }
+    public string? ApprovalEvidence
+    {
+        get; private set;
+    }
+    public DateTimeOffset? IssuedAt
+    {
+        get; private set;
+    }
+    public Guid? IssueOperationId
+    {
+        get; private set;
+    }
     public ICollection<StockTransferLine> Lines { get; private set; } = [];
 
     public bool Approve(string actor, string evidence, DateTimeOffset now)
@@ -82,9 +116,20 @@ public sealed class StockTransfer : BaseEntity
 
     public bool Issue(Guid operationId, DateTimeOffset now)
     {
-        if (CancelledAt.HasValue || !ApprovedAt.HasValue || IssuedAt.HasValue)
+        return Issue(operationId, now, Lines.ToDictionary(x => x.BatchId, x => x.Quantity));
+    }
+
+    public bool Issue(Guid operationId, DateTimeOffset now, IReadOnlyDictionary<Guid, long> dispatched)
+    {
+        if (CancelledAt.HasValue || !ApprovedAt.HasValue || IssuedAt.HasValue || dispatched.Count == 0
+            || dispatched.Any(pair => pair.Value <= 0 || !Lines.Any(x => x.BatchId == pair.Key && pair.Value <= x.Quantity)))
         {
             return false;
+        }
+
+        foreach (var line in Lines)
+        {
+            line.Dispatch(dispatched.GetValueOrDefault(line.BatchId));
         }
 
         IssueOperationId = operationId;

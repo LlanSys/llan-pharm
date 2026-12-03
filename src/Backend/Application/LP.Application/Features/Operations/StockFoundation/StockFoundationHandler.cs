@@ -51,7 +51,18 @@ internal sealed partial class StockFoundationHandler(
     IRequestHandler<GetStockDocumentsQuery, AppResponse<PageResponse<StockDocumentResponse>>>,
     IRequestHandler<GetStockTransfersQuery, AppResponse<PageResponse<StockTransferResponse>>>,
     IRequestHandler<GetStockBalancesQuery, AppResponse<PageResponse<BalanceResponse>>>,
-    IRequestHandler<GetStockMovementsQuery, AppResponse<PageResponse<MovementResponse>>>
+    IRequestHandler<GetStockMovementsQuery, AppResponse<PageResponse<MovementResponse>>>,
+    IRequestHandler<StartStocktakeCommand, AppResponse<Guid>>,
+    IRequestHandler<RefreshStocktakeCheckpointCommand, AppResponse<Guid>>,
+    IRequestHandler<SubmitStocktakeCommand, AppResponse<Guid>>,
+    IRequestHandler<ReviewStocktakeCommand, AppResponse<Guid>>,
+    IRequestHandler<GetStocktakesQuery, AppResponse<PageResponse<StocktakeSummary>>>,
+    IRequestHandler<GetStocktakeQuery, AppResponse<StocktakeResponse>>,
+    IRequestHandler<DispatchStockTransferCommand, AppResponse<Guid>>,
+    IRequestHandler<ReportTransferDiscrepancyCommand, AppResponse<Guid>>,
+    IRequestHandler<ReviewTransferDiscrepancyCommand, AppResponse<Guid>>,
+    IRequestHandler<GetTransferDiscrepanciesQuery, AppResponse<PageResponse<TransferDiscrepancyResponse>>>,
+    IRequestHandler<GetReorderProposalQuery, AppResponse<ReorderProposalResponse>>
 {
     private string Actor => actor.ActorId;
     private DateTimeOffset Now => clock.GetUtcNow();

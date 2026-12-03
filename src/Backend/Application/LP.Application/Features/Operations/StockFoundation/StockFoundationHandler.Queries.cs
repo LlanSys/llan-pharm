@@ -74,7 +74,8 @@ internal sealed partial class StockFoundationHandler
 
     public async Task<AppResponse<PageResponse<BatchResponse>>> Handle(GetBatchesQuery command, CancellationToken ct)
     {
-        var rows = await unit.StockBatches.ListAsync(q => q.Where(x => !command.ProductId.HasValue || x.ProductId == command.ProductId.Value)
+        var rows = await unit.StockBatches.ListAsync(q => q.Where(x => (!command.ProductId.HasValue || x.ProductId == command.ProductId.Value)
+            && (!command.LegalOwnerId.HasValue || x.LegalOwnerId == command.LegalOwnerId.Value))
             .OrderByDescending(x => x.Id).Skip(command.Page * 50).Take(51)
             .Select(x => new BatchResponse(x.Id, x.LegalOwnerId, x.ProductId, x.Lot, x.ExpiryDate, x.IsBlocked,
                 x.RestrictionReason, x.RecalledAt, x.RecallReference)), ct).ConfigureAwait(false);
@@ -105,7 +106,7 @@ internal sealed partial class StockFoundationHandler
 
     public async Task<AppResponse<PageResponse<StockTransferResponse>>> Handle(GetStockTransfersQuery command, CancellationToken ct)
     {
-        var rows = await unit.StockTransfers.ListAsync(query => query.OrderByDescending(item => item.Id).Skip(command.Page * 50).Take(51).Select(item => new StockTransferResponse(item.Id, item.SourceId, item.DestinationId, item.Reference, item.CreatedBy, item.ApprovedBy, item.IssuedAt, item.Lines.Select(line => new StockTransferLineResponse(line.BatchId, line.Quantity, line.Received, line.ProductSnapshot, line.BaseUnit)).ToArray(), item.CancelledAt, item.CancellationReason)), ct).ConfigureAwait(false);
+        var rows = await unit.StockTransfers.ListAsync(query => query.OrderByDescending(item => item.Id).Skip(command.Page * 50).Take(51).Select(item => new StockTransferResponse(item.Id, item.SourceId, item.DestinationId, item.Reference, item.CreatedBy, item.ApprovedBy, item.IssuedAt, item.Lines.Select(line => new StockTransferLineResponse(line.BatchId, line.Quantity, line.Received, line.ProductSnapshot, line.BaseUnit, line.Dispatched, line.Disputed, line.Lost)).ToArray(), item.CancelledAt, item.CancellationReason)), ct).ConfigureAwait(false);
         return AppResponses.Success(Page(rows));
     }
 

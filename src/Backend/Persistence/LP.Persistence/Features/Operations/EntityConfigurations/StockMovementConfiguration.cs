@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace LP.Persistence.Features.Operations.EntityConfigurations;
+
 internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement>
 {
     public void Configure(EntityTypeBuilder<StockMovement> builder)
@@ -17,6 +18,7 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
         builder.Property(item => item.BaseUnit).HasMaxLength(30);
         builder.Property(item => item.BaseUnitCost).HasPrecision(20, 6);
         builder.HasIndex(item => new { item.TenantId, item.OperationId, item.LocationId, item.BatchId }).IsUnique();
+        builder.HasIndex(item => new { item.TenantId, item.LocationId, item.BatchId });
         builder.HasOne<InventoryEvent>().WithMany().HasForeignKey(item => new { item.TenantId, item.OperationId }).HasPrincipalKey(parent => new { parent.TenantId, parent.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<LegalOwner>().WithMany().HasForeignKey(item => new { item.TenantId, item.LegalOwnerId }).HasPrincipalKey(parent => new { parent.TenantId, parent.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<StockLocation>().WithMany().HasForeignKey(item => new { item.TenantId, item.LocationId }).HasPrincipalKey(parent => new { parent.TenantId, parent.Id }).OnDelete(DeleteBehavior.Restrict);

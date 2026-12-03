@@ -2888,7 +2888,7 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
 
                     b.HasIndex("TenantId", "LegalOwnerId");
 
-                    b.HasIndex("TenantId", "LocationId");
+                    b.HasIndex("TenantId", "LocationId", "BatchId");
 
                     b.HasIndex("TenantId", "OperationId", "LocationId", "BatchId")
                         .IsUnique();
@@ -3015,6 +3015,15 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<long?>("Dispatched")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Disputed")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Lost")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("ProductSnapshot")
                         .IsRequired()
                         .HasMaxLength(240)
@@ -3048,8 +3057,6 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("TenantId", "Id");
-
                     b.HasIndex("TenantId", "BatchId");
 
                     b.HasIndex("TenantId", "TransferId", "BatchId")
@@ -3057,7 +3064,247 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
 
                     b.ToTable("StockTransferLine", "operations", t =>
                         {
-                            t.HasCheckConstraint("CK_StockTransferLine_Invariant", "\"Quantity\" > 0 AND \"Received\" >= 0 AND \"Received\" <= \"Quantity\"");
+                            t.HasCheckConstraint("CK_StockTransferLine_Invariant", "\"Quantity\" > 0 AND (\"Dispatched\" IS NULL OR \"Dispatched\" BETWEEN 0 AND \"Quantity\")\nAND \"Received\" >= 0 AND \"Lost\" >= 0 AND \"Disputed\" >= 0\nAND \"Received\" + \"Lost\" + \"Disputed\" <= COALESCE(\"Dispatched\", \"Quantity\")");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.Stocktake", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("Approved")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CheckpointAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CheckpointId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("Cutoff")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LocationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ReviewEvidence")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "LocationId")
+                        .IsUnique()
+                        .HasFilter("\"ReviewedAt\" IS NULL");
+
+                    b.HasIndex("TenantId", "LocationId", "Reference")
+                        .IsUnique();
+
+                    b.ToTable("Stocktake", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_Stocktake_Review", "(\"ReviewedAt\" IS NULL AND \"ReviewedBy\" IS NULL AND \"ReviewEvidence\" IS NULL AND \"Approved\" IS NULL)\nOR (\"ReviewedAt\" IS NOT NULL AND \"ReviewedBy\" IS NOT NULL AND \"ReviewedBy\" <> \"CreatedBy\"\n    AND \"ReviewEvidence\" IS NOT NULL AND \"Approved\" IS NOT NULL AND (NOT \"Approved\" OR \"SubmittedAt\" IS NOT NULL))");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.StocktakeLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BaseUnit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("BatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("CountedQuantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<long>("CutoffQuantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("Lot")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<long>("ObservationExpected")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ObservationMovementCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid>("StocktakeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "BatchId");
+
+                    b.HasIndex("TenantId", "StocktakeId", "BatchId")
+                        .IsUnique();
+
+                    b.ToTable("StocktakeLine", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_StocktakeLine_Count", "\"CutoffQuantity\" >= 0 AND \"ObservationExpected\" >= 0 AND \"ObservationMovementCount\" >= 0\nAND (\"CountedQuantity\" IS NULL OR \"CountedQuantity\" >= 0)\nAND (\"Reason\" IS NULL OR (\"CountedQuantity\" IS NOT NULL AND \"CountedQuantity\" <> \"ObservationExpected\"))");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.TransferDiscrepancy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("ConfirmedLoss")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<long>("Quantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("ReportedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewEvidence")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TransferLineId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "TransferLineId")
+                        .IsUnique()
+                        .HasFilter("\"ReviewedAt\" IS NULL");
+
+                    b.HasIndex("TenantId", "TransferLineId", "Reference")
+                        .IsUnique();
+
+                    b.ToTable("TransferDiscrepancy", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_TransferDiscrepancy_Review", "\"Quantity\" > 0 AND (\n    (\"ReviewedAt\" IS NULL AND \"ReviewedBy\" IS NULL AND \"ReviewEvidence\" IS NULL AND \"ConfirmedLoss\" IS NULL)\n    OR (\"ReviewedAt\" IS NOT NULL AND \"ReviewedBy\" IS NOT NULL AND \"ReviewedBy\" <> \"CreatedBy\"\n        AND \"ReviewEvidence\" IS NOT NULL AND \"ConfirmedLoss\" IS NOT NULL))");
                         });
                 });
 
@@ -3866,6 +4113,43 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.Stocktake", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.StockLocation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LocationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.StocktakeLine", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.StockBatch", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BatchId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.Stocktake", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TenantId", "StocktakeId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.TransferDiscrepancy", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Operations.StockFoundation.Entities.StockTransferLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TransferLineId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LP.Domain.Features.Operations.StockJournal.Entities.OfflineStaffAssignment", b =>
                 {
                     b.HasOne("LP.Domain.Features.Operations.Branches.Entities.PharmacyBranch", null)
@@ -3929,6 +4213,11 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                 });
 
             modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.StockTransfer", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Operations.StockFoundation.Entities.Stocktake", b =>
                 {
                     b.Navigation("Lines");
                 });

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LP.Persistence.Features.Operations.StockFoundation.Repositories;
 
-internal sealed class StockLedgerReader(OperationsDBContext db) : IStockLedgerReader
+internal sealed partial class StockLedgerReader(OperationsDBContext db) : IStockLedgerReader
 {
     public async Task<IReadOnlyList<StockPosition>> ReadAsync(Guid? locationId, int page, DateOnly? eligibleAfter, CancellationToken ct)
     {

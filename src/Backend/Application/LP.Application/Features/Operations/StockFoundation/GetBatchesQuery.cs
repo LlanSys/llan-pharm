@@ -4,7 +4,8 @@ using LP.SharedKernel.Dtos.Common;
 using LP.SharedKernel.Features.Operations.StockFoundation.Dtos;
 
 namespace LP.Application.Features.Operations.StockFoundation;
-public sealed record GetBatchesQuery(Guid? ProductId = null, int Page = 0) : IRequest<AppResponse<PageResponse<BatchResponse>>>, ICachableRequest
+
+public sealed record GetBatchesQuery(Guid? ProductId = null, int Page = 0, Guid? LegalOwnerId = null) : IRequest<AppResponse<PageResponse<BatchResponse>>>, ICachableRequest
 {
     public string CacheGroup => "stock-foundation";
     public string Discriminator => "GetBatches";

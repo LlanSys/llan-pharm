@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LP.Api.Features.Operations.StockFoundation.Controllers;
+
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/operations/stock")]
@@ -15,7 +16,7 @@ namespace LP.Api.Features.Operations.StockFoundation.Controllers;
 [RequireModule("core")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [RequestSizeLimit(262144)]
-public sealed class StockFoundationController(ISender sender) : BaseController
+public sealed partial class StockFoundationController(ISender sender) : BaseController
 {
     [HttpPost("owners")]
     [RequirePermission("branches.manage")]
@@ -222,9 +223,9 @@ public sealed class StockFoundationController(ISender sender) : BaseController
 
     [HttpGet("batches")]
     [RequirePermission("stock.view")]
-    public async Task<IActionResult> GetBatches(Guid? productId = null, int page = 0, CancellationToken ct = default)
+    public async Task<IActionResult> GetBatches(Guid? productId = null, int page = 0, Guid? legalOwnerId = null, CancellationToken ct = default)
     {
-        return HandleResponse(await sender.Send(new GetBatchesQuery(productId, page), ct).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new GetBatchesQuery(productId, page, legalOwnerId), ct).ConfigureAwait(false));
     }
 
     [HttpGet("documents")]

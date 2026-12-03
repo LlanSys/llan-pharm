@@ -394,11 +394,17 @@ public partial class CatalogStock
         if (row.IssuedAt is null && row.ApprovedBy is not null && Can("stock.transfer"))
         {
             actions.Add("Issue Approved Stock");
+            actions.Add("Dispatch Quantities");
         }
 
         if (row.IssuedAt is null && Can("stock.transfer"))
         {
             actions.Add("Cancel Draft");
+        }
+
+        if (row.IssuedAt.HasValue)
+        {
+            actions.Add("View Custody");
         }
         return actions.ToArray();
     }
@@ -408,6 +414,7 @@ public partial class CatalogStock
         {
             "Approve" => ApproveAsync("transfers", row.Id),
             "Issue Approved Stock" => IssueAsync(row.Id),
+            "Dispatch Quantities" or "View Custody" => ShowTransferCustodyAsync(row),
             _ => RejectAsync("transfers", row.Id)
         };
     }

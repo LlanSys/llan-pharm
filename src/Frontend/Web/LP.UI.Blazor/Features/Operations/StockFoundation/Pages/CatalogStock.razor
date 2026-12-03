@@ -698,6 +698,210 @@ else
                                 @onclick="@(async () => { _documentPage--; await DocumentsAsync(); })">Previous Documents</button><button disabled="@(!_moreDocuments)" @onclick="@(async () => { _documentPage++; await DocumentsAsync(); })">Next Documents</button>
                     </div>
                 </MudTabPanel>
+                <MudTabPanel Text="Stocktakes">
+                    <div class="stock-fields">
+                        <label>Count location
+                            <select @bind="_countLocation"
+                                    @bind:after="SelectCountLocationAsync"
+                                    disabled="_busy">
+                                <option value="@Guid.Empty">Choose location</option>
+                                @foreach (var location in _locations)
+                                {
+                                    <option value="@location.Id">@location.Code - @location.Name</option>
+                                }
+                            </select>
+                        </label>
+                        <button type="button"
+                                disabled="@(_busy || _countLocation == Guid.Empty)"
+                                @onclick="ListStocktakesAsync">Refresh stocktakes</button>
+                    </div>
+                    @if (_countLocation != Guid.Empty)
+                    {
+                        @if (Can("stock.manage"))
+                        {
+                            <h3>Open a blind stocktake</h3>
+                            <form @onsubmit="StartStocktakeAsync"
+                                  @onsubmit:preventDefault>
+                                <div class="stock-fields">
+                                    <label>Count reference<input @bind="_countReference"
+                                                                 maxlength="100"
+                                                                 required />
+                                    </label>
+                                    <label>Batch
+                                        <select @bind="_countBatch">
+                                            <option value="@Guid.Empty">Choose batch</option>
+                                            @foreach (var batch in _countBatches)
+                                            {
+                                                <option value="@batch.Id">@batch.ProductSku - @batch.ProductName - @batch.Lot</option>
+                                            }
+                                        </select>
+                                    </label>
+                                    <button type="button"
+                                            disabled="@(_busy || _countBatch == Guid.Empty || _countScope.Count >= 100)"
+                                            @onclick="AddCountBatch">Add batch</button>
+                                </div>
+                                <div class="stock-actions">
+                                    <button type="button"
+                                            disabled="@(_busy || _countBatchPage == 0)"
+                                            @onclick="@(async () => { _countBatchPage--; await ListCountBatchesAsync(); })">Previous batches</button>
+                                    <button type="button"
+                                            disabled="@(_busy || !_moreCountBatches)"
+                                            @onclick="@(async () => { _countBatchPage++; await ListCountBatchesAsync(); })">Next batches</button>
+                                </div>
+                                @if (_countScope.Count > 0)
+                                {
+                                    <ul>
+                                        @foreach (var batch in _countScope.Values)
+                                        {
+                                            <li @key="batch.Id">
+                                                @batch.ProductSku - @batch.ProductName - @batch.Lot
+                                                <button type="button"
+                                                        @onclick="@(() => _countScope.Remove(batch.Id))">Remove</button>
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                                <MudButton ButtonType="ButtonType.Submit"
+                                           Color="Color.Primary"
+                                           Variant="Variant.Filled"
+                                           Disabled="@(_busy || _countScope.Count == 0)">Open stocktake</MudButton>
+                            </form>
+                        }
+                        <MudTable T="StocktakeSummary"
+                                  Items="_counts"
+                                  Dense="true"
+                                  Hover="true">
+                            <HeaderContent>
+                                <MudTh>Reference</MudTh>
+                                <MudTh>Cutoff</MudTh>
+                                <MudTh>Status</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate Context="count">
+                                <MudTd DataLabel="Reference">@count.Reference</MudTd>
+                                <MudTd DataLabel="Cutoff">@InventoryTime(count.Cutoff)</MudTd>
+                                <MudTd DataLabel="Status">@CountStatus(count)</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <MudButton Disabled="_busy"
+                                               OnClick="@(() => OpenStocktakeAsync(count.Id))">Open @count.Reference</MudButton>
+                                </MudTd>
+                            </RowTemplate>
+                            <NoRecordsContent>No stocktakes at this location.</NoRecordsContent>
+                        </MudTable>
+                        <div class="stock-actions">
+                            <button type="button"
+                                    disabled="@(_busy || _countPage == 0)"
+                                    @onclick="@(async () => { _countPage--; await ListStocktakesAsync(); })">Previous stocktakes</button>
+                            <button type="button"
+                                    disabled="@(_busy || !_moreCounts)"
+                                    @onclick="@(async () => { _countPage++; await ListStocktakesAsync(); })">Next stocktakes</button>
+                        </div>
+                    }
+                    @if (_stocktake is { } stocktake)
+                    {
+                        var summary = stocktake.Summary;
+                        var showVariance = summary.SubmittedAt.HasValue;
+                        var canCount = !showVariance && summary.ReviewedAt is null && Mine(summary.OpenedBy) && Can("stock.manage");
+                        var canReview = summary.ReviewedAt is null && !Mine(summary.OpenedBy) && Can("stock.approve");
+                        <h3>@summary.Reference</h3>
+                        <p>@CountStatus(summary). Cutoff @InventoryTime(summary.Cutoff). Observation checkpoint @InventoryTime(stocktake.CheckpointAt).</p>
+                        @if (canCount)
+                        {
+                            <p>Enter the physical quantity in each base unit, including zero for an empty batch. Refresh the checkpoint before recounting if stock moved while you counted.</p>
+                            <MudButton Disabled="_busy"
+                                       OnClick="RefreshCountCheckpointAsync">Refresh checkpoint and clear entries</MudButton>
+                        }
+                        <MudSimpleTable Dense="true">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Batch</th>
+                                    @if (showVariance)
+                                    {
+                                        <th scope="col">Cutoff</th><th scope="col">Movements to observation</th><th scope="col">Expected at observation</th>
+                                        <th scope="col">Observed</th><th scope="col">Variance</th><th scope="col">Reason</th>
+                                    }
+                                    else if (canCount)
+                                    {
+                                        <th scope="col">Physical quantity</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var line in stocktake.Lines)
+                                {
+                                    <tr @key="line.BatchId">
+                                        <th scope="row">@line.Description - @line.Lot (@line.BaseUnit)</th>
+                                        @if (showVariance)
+                                        {
+                                            <td>@line.CutoffQuantity</td>
+                                            <td>@line.NetMovementsToObservation</td>
+                                            <td>@line.ExpectedAtObservation</td>
+                                            <td>@line.CountedQuantity</td>
+                                            <td>@line.Variance</td>
+                                            <td>
+                                                @if (canReview && line.Variance is not null and not 0)
+                                                {
+                                                    <select aria-label="@($"Variance reason for {line.Lot}")"
+                                                            @bind="_countReasons[line.BatchId]">
+                                                        <option value="">Choose reason</option>
+                                                        @foreach (var reasonCode in StocktakeReasonCodes.All)
+                                                        {
+                                                            <option value="@reasonCode">@reasonCode</option>
+                                                        }
+                                                    </select>
+                                                }
+                                                else
+                                                {
+                                                    @line.Reason
+                                                }
+                                            </td>
+                                        }
+                                        else if (canCount)
+                                        {
+                                            <td>
+                                                <input aria-label="@($"Count for {line.Lot}")"
+                                                       type="number"
+                                                       min="0"
+                                                       step="1"
+                                                       @bind="_countObserved[line.BatchId]" />
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                        @if (canCount)
+                        {
+                            <MudButton Color="Color.Primary"
+                                       Variant="Variant.Filled"
+                                       Disabled="@(_busy || _countObserved.Values.Any(value => !value.HasValue || value < 0))"
+                                       OnClick="SubmitCountAsync">Submit count</MudButton>
+                        }
+                        @if (canReview)
+                        {
+                            <div class="stock-fields">
+                                <label>Review evidence<input @bind="_countEvidence"
+                                                             maxlength="500" />
+                                </label>
+                            </div>
+                            <div class="stock-actions">
+                                @if (showVariance)
+                                {
+                                    <MudButton Color="Color.Primary"
+                                               Variant="Variant.Filled"
+                                               Disabled="@(_busy || string.IsNullOrWhiteSpace(_countEvidence) || stocktake.Lines.Any(line => line.Variance is not null and not 0 && string.IsNullOrEmpty(_countReasons[line.BatchId])))"
+                                               OnClick="@(() => ReviewCountAsync(true))">Approve variance</MudButton>
+                                }
+                                <MudButton Disabled="@(_busy || string.IsNullOrWhiteSpace(_countEvidence))"
+                                           OnClick="@(() => ReviewCountAsync(false))">Close without adjustment</MudButton>
+                            </div>
+                        }
+                        @if (stocktake.ReviewedBy is { } reviewer)
+                        {
+                            <p>Reviewed by @reviewer. Evidence @stocktake.ReviewEvidence</p>
+                        }
+                    }
+                </MudTabPanel>
                 <MudTabPanel Text="Transfers">
                     @if (Can("stock.transfer"))
                     {
@@ -753,10 +957,15 @@ else
                             <MudTd DataLabel="Reference">@context.Reference<br />@LocationName(context.SourceId) → @LocationName(context.DestinationId)</MudTd>
                             <MudTd DataLabel="Custody">@foreach (var line in context.Lines)
                                 {
-                                    <p>@line.ProductSnapshot: requested @line.Quantity, received @line.Received @line.BaseUnit, @(context.IssuedAt.HasValue ? line.Quantity - line.Received : 0) in transit</p>
+                                    <p>@line.ProductSnapshot: requested @line.Quantity @line.BaseUnit
+                                        @if (context.IssuedAt.HasValue)
+                                        {
+                                            <span> - dispatched @(line.Dispatched ?? line.Quantity) - received @line.Received - in transit @line.InTransit - disputed @line.Disputed - lost @line.Lost</span>
+                                        }
+                                    </p>
                                 }
                             </MudTd>
-                            <MudTd DataLabel="Status">@(context.CancelledAt.HasValue ? "Cancelled" : context.IssuedAt.HasValue ? context.Lines.All(item => item.Quantity == item.Received) ? "Received" : "In Transit / Unresolved" : context.ApprovedBy is not null ? "Approved" : "Awaiting Another Approver")</MudTd>
+                            <MudTd DataLabel="Status">@(context.CancelledAt.HasValue ? "Cancelled" : context.IssuedAt.HasValue ? context.Lines.All(item => item.InTransit == 0) ? context.Lines.Any(item => item.Lost > 0) ? "Resolved with loss" : "Received" : "In transit / unresolved" : context.ApprovedBy is not null ? "Approved" : "Awaiting Another Approver")</MudTd>
                             <MudTd DataLabel="Actions">
                                 <TableRowActions CanView="false"
                                                  CanEdit="false"
@@ -770,13 +979,135 @@ else
                         <button disabled="@(_transferPage == 0)"
                                 @onclick="@(async () => { _transferPage--; await TransfersAsync(); })">Previous Transfers</button><button disabled="@(!_moreTransfers)" @onclick="@(async () => { _transferPage++; await TransfersAsync(); })">Next Transfers</button>
                     </div>
+                    @if (SelectedCustody is { } custody)
+                    {
+                        <h3>Custody for @custody.Reference</h3>
+                        @if (custody.IssuedAt is null && custody.ApprovedBy is not null && custody.CancelledAt is null && Can("stock.transfer"))
+                        {
+                            <form @onsubmit="DispatchQuantitiesAsync"
+                                  @onsubmit:preventDefault>
+                                <p>Enter the quantity shipped for each batch. Zero leaves that batch at the source.</p>
+                                @foreach (var line in custody.Lines)
+                                {
+                                    <div class="stock-fields"
+                                         @key="line.BatchId">
+                                        <label>@line.ProductSnapshot - @BatchName(line.BatchId) (@line.BaseUnit)
+                                            <input type="number"
+                                                   min="0"
+                                                   max="@line.Quantity"
+                                                   @bind="_dispatch[line.BatchId]"
+                                                   required />
+                                        </label>
+                                    </div>
+                                }
+                                <MudButton ButtonType="ButtonType.Submit"
+                                           Variant="Variant.Filled"
+                                           Color="Color.Primary"
+                                           Disabled="@(_busy || _dispatch.Values.All(value => value == 0))">Record dispatch</MudButton>
+                            </form>
+                        }
+                        @if (custody.IssuedAt.HasValue)
+                        {
+                            @if (Can("stock.transfer") && custody.Lines.Any(line => line.Receivable > 0 && line.Disputed == 0))
+                            {
+                                <form @onsubmit="ReportShortageAsync"
+                                      @onsubmit:preventDefault>
+                                    <div class="stock-fields">
+                                        <label>Short batch
+                                            <select @bind="_shortageBatch">
+                                                <option value="@Guid.Empty">Choose batch</option>
+                                                @foreach (var line in custody.Lines.Where(x => x.Receivable > 0 && x.Disputed == 0))
+                                                {
+                                                    <option value="@line.BatchId">@line.ProductSnapshot - @BatchName(line.BatchId) (@line.Receivable receivable)</option>
+                                                }
+                                            </select>
+                                        </label>
+                                        <label>Missing quantity<input type="number"
+                                                                      min="1"
+                                                                      max="1000000000"
+                                                                      @bind="_shortageQuantity"
+                                                                      required />
+                                        </label>
+                                        <label>Shortage reference<input @bind="_shortageReference"
+                                                                        maxlength="100"
+                                                                        required />
+                                        </label>
+                                        <label>Reason<input @bind="_shortageReason"
+                                                            maxlength="500"
+                                                            required />
+                                        </label>
+                                    </div>
+                                    <MudButton ButtonType="ButtonType.Submit"
+                                               Variant="Variant.Filled"
+                                               Color="Color.Primary"
+                                               Disabled="@(_busy || _shortageBatch == Guid.Empty)">Report shortage</MudButton>
+                                </form>
+                            }
+                            @if (_reports.Count > 0)
+                            {
+                                <MudSimpleTable Dense="true">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Shortage</th><th scope="col">Decision</th><th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var report in _reports)
+                                        {
+                                            <tr @key="report.Id">
+                                                <td>@report.Reference - @report.ProductSnapshot - @report.Quantity units<br />@report.Reason</td>
+                                                <td>
+                                                    @(report.ConfirmedLoss is true ? "Confirmed loss" : report.ConfirmedLoss is false ? "Returned to receivable transit" : "Awaiting review")
+                                                    @if (report.ReviewedBy is { } reviewer)
+                                                    {
+                                                        <br />
+                                                        <span>@reviewer - @report.ReviewEvidence</span>
+                                                    }
+                                                </td>
+                                                <td>
+                                                    @if (report.ReviewedAt is null && Can("stock.approve") && !Mine(report.ReportedBy))
+                                                    {
+                                                        <MudButton Disabled="_busy"
+                                                                   OnClick="@(() => ChooseReport(report.Id))">Review @report.Reference</MudButton>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </MudSimpleTable>
+                                <div class="stock-actions">
+                                    <button type="button"
+                                            disabled="@(_busy || _reportPage == 0)"
+                                            @onclick="@(async () => { _reportPage--; await ListDiscrepanciesAsync(); })">Previous reports</button>
+                                    <button type="button"
+                                            disabled="@(_busy || !_moreReports)"
+                                            @onclick="@(async () => { _reportPage++; await ListDiscrepanciesAsync(); })">Next reports</button>
+                                </div>
+                            }
+                            @if (_reports.FirstOrDefault(x => x.Id == _resolveReport)is { } selectedReport)
+                            {
+                                <div class="stock-fields">
+                                    <label>Review evidence for @selectedReport.Reference<input @bind="_resolutionEvidence"
+                                                                                                 maxlength="500" />
+                                    </label>
+                                </div>
+                                <div class="stock-actions">
+                                    <MudButton Color="Color.Error"
+                                               Disabled="@(_busy || string.IsNullOrWhiteSpace(_resolutionEvidence))"
+                                               OnClick="@(() => ResolveShortageAsync(true))">Confirm transit loss</MudButton>
+                                    <MudButton Disabled="@(_busy || string.IsNullOrWhiteSpace(_resolutionEvidence))"
+                                               OnClick="@(() => ResolveShortageAsync(false))">Return to receivable transit</MudButton>
+                                </div>
+                            }
+                        }
+                    }
                     @if (Can("stock.transfer"))
                     {
                         <h3>Receive Issued Stock</h3>
                         <form @onsubmit="ReceiveAsync"
                               @onsubmit:preventDefault>
                             <div class="stock-fields">
-                                <label>Transfer<select @bind="_receiveTransferId"><option value="@Guid.Empty">Choose Issued Transfer</option>@foreach (var item in _transfers.Where(item => item.IssuedAt.HasValue && item.Lines.Any(line => line.Received < line.Quantity)))
+                                <label>Transfer<select @bind="_receiveTransferId"><option value="@Guid.Empty">Choose Issued Transfer</option>@foreach (var item in _transfers.Where(item => item.IssuedAt.HasValue && item.Lines.Any(line => line.Receivable > 0)))
                                         {
                                             <option value="@item.Id">@item.Reference</option>
                                         }
@@ -813,6 +1144,87 @@ else
                                            StartIcon="@Icons.Material.Filled.Save">Receive Actual Quantity</MudButton>
                             </div>
                         </form>
+                    }
+                </MudTabPanel>
+                <MudTabPanel Text="Reorder Proposals">
+                    <form @onsubmit="CalculateReorderAsync"
+                          @onsubmit:preventDefault>
+                        <div class="stock-fields">
+                            <label>Available location
+                                <select @bind="_reorderLocation"
+                                        @bind:after="ClearReorder"
+                                        required>
+                                    <option value="@Guid.Empty">Choose location</option>
+                                    @foreach (var location in _locations.Where(x => x.Kind == "Available"))
+                                    {
+                                        <option value="@location.Id">@location.Code - @location.Name</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>Product
+                                <select @bind="_reorderProduct"
+                                        @bind:after="ClearReorder"
+                                        required>
+                                    <option value="@Guid.Empty">Choose product</option>
+                                    @foreach (var product in _products.Where(x => x.ApprovedBy is not null && x.RetiredAt is null))
+                                    {
+                                        <option value="@product.Id">@product.Sku - @product.Name</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>Reorder below (base units)<input type="number"
+                                                                    min="0"
+                                                                    max="1000000000"
+                                                                    @bind="_reorderMinimum"
+                                                                    @bind:after="ClearReorder"
+                                                                    required />
+                            </label>
+                            <label>Target (base units)<input type="number"
+                                                             min="1"
+                                                             max="1000000000"
+                                                             @bind="_reorderTarget"
+                                                             @bind:after="ClearReorder"
+                                                             required />
+                            </label>
+                        </div>
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   ButtonType="ButtonType.Submit"
+                                   Disabled="@(_busy || _reorderLocation == Guid.Empty || _reorderProduct == Guid.Empty || _reorderTarget < _reorderMinimum)">Calculate proposal</MudButton>
+                    </form>
+                    @if (_proposal is { } proposal)
+                    {
+                        <h3>@proposal.Product</h3>
+                        <p>Checked @InventoryTime(proposal.AsOf). Quantities in @proposal.BaseUnit.</p>
+                        @if (proposal.IncompleteReason is { } reason)
+                        {
+                            <MudAlert Severity="Severity.Warning"
+                                      role="status">@reason</MudAlert>
+                        }
+                        else
+                        {
+                            <p role="status">Proposed reorder <strong>@proposal.ProposedUnits</strong> at a supply multiple of @proposal.SupplyMultiple.</p>
+                        }
+                        <dl>
+                            <dt>Eligible on hand</dt>
+                            <dd>@proposal.EligibleOnHand</dd>
+                            <dt>Reserved for tills</dt>
+                            <dd>@proposal.ReservedForTills</dd>
+                            <dt>Available after reservations</dt>
+                            <dd>@proposal.Available</dd>
+                            <dt>Eligible inbound in transit</dt>
+                            <dd>@proposal.EligibleInbound</dd>
+                            <dt>Unresolved or ineligible inbound</dt>
+                            <dd>@proposal.UnresolvedInbound</dd>
+                            <dt>Planned inbound awaiting dispatch</dt>
+                            <dd>@proposal.PlannedInbound</dd>
+                            <dt>Unposted receipt drafts</dt>
+                            <dd>@proposal.PendingReceipts</dd>
+                            <dt>Open till windows</dt>
+                            <dd>@proposal.OpenTillWindows (@proposal.ExpiredTillWindows expired)</dd>
+                            <dt>Last recorded till settlement or budget return</dt>
+                            <dd>@(proposal.LatestTillSettlementAt is { } settled ? InventoryTime(settled) : "No settlement recorded")</dd>
+                        </dl>
                     }
                 </MudTabPanel>
                 <MudTabPanel Text="Reconciliation">
