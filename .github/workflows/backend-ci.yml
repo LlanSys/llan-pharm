@@ -70,4 +70,4 @@ jobs:
         run: dotnet test tests/LP.Tests.Unit/LP.Tests.Unit.csproj --configuration Release --no-restore --logger trx
 
       - name: Run integration tests
-        run: dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj --configuration Release --no-restore --logger trx
+        run: dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj --configuration Release --no-restore --logger trx --filter "Category!=BrowserAcceptance"

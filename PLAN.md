@@ -1,6 +1,10 @@
 # LlanPharm - Living Architecture And Delivery Plan
 
-> Active SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
+> **Product work order:** [09 current delivery checklist](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) is the single product queue. M1-M6 are locally verified within scope; **M9.3 product lifecycle and container policies is locally verified**. M9.4 stocktake, transfer discrepancies and reorder proposals is next. M8.4b fulfillment and settlement remains open with M10. M7.2 Kenya pilot professional review remains open. See [08 requirement coverage](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) for remaining SRS gates. The inherited template plans below remain historical/reference material.
+
+> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. The latest locally verified slice covers [reviewed product lifecycle and container policies](docs/development/catalog-product-lifecycle.md). [Kenya professional policy review](docs/development/professional-branch-authority.md) remains open for the actual pilot. Prior implemented product milestone: [offline staff authorization and consumption reconciliation](docs/development/offline-staff-and-consumption.md), following [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
+
+> Inherited SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
 
 > Current starter baseline: IAM, Shared and ControlPlane only. The historical roadmap below records earlier implementation decisions; it does not require retention of removed business contexts. The active refactor/certification status is [domain-neutral-refactor-plan.md](docs/architecture/domain-neutral-refactor-plan.md). Six InitialStarter migrations target fresh databases only.
 
@@ -9,13 +13,63 @@
 
 > Domain-neutral refactor: complete (Phases 0-5 certified); history in [domain-neutral-refactor-plan.md](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
 
-> Last updated: 2026-11-25
+> Last updated: 2026-12-01
 >
-> This file is the canonical roadmap for the LlanPharm solution.
+> This file retains solution architecture guardrails and historical roadmap entries; document 09 owns the active product delivery checklist.
 > It defines the architectural guardrails, execution order, and production-hardening specifications.
 > Update it at the end of every meaningful work session.
 
 ---
+
+## Reviewed product lifecycle and container policies — 2026-12-01
+
+M9.3 adds commercial product revisions, independently approved retirement, explicit undated lots and signed whole-container and pack multiples. The [development record](docs/development/catalog-product-lifecycle.md) covers historical descriptions, review and current eligibility. The Release build, till publish, 345 unit tests, 72 architecture tests, 72 scoped integration tests and 5 browser scenarios passed.
+
+## Batch recall and till stock selection — 2026-12-01
+
+M9.2 retains the recall notice and effective cutoff, applies the signed restriction on the till, and verifies FEFO picks against its own grant manifest. The [development record](docs/development/batch-recall-and-fefo.md) covers quantity conservation and offline constraints. The Release build, till publish, 345 unit tests, 72 architecture tests, 69 scoped integration tests and 4 browser scenarios passed.
+
+## Reviewed pack conversions and retirement — 2026-12-01
+
+M9.1 adds independently reviewed pack changes, barcode resolution to the active version and an explicit retirement trail. Stock posting checks captured packs under the same tenant transaction used to publish a revision. Earlier postings keep their original conversion. The Release build, 345 unit tests, 72 architecture tests and 68 selected Operations and migration integration tests passed. [Workflow and evidence](docs/development/reviewed-pack-lifecycle.md).
+
+## Connected prescription release decisions — 2026-12-01
+
+M8.4a binds professional release decisions to current branch and product rules, the reviewed regimen and current safety and attachment evidence. The [development record](docs/development/prescription-release.md) documents the bounded online authorization ledger and the remaining fulfillment work. The Release build, 345 unit tests, 72 architecture tests and 29 scoped PostgreSQL/API cases passed. M8.4b coordinates actual handover and settlement with M10.
+
+## Structured prescription regimens and reviewed labels — 2026-12-01
+
+M8.3 adds structured directions, a conservative quantity explanation, clarification references, and independently reviewed label revisions to connected prescription intake. The [development record](docs/development/prescription-regimens.md) covers the workflow, authority and limits. The Release build, 344 unit tests, 72 architecture tests, 27 scoped integration and migration tests, and both final regimen cases passed. Actual pilot acceptance under M7.2 and signed-in and printed label verification remain open.
+
+## Prescription safety history and diagnosis provenance — 2026-12-01
+
+M8.2b adds encrypted safety revisions for a connected intake. The panel distinguishes reported allergy history from Unknown, records manual interaction scope and freshness, and retains optional diagnoses from a locally configured reviewed ICD catalogue. The [development record](docs/development/prescription-safety.md) covers source configuration and scope. Release build, 343 unit, 72 architecture and eight scoped PostgreSQL/API cases passed. Live source approval under DEC 08 and M7.2 pilot review are open.
+
+## Private prescription evidence — 2026-12-01
+
+M8.2a adds encrypted attachments to connected prescription intake drafts. Staff can stage permitted files, check safety and download clean files with current branch authority. The [development record](docs/development/prescription-evidence.md) documents the durable scan states, independent scanner configuration and storage decisions. Release build, 341 unit, 72 architecture and six scoped PostgreSQL/API cases passed. M8.2b patient safety and diagnosis provenance, live scanner and recovery acceptance, and M7.2 actual pilot review remain open.
+
+## Patient identity and prescription intake — 2026-12-01
+
+M8.1 adds connected patient lookup and registration, explicit duplicate linking with preserved histories, and prescription intake drafts tied to current professional branch duty. The Kenya rehearsal profile supports synthetic cases. Release build, 339 unit, 72 architecture, and the focused final PostgreSQL/API/browser rerun passed. The [development record](docs/development/clinical-intake.md) explains permissions, retained records and verification. M8.2 private prescription evidence and the actual M7.2 pilot review remain open.
+
+## Kenya professional policy and branch authority — 2026-12-01
+
+M7.1 is implemented and locally verified: distinct pharmacist/technologist evidence, branch duties and premises, independent named policy approval, retained correction/revocation history, explicit live permissions and native manager/self-review UI. Kenya is confirmed. Full Release build, 337 unit, 72 architecture, 70 selected PostgreSQL/API/migration/component/PWA cases and all 16 desktop/narrow panel checks passed. Real password/TOTP/JWT API tests verify same-token permission removal and deactivation; static component layouts do not prove human portal acceptance. See [workflow and evidence](docs/development/professional-branch-authority.md). M7.2 needs the actual qualified pilot reviewer and premises category/policy acceptance. M8 clinical workflows and all later release gates remain open; no application database update, deployment or push occurred.
+
+## Offline staff authorization and consumption reconciliation — 2026-12-01
+
+Implementation milestone 6 delivers the technical inventory path: MFA/stock.consume self-authorization for branch-assigned humans, encrypted local staff keys, bounded offline reauthentication, atomic signed entries/outbox, idempotent quantity ingestion and complete-manifest/final-watermark settlement. Existing budget-only rights remain unspendable. Staff ActorId is retained separately from the system upload actor; use references are unique per window. A reconnect arriving during ongoing work is queued, and missing replies never delete evidence or release stock prematurely.
+
+Local verification passed: Release build/publish, 330 unit, 72 architecture, 52 distinct scoped integration/component/browser and 25 Edge regressions, plus final desktop/narrow layout checks. The scoped run passed 51 cases and the corrected component-fixture assertion passed its focused rerun; details are preserved in the evidence record. See [workflow, evidence and limits](docs/development/offline-staff-and-consumption.md). This is a Stages 2/3 foundation, not delivery Stage 6 completion. Professional dispensing, sales/invoices/payments, hardware, human sign-in/MFA, lost-device recovery, deployed restore and pilot approval remain open. No application database or deployment is changed.
+
+## Unused stock budget returns — 2026-11-30
+
+Implementation milestone 5 adds durable till freezing, fresh device-proven manager handoff, retained signed receipts and atomic release of never-consumable version-1 budgets. Lost responses retain the freeze until read-only receipt recovery. Expiry/revocation still releases nothing; no physical stock movement is created. Full Release build, 323 unit, 72 architecture, 40 scoped PostgreSQL/API/migration/published-browser and 25 Edge storage/protocol cases passed. See [workflow, evidence and limits](docs/development/unused-stock-budget-returns.md). No application database or deployment was changed. Consumable-grant settlement, offline staff/professional authorization and restore fencing remain prerequisites for real checkout.
+
+## Signed stock allocation foundation — 2026-11-30
+
+The confirmed maximum is 12 hours per working shift. Signed device-bound budgets, immutable windows, retained holds, MFA/stock.allocate management, proof-protected delivery, offline verification and reservation-aware stock operations are implemented and locally verified. Evidence: full Release build, 316 unit, 71 architecture, 30 scoped PostgreSQL/API/migration/browser and 19 Edge module/storage cases passed; final component/layout verification also passed. Three migrations are generated, with no application database update or deployment. See [scope and evidence](docs/development/signed-stock-allocations.md). Staff/professional authority, consumption ingestion, settlement/surrender and recovery must precede authorized checkout; do not enable issuance alongside consumers that ignore holds.
 
 ## Database provider selection at fork time — 2026-11-25
 
@@ -441,3 +495,7 @@ Guide: [owner operator checklist](docs/development/operator-acceptance-two-tenan
 ## Local operator acceptance (2026-11-15)
 
 Protected, audited platform staff administration and nine local QA operators are implemented. Two pooled customers completed KYC, invitations, MFA and limited-member setup through real product operations. Cache execution context, permission navigation/projection, proxy identity boundaries and sanitized workspace denials were corrected during acceptance. See results and remaining boundaries. Catalogued business settings/reset, deferred provider checks and cloud/dedicated/recovery certification remain separate.
+
+## Product delivery tracking consolidation - 1 December 2026
+
+[09](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) owns the visible M1-M19 product checklist and next M7 acceptance plan; [08](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) assigns current evidence and remaining work to every SRS ID. Update both affected records when a slice starts or finishes. Checked implementation slices do not close broader delivery stages or full SRS acceptance. This is a documentation change; no new runtime capability or professional policy approval is asserted.

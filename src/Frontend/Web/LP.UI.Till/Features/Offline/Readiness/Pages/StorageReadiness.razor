@@ -1,0 +1,135 @@
+@page "/"
+@using LP.UI.Till.Features.Operations.StockAuthority.Contracts.Interfaces
+@inject ITillStockAuthorityStore AuthorityStore
+@inject ITillReadinessStore TillStore
+@inject ILogger<StorageReadiness> Logger
+
+<PageTitle>Device setup | LlanPharm</PageTitle>
+
+<div class="page">
+    <header class="brand">
+        <span class="brand-mark"
+              aria-hidden="true">LP</span>
+        <span>LlanPharm <span class="brand-detail">Branch till</span></span>
+    </header>
+    <main class="shell">
+        <p class="eyebrow">DEVICE SETUP</p>
+        <h1>Set up this till</h1>
+        <p class="intro">Check this device before registering it with your pharmacy branch.</p>
+        <section class="status-card"
+                 aria-labelledby="readiness-heading">
+            <div class="card-heading">
+                <h2 id="readiness-heading">Device readiness</h2>
+                <span class="status pending">@(_readiness?.Registered == true ? "Registered locally" : "Registration pending")</span>
+            </div>
+            @if (_error is not null)
+            {
+                <p class="error"
+                   role="alert">@_error</p>
+            }
+            <dl>
+                <div>
+                    <dt>Local transaction storage</dt>
+                    <dd>@StorageLabel</dd>
+                </div>
+                <div>
+                    <dt>Storage protection</dt>
+                    <dd>@PersistenceLabel</dd>
+                </div>
+                <div>
+                    <dt>Transactions awaiting upload</dt>
+                    <dd>@(_readiness is null ? "Checking…" : _readiness.PendingOperations.ToString())</dd>
+                </div>
+            </dl>
+            <div class="actions">
+                <button type="button"
+                        @onclick="CheckAsync"
+                        disabled="@_busy">Check storage</button>
+                <button type="button"
+                        class="secondary"
+                        @onclick="ProtectStorageAsync"
+                        disabled="@(_busy || _readiness is null || !_readiness.StorageAvailable || _readiness.PersistentStorage)">
+                    Request storage protection
+                </button>
+            </div>
+            <p class="hint">Storage protection asks the browser to retain this device's local data.
+                It does not replace backups or protect against clearing site data.</p>
+        </section>
+        <section class="next-step"
+                 aria-labelledby="registration-heading">
+            <h2 id="registration-heading">Register with your branch</h2>
+            @if (_readiness?.Registered == true)
+            {
+                <p><strong>@_readiness.DeviceName</strong> is registered with <strong>@_readiness.BranchName</strong> in this browser profile.</p>
+                <p>This is the saved registration. Current server access must be checked when connecting. Registration alone does not enable sales or dispensing.</p>
+            }
+            else
+            {
+                <p>Ask your chain administrator for a pairing code. Connect to the internet to register this till.</p>
+                <form @onsubmit="PairAsync"
+                      @onsubmit:preventDefault>
+                    <label for="pairing-code">Pairing code</label>
+                    <input id="pairing-code"
+                           type="password"
+                           @bind="_pairingCode"
+                           @bind:event="oninput"
+                           maxlength="138"
+                           autocomplete="off"
+                           spellcheck="false"
+                           disabled="@_busy" />
+                    <button type="submit"
+                            disabled="@(_busy || string.IsNullOrWhiteSpace(_pairingCode) || _readiness?.StorageAvailable != true)">Register this till</button>
+                </form>
+                <p>No stock or sales access is assigned by registration.</p>
+            }
+        </section>
+        @if (_readiness?.Registered == true)
+        {
+            <section class="status-card"
+                     aria-labelledby="authority-heading">
+                <h2 id="authority-heading">Stock allocations</h2>
+                <p>Download your till's signed stock budgets while connected. A budget alone does not enable sales or dispensing.</p>
+                <div class="actions">
+                    <button disabled="@_busy"
+                            @onclick="ReadAuthorityAsync">Check saved allocations</button>
+                    <button disabled="@_busy"
+                            @onclick="@(() => RefreshAuthorityAsync(0))">Refresh first page</button>
+                    @if (_authority?.HasMore == true)
+                    {
+                        <button disabled="@_busy"
+                                @onclick="@(() => RefreshAuthorityAsync(_authority.Page + 1))">Download next page</button>
+                    }
+                </div>
+                @if (_authority is not null)
+                {
+                    <p role="status">@_authority.Message</p>
+                    <p>Last server contact: @AuthorityTime(_authority.LastContact)</p>
+                    @if (_authority.CanPrepareReturn || _authority.ReturnPending)
+                    {
+                        <h3>Return unused budgets</h3>
+                        <p>Only unused budgets can follow this path. Freezing is permanent for this working shift. An authorized manager must review the handoff before stock becomes available again.</p>
+                        <button disabled="@_busy"
+                                @onclick="PrepareUnusedReturnAsync">@(_authority.ReturnPending ? "Renew return handoff" : "Freeze unused budgets")</button>
+                    }
+                    @if (_authority.ReturnPending)
+                    {
+                        <p>The source is frozen. Keep it frozen if the manager's response is lost, then refresh to obtain the saved return receipt.</p>
+                    }
+                    @if (_authority.ReturnHandoff is not null)
+                    {
+                        <label for="unused-return-code">Return handoff for your manager</label>
+                        <textarea id="unused-return-code" class="return-handoff" readonly rows="5">@_authority.ReturnHandoff</textarea>
+                        <p>Copy this handoff to Catalog &amp; Stock → Till Allocations. The proof lasts two minutes; renew it here if needed.</p>
+                    }
+                    @foreach (var item in _authority.Items)
+                    {
+                        <p><strong>@item.ProductName</strong> · @item.Lot · @item.Quantity @item.BaseUnit · @AuthorityState(item.State) · expires @AuthorityTime(item.ExpiresAt)</p>
+                    }
+                }
+            </section>
+        }
+    </main>
+    <footer>Pharmacy operations, with a record for every movement.</footer>
+</div>
+
+<p><a href="/inventory-use">Open inventory use workspace</a></p>

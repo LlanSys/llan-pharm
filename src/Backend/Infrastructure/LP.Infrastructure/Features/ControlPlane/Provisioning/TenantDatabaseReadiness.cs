@@ -9,6 +9,8 @@ using LP.Domain.Features.ControlPlane.Tenants.Entities;
 using LP.Domain.Shared;
 using LP.Persistence.Features.IAM.DataContext;
 using LP.Persistence.Features.Shared.DataContext;
+using LP.Persistence.Features.Operations.DataContext;
+using LP.Domain.Shared.Contracts.Common;
 using LP.SharedKernel.Dtos.Common;
 
 namespace LP.Infrastructure.Features.ControlPlane.Provisioning;
@@ -28,7 +30,8 @@ internal sealed partial class TenantDatabaseReadiness(
         {
             await using var iam = CreateIam(connectionString, provider);
             await using var shared = CreateShared(connectionString, provider);
-            foreach (var context in new DbContext[] { iam, shared })
+            await using var operations = CreateOperations(connectionString, tenantId);
+            foreach (var context in new DbContext[] { iam, shared, operations })
             {
                 if ((await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).Any())
                 {
@@ -77,6 +80,23 @@ internal sealed partial class TenantDatabaseReadiness(
         }
 
         throw new ArgumentException("Unsupported destination database provider.");
+    }
+
+    private OperationsPostgreSqlDBContext CreateOperations(string connection, Guid tenantId)
+    {
+        return new OperationsPostgreSqlDBContext(new DbContextOptionsBuilder<OperationsPostgreSqlDBContext>()
+            .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Operations")).Options,
+            clock, new VerificationTenant(tenantId), new VerificationActor());
+    }
+
+    private sealed class VerificationTenant(Guid id) : ICurrentTenantProvider
+    {
+        public Guid TenantId => id;
+    }
+
+    private sealed class VerificationActor : ICurrentActorProvider
+    {
+        public string ActorId => ICurrentActorProvider.SystemActor;
     }
 
     private static void ValidateDatabase(string? database, string? server)

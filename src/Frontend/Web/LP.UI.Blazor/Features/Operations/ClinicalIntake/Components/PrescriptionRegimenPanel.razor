@@ -1,0 +1,219 @@
+@implements IDisposable
+
+<MudPaper Class="poc-panel mt-4 pa-4"
+          Elevation="0">
+    <h4>Regimen and label review</h4>
+    <p>@Caption</p>
+    <p>Enter the prescribed regimen. A separate qualified reviewer confirms its quantity and label. The reviewed label remains part of this intake draft.</p>
+
+    @if (_message is not null)
+    {
+        <MudAlert Severity="@(_failed ? Severity.Warning : Severity.Info)"
+                  role="status">@_message</MudAlert>
+    }
+
+    <fieldset disabled="@_busy">
+        <legend>@(_expected == 0 ? "New regimen line" : $"Revise regimen line from revision {_expected}")</legend>
+        <label>Find an approved product
+            <input maxlength="120"
+                   @bind="_term" />
+        </label>
+        <MudButton Disabled="@(_term.Trim().Length < 2)"
+                   OnClick="SearchAsync">Search products</MudButton>
+        @if (_searched && _products.Count == 0)
+        {
+            <p>No matching products with a reviewed formulation.</p>
+        }
+        @foreach (var product in _products)
+        {
+            <div @key="product.ProductId">
+                <MudButton OnClick="() => PickProduct(product)">Select @product.Name (@product.BaseUnit)</MudButton>
+            </div>
+        }
+        @if (_product is { } selected)
+        {
+            <p><strong>@selected.Name</strong> · @selected.BaseUnit · @selected.Route</p>
+        }
+        <label>Regimen pattern
+            <select @bind="_pattern">
+                <option value="Standard">Single segment</option>
+                <option value="Taper">Taper</option>
+                <option value="MultiSegment">Multiple segments</option>
+            </select>
+        </label>
+        <label>Original prescribed directions <textarea maxlength="2000" @bind="_original"></textarea></label>
+        <label>Clarification reference for ambiguous wording <input maxlength="200"
+                                                                    @bind="_clarification" />
+        </label>
+
+        @for (var index = 0; index < _segments.Count; index++)
+        {
+            var segment = _segments[index];
+            <fieldset @key="segment">
+                <legend>Segment @(index + 1)</legend>
+                <div class="regimen-fields">
+                    <label>Schedule
+                        <select @bind="segment.Schedule">
+                            <option value="FixedInterval">Fixed interval</option>
+                            <option value="Calendar">Explicit calendar times</option>
+                            <option value="AsNeeded">As needed</option>
+                        </select>
+                    </label>
+                    <label>Dose per administration <input type="number"
+                                                          min="0.0001"
+                                                          step="0.0001"
+                                                          @bind="segment.Dose" />
+                    </label>
+                    <label>Dose unit <input maxlength="40"
+                                            @bind="segment.Unit" />
+                    </label>
+                    <label>Route
+                        <select @bind="segment.Route">
+                            <option value="">Choose route</option>
+                            <option value="Oral">By mouth</option>
+                            <option value="Topical">On the skin</option>
+                            <option value="LeftEye">Left eye</option>
+                            <option value="RightEye">Right eye</option>
+                            <option value="BothEyes">Each eye, enter dose per eye</option>
+                        </select>
+                    </label>
+                    <label>Starts at (EAT) <input type="datetime-local"
+                                                  @bind="segment.Start" />
+                    </label>
+                    <label>Ends before (EAT) <input type="datetime-local"
+                                                    @bind="segment.End" />
+                    </label>
+                    @if (segment.Schedule is "FixedInterval" or "AsNeeded")
+                    {
+                        <label>Interval in hours <input type="number"
+                                                        min="1"
+                                                        @bind="segment.Interval" />
+                        </label>
+                    }
+                    @if (segment.Schedule == "AsNeeded")
+                    {
+                        <label>Maximum administrations in 24 hours <input type="number"
+                                                                          min="1"
+                                                                          max="24"
+                                                                          @bind="segment.MaxDoses" />
+                        </label>
+                        <label>Prescribed reason for use <input maxlength="120"
+                                                                @bind="segment.Reason" />
+                        </label>
+                    }
+                    @if (segment.Route == "Oral")
+                    {
+                        <label>Prescribed meal timing
+                            <select @bind="segment.Meals">
+                                <option value="Unspecified">Unspecified</option>
+                                <option value="BeforeMeals">Before meals</option>
+                                <option value="WithMeals">With meals</option>
+                                <option value="AfterMeals">After meals</option>
+                            </select>
+                        </label>
+                    }
+                </div>
+                @if (segment.Schedule == "Calendar")
+                {
+                    <label>Explicit EAT times, one per line (YYYY-MM-DD HH:mm)
+                        <textarea maxlength="660" @bind="segment.Calendar"></textarea>
+                    </label>
+                }
+                <MudButton Disabled="@(_segments.Count == 1)"
+                           OnClick="() => RemoveSegment(segment)">Remove segment</MudButton>
+            </fieldset>
+        }
+        <MudButton Disabled="@(_segments.Count >= 8)"
+                   OnClick="AddSegment">Add segment</MudButton>
+        <MudButton Disabled="@(_product is null)"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="SaveAsync">Save draft regimen</MudButton>
+        <MudButton OnClick="NewLine">New line</MudButton>
+    </fieldset>
+
+    <h5>Regimen history</h5>
+    <MudButton Disabled="@_busy"
+               OnClick="ReloadAsync">Reload regimens</MudButton>
+    @foreach (var row in _history)
+    {
+        <details @key="row.Id"
+                 open="@row.IsLatest">
+            <summary>@row.Product.Name · Revision @row.Revision · @(row.IsLatest ? row.Review is null ? "Draft" : "Reviewed" : "Superseded")</summary>
+            @foreach (var reason in row.Quantity.Reasons)
+            {
+                <p>@reason</p>
+            }
+            @if (row.Review is { } reviewed)
+            {
+                <p>Confirmed quantity: @reviewed.ConfirmedQuantity @row.Quantity.Unit</p>
+                <pre>@reviewed.Label</pre>
+                <p>Reviewer @reviewed.ReviewerId · evidence @reviewed.EvidenceReference</p>
+            }
+            else if (row.Quantity.LabelPreview is { } draftLabel)
+            {
+                <p>Draft label</p><pre>@draftLabel</pre>
+            }
+
+            @if (row.IsLatest)
+            {
+                <MudButton Disabled="@_busy"
+                           OnClick="() => Edit(row)">Revise line</MudButton>
+            }
+            @if (CanRelease)
+            {
+                <MudButton Disabled="@_busy"
+                           OnClick="() => ToggleRelease(row.Id)">Release decisions</MudButton>
+            }
+            @if (CanRelease && _releaseRevision == row.Id)
+            {
+                <PrescriptionReleasePanel @key="row.Id"
+                                          Regimen="row"
+                                          Endpoint="@(Endpoint + $"/{row.Id:D}/release")" />
+            }
+            @if (MayReview(row))
+            {
+                <MudButton Disabled="@_busy"
+                           OnClick="() => OpenReview(row)">Review quantity and label</MudButton>
+            }
+        </details>
+    }
+    @if (_page > 0)
+    {
+        <MudButton Disabled="@_busy"
+                   OnClick="() => MoveAsync(-1)">Newer</MudButton>
+    }
+    @if (_more)
+    {
+        <MudButton Disabled="@_busy"
+                   OnClick="() => MoveAsync(1)">Older</MudButton>
+    }
+
+    @if (_review is { } pending)
+    {
+        <fieldset disabled="@_busy">
+            <legend>Confirm @pending.Product.Name revision @pending.Revision</legend>
+            <p>Recorded prescribed directions</p>
+            <pre>@pending.Details.OriginalInstructions</pre>
+            @if (pending.Details.ClarificationReference is { } reference)
+            {
+                <p>Clarification reference @reference</p>
+            }
+            <p>Label for review</p>
+            <pre>@pending.Quantity.LabelPreview</pre>
+            <label>Confirmed quantity in @pending.Quantity.Unit <input type="number"
+                                                                           min="1"
+                                                                           max="1000000"
+                                                                           @bind="_quantity" />
+            </label>
+            <label>Review evidence reference <input maxlength="200"
+                                                    @bind="_evidence" />
+            </label>
+            <label class="regimen-check">
+                <input type="checkbox"
+                       @bind="_confirmed" /> I checked this quantity and label against the prescribed instructions.</label>
+            <MudButton Disabled="@(!_confirmed || _quantity < 1 || string.IsNullOrWhiteSpace(_evidence))"
+                       OnClick="ReviewAsync">Confirm this revision</MudButton>
+        </fieldset>
+    }
+</MudPaper>

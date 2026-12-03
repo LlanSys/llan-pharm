@@ -1,0 +1,11 @@
+{
+  "name": "llanpharm-till-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 till-storage.test.mjs stock-authority.test.mjs unused-budget-returns.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

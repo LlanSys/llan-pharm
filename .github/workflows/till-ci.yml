@@ -1,0 +1,85 @@
+name: Offline till verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/Frontend/Web/LP.UI.Till/**"
+      - "src/Backend/**"
+      - "src/Shared/**"
+      - "tests/LP.Tests.Integration/**"
+      - "tests/LP.Tests.Unit/Domain/Operations/**"
+      - "tests/LP.Tests.Browser/**"
+      - ".github/workflows/till-ci.yml"
+      - "Directory.*.props"
+      - "global.json"
+      - "nuget.config"
+  push:
+    branches: [main]
+    paths:
+      - "src/Frontend/Web/LP.UI.Till/**"
+      - "src/Backend/**"
+      - "src/Shared/**"
+      - "tests/LP.Tests.Integration/**"
+      - "tests/LP.Tests.Unit/Domain/Operations/**"
+      - "tests/LP.Tests.Browser/**"
+      - ".github/workflows/till-ci.yml"
+      - "Directory.*.props"
+      - "global.json"
+      - "nuget.config"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  till:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Browser acceptance is verified in Microsoft Edge. Bundled headless Chromium does not report
+      # Playwright offline emulation through navigator.onLine, so reconnect recovery cannot be exercised.
+      LLANPHARM_BROWSER_CHANNEL: msedge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/LP.Tests.Browser/package-lock.json
+      - name: Check package policy
+        shell: pwsh
+        run: ./scripts/check-package-policy.ps1
+      - name: Publish till
+        run: dotnet publish src/Frontend/Web/LP.UI.Till/LP.UI.Till.csproj -c Release -o artifacts/till -p:CI=true -p:UseSharedCompilation=false
+      - name: Install browser test dependencies
+        working-directory: tests/LP.Tests.Browser
+        run: npm ci --ignore-scripts
+      - name: Install Microsoft Edge
+        working-directory: tests/LP.Tests.Browser
+        run: npx playwright install --with-deps msedge
+      - name: Generate and verify signed allocation fixture
+        run: dotnet test tests/LP.Tests.Unit/LP.Tests.Unit.csproj -c Release --filter "FullyQualifiedName~StockAuthorityInvariantTests|FullyQualifiedName~UnusedBudgetReturnInvariantTests|FullyQualifiedName~InventoryJournalInvariantTests" -p:UseSharedCompilation=false
+      - name: Verify transactional storage and offline reload
+        working-directory: tests/LP.Tests.Browser
+        run: npm test
+      - name: Verify real API enrollment, allocation and offline recovery
+        run: dotnet test tests/LP.Tests.Integration/LP.Tests.Integration.csproj -c Release --filter "Category=BrowserAcceptance|Category=ProfessionalAcceptance|FullyQualifiedName~StockFoundationTests|FullyQualifiedName~OperationsTenantIsolationTests|FullyQualifiedName~FreshStarterPostgreSqlMigrationTests" -p:UseSharedCompilation=false
+      - name: Retain browser evidence
+        if: always()
+        # Evidence is best-effort: a full artifact storage quota must not fail verified tests.
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-till-evidence
+          path: |
+            tmp/verification/till/*.png
+            tmp/verification/enrollment/*.png
+            tmp/verification/authority/*.png
+            tmp/verification/budget-returns/*.png
+            tmp/verification/inventory-journal/*.png
+          if-no-files-found: ignore
+          retention-days: 7

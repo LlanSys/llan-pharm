@@ -1,3 +1,4 @@
+using LP.Infrastructure.Features.Operations.StockAuthority;
 using Microsoft.Extensions.Hosting;
 using LP.Infrastructure.Features.ControlPlane.Kyc;
 using System.Security.Cryptography;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using LP.Persistence.Features.ControlPlane.DataContext;
 using LP.Persistence.Features.IAM.DataContext;
 using LP.Persistence.Features.Shared.DataContext;
+using LP.Persistence.Features.Operations.DataContext;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -48,7 +50,13 @@ public class LlanPharmWebApplicationFactory : WebApplicationFactory<Program>, IA
     private readonly IDatabaseContainer _dbContainer;
     private readonly IContainer _mailpit;
     private readonly IContainer _kycStorage;
+    private readonly string _stockKey = CreateStockSigningKey();
     private readonly string _kycKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+    private static string CreateStockSigningKey()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        return Convert.ToBase64String(key.ExportPkcs8PrivateKey());
+    }
     internal Uri MailpitApi => new($"http://{_mailpit.Hostname}:{_mailpit.GetMappedPublicPort(8025)}");
     private string _containerConnectionString = string.Empty;
 
@@ -75,6 +83,7 @@ public class LlanPharmWebApplicationFactory : WebApplicationFactory<Program>, IA
             .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(1025)).Build();
 
         IDatabaseContainer? container = null;
+
         if (DatabaseProviders.Is(DatabaseProvider, DatabaseProviders.PostgreSql))
         {
             container = new PostgreSqlBuilder()
@@ -131,6 +140,9 @@ public class LlanPharmWebApplicationFactory : WebApplicationFactory<Program>, IA
         // Derived storage tests opt into their own disposable Azurite; never inherit workstation KYC credentials.
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
+            // Functional tests share one TestServer IP; rate-limit cases explicitly override this budget.
+            ["RateLimiting:AuthPolicy:PermitLimit"] = "1000",
+            ["RateLimiting:AuthPolicy:QueueLimit"] = "0",
             ["KycDocuments:Provider"] = "Azurite",
             ["KycDocuments:ConnectionString"] = $"DefaultEndpointsProtocol=http;AccountName=sttest;AccountKey={_kycKey};BlobEndpoint=http://{_kycStorage.Hostname}:{_kycStorage.GetMappedPublicPort(10000)}/sttest;",
             ["KycDocuments:ContainerName"] = "test-kyc-evidence",
@@ -140,6 +152,13 @@ public class LlanPharmWebApplicationFactory : WebApplicationFactory<Program>, IA
 
         builder.ConfigureTestServices(services =>
         {
+            services.Configure<StockAuthoritySettings>(settings =>
+            {
+                settings.Enabled = true;
+                settings.KeyId = "synthetic-integration-key";
+                settings.PrivateKeyPkcs8 = _stockKey;
+                settings.VerificationKeys.Clear();
+            });
             // Storage tests explicitly drain the durable processor with their own isolated scanner/storage.
             // A second factory sharing the SQL fixture must not race using a different blob account.
             foreach (var hosted in services.Where(item => item.ServiceType == typeof(IHostedService)
@@ -182,6 +201,7 @@ public class LlanPharmWebApplicationFactory : WebApplicationFactory<Program>, IA
                 RewireDbContext<ControlPlaneDBContext, ControlPlanePostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<IamDBContext, IamPostgreSqlDBContext>(services, _containerConnectionString);
                 RewireDbContext<SharedDBContext, SharedPostgreSqlDBContext>(services, _containerConnectionString);
+                RewireDbContext<OperationsDBContext, OperationsPostgreSqlDBContext>(services, _containerConnectionString);
             }
             services.AddControllers().AddApplicationPart(typeof(NeutralSliceController).Assembly);
             services.AddDbContext<NeutralSliceDBContext>(options => UseContainerDatabase(options, _containerConnectionString));
@@ -266,6 +286,8 @@ public class LlanPharmWebApplicationFactory : WebApplicationFactory<Program>, IA
         await sp.GetRequiredService<ControlPlaneDBContext>().Database.EnsureCreatedAsync();
         await CreateTablesAsync(sp.GetRequiredService<IamDBContext>());
         await CreateTablesAsync(sp.GetRequiredService<SharedDBContext>());
+        await sp.GetRequiredService<OperationsDBContext>().Database.MigrateAsync();
+        await sp.GetRequiredService<OperationsDBContext>().Database.MigrateAsync();
         await CreateTablesAsync(sp.GetRequiredService<NeutralSliceDBContext>());
     }
 

@@ -1,0 +1,179 @@
+@implements IDisposable
+
+<section class="mt-3"
+         aria-label="Professional release decisions">
+    <h5>Professional release decisions</h5>
+    @if (_message is not null)
+    {
+        <MudAlert Severity="@(_failed ? Severity.Warning : Severity.Info)"
+                  role="status">@_message</MudAlert>
+    }
+
+    <MudButton Disabled="@_busy"
+               OnClick="() => LoadAsync(0)">Refresh release state</MudButton>
+    @if (_state is { } state)
+    {
+        <p>Prescribed @(state.PrescribedQuantity is { } total ? $"{total} {state.Unit}" : "awaiting review")</p>
+        @if (state.HasPriorRevisionAuthorization)
+        {
+            <p>An earlier regimen already has authorized quantity. Review the retained decisions and reconcile before authorizing this correction.</p>
+        }
+        else
+        {
+            <p>Authorized @state.AuthorizedQuantity @state.Unit · Available to authorize @state.RemainingQuantity @state.Unit</p>
+        }
+        <p>Authorization reserves prescription quantity for the connected workflow. Stock posting and collection are separate steps.</p>
+        @if (!state.IsCurrentRevision)
+        {
+            <p>This revision is superseded. Open the current revision to record a decision.</p>
+        }
+        else if (state.CurrentPolicyId is null)
+        {
+            <p>Current professional release authority is unavailable.</p>
+        }
+        else
+        {
+            <p>Product rule: @(state.Rule is null ? "Awaiting review" : $"{state.Rule.Classification}, revision {state.Rule.Revision}")</p>
+            @if (state.Rule is { } rule)
+            {
+                <p>Rule evidence @rule.EvidenceReference · @(rule.AllowPartial ? "Partial authorization allowed" : "Full balance required")</p>
+            }
+            @if (state.CanReviewSupplyRule && AuthSession.HasPermission("professional.approve"))
+            {
+                <details>
+                    <summary>Review product scope for this branch</summary>
+                    <fieldset disabled="@_busy">
+                        <label>Reviewed classification
+                            <select @bind="_classification">
+                                <option value="">Select classification</option>
+                                <option value="Routine">Routine</option>
+                                <option value="Restricted">Restricted</option>
+                                <option value="Excluded">Excluded</option>
+                            </select>
+                        </label>
+                        @if (_classification == "Routine")
+                        {
+                            <label>
+                                <input type="checkbox"
+                                       @bind="_allowPartial" /> Allow partial authorization</label>
+                        }
+                        <label>Reviewed product and premises policy reference
+                            <input maxlength="200"
+                                   @bind="_ruleEvidence" />
+                        </label>
+                        <MudButton Disabled="@(_classification.Length == 0 || string.IsNullOrWhiteSpace(_ruleEvidence))"
+                                   OnClick="SaveRuleAsync">Record product rule</MudButton>
+                    </fieldset>
+                </details>
+            }
+
+            <details>
+                <summary>Latest safety record</summary>
+                @if (state.Safety is { } safety)
+                {
+                    <p>Allergy history: @(safety.AllergyStatus switch {  "NoKnownAllergies" => "No known allergies reported",  "Reported" => "Allergies reported",  _ => "Unknown" }) @(safety.AllergySource is null ? "" : $"· Source {safety.AllergySource}")</p>
+                    @foreach (var allergy in safety.Allergies)
+                    {
+                        <p>@allergy.Substance @allergy.Reaction</p>
+                    }
+                    @if (safety.PatientConcern is { } concern)
+                    {
+                        <p>Patient concern: @concern</p>
+                    }
+                    @if (safety.Interaction is { } interaction)
+                    {
+                        <p>Manual interaction check: @interaction.Source · @interaction.Release</p>
+                        <p>Scope: @interaction.Scope</p>
+                        <p>Checked @interaction.CheckedAt.ToOffset(TimeSpan.FromHours(3)).ToString("yyyy-MM-dd HH:mm") EAT ·
+                            Reported valid through @(interaction.SourceValidUntil?.ToOffset(TimeSpan.FromHours(3)).ToString("yyyy-MM-dd HH:mm") ?? "Unknown")</p>
+                    }
+                }
+                @if (state.Safety is not { CanUseForRelease: true })
+                {
+                    <p>Authorization requires a readable current safety record with recorded allergy history and current interaction source evidence.</p>
+                }
+            </details>
+            <fieldset disabled="@_busy">
+                <legend>Record a decision</legend>
+                <label>Outcome
+                    <select @bind="_outcome">
+                        <option value="Hold">Hold</option>
+                        <option value="Authorize"
+                                disabled="@(!CanAuthorize)">Authorize quantity</option>
+                    </select>
+                </label>
+                @if (_outcome == "Authorize")
+                {
+                    <label>Quantity (in @state.Unit)
+                        <input type="number"
+                               min="1"
+                               max="@state.RemainingQuantity"
+                               @bind="_quantity" />
+                    </label>
+                    <label>Reviewed prescription attachment
+                        <select @bind="_evidenceId">
+                            <option value="">Choose a clean attachment</option>
+                            @foreach (var evidence in state.CleanEvidence)
+                            {
+                                <option @key="evidence.Id"
+                                        value="@evidence.Id">@evidence.ContentType · @evidence.UploadedAt.ToOffset(TimeSpan.FromHours(3)).ToString("yyyy-MM-dd HH:mm:ss") EAT · @(evidence.Id.ToString("D")[..8])</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Safety assessment and resolved patient-specific alerts
+                        <textarea maxlength="500" @bind="_assessment"></textarea>
+                    </label>
+                    <label>
+                        <input type="checkbox"
+                               @bind="_confirmed" />
+                        I checked the current safety record, prescribed directions, label, and attachment for this quantity.
+                    </label>
+                }
+                else
+                {
+                    <label>Substitution concern, if applicable
+                        <textarea maxlength="500" @bind="_substitutionConcern"></textarea>
+                    </label>
+                }
+                <label>Decision rationale
+                    <textarea maxlength="500" @bind="_rationale"></textarea>
+                </label>
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Disabled="@(!CanSubmit)"
+                           OnClick="SaveDecisionAsync">Record decision</MudButton>
+            </fieldset>
+        }
+
+        @if (state.Decisions.Count > 0)
+        {
+            <h6>Decision history</h6>
+        }
+        @foreach (var decision in state.Decisions)
+        {
+            <details @key="decision.Id">
+                <summary>#@decision.Sequence · @(decision.Details.Outcome == "Hold" ? "Hold" : $"Authorized {decision.Details.Quantity} {decision.Unit}")</summary>
+                <p>@decision.Details.Rationale</p>
+                @if (decision.Details.SafetyAssessment is { } assessment)
+                {
+                    <p>@assessment</p>
+                }
+                @if (decision.Details.SubstitutionConcern is { } concern)
+                {
+                    <p>@concern</p>
+                }
+                <p>Reviewer @decision.ReviewerId · policy version @decision.PolicyVersion</p>
+            </details>
+        }
+        @if (_page > 0)
+        {
+            <MudButton Disabled="@_busy"
+                       OnClick="() => LoadAsync(_page - 1)">Newer</MudButton>
+        }
+        @if (state.HasMoreDecisions)
+        {
+            <MudButton Disabled="@_busy"
+                       OnClick="() => LoadAsync(_page + 1)">Older</MudButton>
+        }
+    }
+</section>

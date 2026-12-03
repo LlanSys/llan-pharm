@@ -10,7 +10,16 @@ public sealed class KycRequestPrivacyTests
     [Theory]
     [InlineData("/api/v1/control-plane/kyc/retention/policies")]
     [InlineData("/api/v1/control-plane/tenants/customer/KYC/documents/document/reviews")]
-    public async Task KycRequestBodiesAreNeverWrittenToDebugLogs(string path)
+    [InlineData("/api/v1/operations/professional-access/credentials")]
+    [InlineData("/api/v1/operations/professional-access/policies")]
+    [InlineData("/api/v1/operations/clinical-intake/patients/search")]
+    [InlineData("/api/v1/operations/clinical-intake/branches/demo/prescriptions")]
+    [InlineData("/api/v1/operations/clinical-intake/branches/demo/prescriptions/demo/evidence")]
+    [InlineData("/api/v1/operations/clinical-intake/branches/demo/prescriptions/demo/safety")]
+    [InlineData("/api/v1/operations/clinical-intake/branches/demo/prescriptions/demo/safety/diagnosis/search")]
+    [InlineData("/api/v1/operations/clinical-intake/branches/demo/prescriptions/demo/regimens")]
+    [InlineData("/api/v1/operations/clinical-intake/branches/demo/prescriptions/demo/regimens/demo/release")]
+    public async Task SensitiveRequestBodiesAreNeverWrittenToDebugLogs(string path)
     {
         var logger = new CapturingLogger();
         var nextCalled = false;

@@ -1,13 +1,17 @@
 # LlanPharm - Execution Strategy
 
-> Active SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
+> **Product work order:** [09 current delivery checklist](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) is the single product queue. M1-M6 are locally verified within scope; **M9.3 product lifecycle and container policies is locally verified**. M9.4 stocktake, transfer discrepancies and reorder proposals is next. M8.4b fulfillment and settlement remains open with M10. M7.2 Kenya pilot professional review remains open. See [08 requirement coverage](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) for remaining SRS gates. The inherited template plans below remain historical/reference material.
+
+> Active LlanPharm delivery: [requirements](docs/planning/README.md), [delivery stages and decisions](docs/planning/09-Delivery-and-Decisions.md), and [offline till foundation evidence](docs/development/offline-till-foundation.md). The offline storage foundation is complete. The latest locally verified slice covers [reviewed product lifecycle and container policies](docs/development/catalog-product-lifecycle.md). [Kenya professional policy review](docs/development/professional-branch-authority.md) remains open for the actual pilot. Prior completed product milestone: [offline staff and consumption reconciliation](docs/development/offline-staff-and-consumption.md), following [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md) and [secure enrollment](docs/development/branch-till-enrollment.md). The template roadmap below is inherited history, not proof that pharmacy workflows are implemented.
+
+> Inherited SaaS delivery sequence: [Vendor, demo and tenant experience plan](docs/architecture/vendor-demo-tenant-experience-plan.md). Approved for incremental implementation; vendor-first slices with a mandatory vendor-owned demo tenant and tenant-isolation acceptance in every phase.
 
 > Current starter baseline: IAM, Shared and ControlPlane only. The historical roadmap below records earlier implementation decisions; it does not require retention of removed business contexts. The active refactor/certification status is [domain-neutral-refactor-plan.md](docs/architecture/domain-neutral-refactor-plan.md). Six InitialStarter migrations target fresh databases only.
 
 
-> Current work: [domain-neutral refactor plan](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
+> Inherited platform plan: [domain-neutral refactor plan](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
 
-> Last updated: 2026-07-03
+> Last updated: 2026-12-01
 >
 > This file explains how to execute `PLAN.md` without jumping between unrelated work.
 > `PLAN.md` defines what the template should become. This file defines sequencing, dependencies, readiness gates, and safe parallel work.
@@ -356,3 +360,15 @@ Remaining Phase 1: invitation/email-confirmation delivery and browser certificat
 ## Vendor/demo/customer delivery checkpoint (2026-10-30)
 
 The approved local slice is implemented and verified. Refer to docs/architecture/vendor-demo-tenant-completion-checklist.md for the exact automated/manual evidence and remaining external certifications. The final integration set is 28 passed plus one explicit transport skip; unit and architecture suites passed. Demo and customer provisioning share global defaults, support requires customer approval, and the local Preview customer awaits its initial administrator. Keep future billing/provider and isolated cloud rollout work separate from this local acceptance.
+
+## LlanPharm milestone 5 checkpoint — 30 November 2026
+
+The unused-budget return slice is implemented and locally verified; [scope and evidence](docs/development/unused-stock-budget-returns.md). It closes only the never-consumable budget portion of surrender. Keep the next dependent work focused on offline staff/professional authority and a separately reviewed consumption/settlement protocol before real checkout. Do not interpret implementation milestone 5 as completion of delivery Stage 5. Deployment, hardware, human sign-in/MFA, disaster recovery and business acceptance remain separate gates.
+
+## LlanPharm milestone 6 checkpoint — 1 December 2026
+
+Technical staff/stock-use and settlement are implemented and locally verified: Release build/publish, 330 unit, 72 architecture, 52 distinct scoped integration/component/browser cases and 25 Edge regressions, plus responsive layout checks. The component fixture assertion was corrected and rerun after 51 other scoped cases passed. Follow [the milestone record](docs/development/offline-staff-and-consumption.md) for protocol, operating instructions and limits. Preserve the distinction between these inventory rights and professional dispensing authority. Subsequent dependent delivery must implement pharmacist policy and complete sales/payment/invoice orchestration, then separately qualify device-loss/cloud-restore recovery and pilot hardware. Source migrations are tested only against disposable PostgreSQL databases. No deployment, application database update or remote push is included.
+
+## Product delivery tracking consolidation - 1 December 2026
+
+[09](docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist) owns the visible M1-M19 product checklist and next M7 acceptance plan; [08](docs/planning/08-Verification-and-Traceability.md#traceability-matrix) assigns current evidence and remaining work to every SRS ID. Update both affected records when a slice starts or finishes. Checked implementation slices do not close broader delivery stages or full SRS acceptance. This is a documentation change; no new runtime capability or professional policy approval is asserted.

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using Serilog.Sinks.OpenTelemetry;
 using LP.Infrastructure.Configuration;
 using Azure.Extensions.AspNetCore.Configuration.Secrets;
@@ -18,6 +19,7 @@ using LP.Infrastructure.Features.IAM.Users.Seeding;
 using LP.Infrastructure.Middleware;
 using LP.Persistence.Features.ControlPlane.Extensions;
 using LP.Persistence.Features.Shared.Extensions;
+using LP.Persistence.Features.Operations.Extensions;
 
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -119,6 +121,7 @@ try
     builder.Services.AddIamModule(builder.Configuration, builder.Environment);
     builder.Services.AddStampProvisioningAuthentication(builder.Configuration);
     builder.Services.AddSharedPersistence(builder.Configuration, builder.Environment);
+    builder.Services.AddOperationsPersistence(builder.Configuration);
     builder.Services.AddControlPlanePersistence(builder.Configuration, builder.Environment);
     builder.Services.ConfigureOutBoxMessagingWithGlobalRetry(builder.Configuration);
     builder.Services.AddApiGraphQL();
@@ -266,6 +269,7 @@ try
     {
         var databaseSettings = (builder.Configuration.GetSection(DatabaseSettings.SectionName).Get<DatabaseSettings>()
             ?? new DatabaseSettings()).EnsureSupported();
+
         if (databaseSettings.Is(DatabaseProviders.PostgreSql))
         {
             healthChecks.AddCheck<PostgreSqlHealthCheck>("database", tags: ["ready", "dependency"]);
@@ -289,6 +293,10 @@ try
 
     var trustedProxies = builder.Configuration.GetSection(TrustedProxySettings.SectionName).Get<TrustedProxySettings>() ?? new();
     builder.Services.Configure<ForwardedHeadersOptions>(trustedProxies.Apply);
+
+    builder.Services.AddOptions<TillHostingSettings>()
+        .Bind(builder.Configuration.GetSection(TillHostingSettings.SectionName))
+        .ValidateDataAnnotations().ValidateOnStart();
 
     var app = builder.Build();
 
@@ -324,6 +332,8 @@ try
     {
         app.UseResponseCompression();
     }
+
+    var tillHosted = app.UsePublishedTill(app.Services.GetRequiredService<IOptions<TillHostingSettings>>().Value);
 
     app.UseRouting();
 
@@ -365,10 +375,11 @@ try
         });
 
         // Optional: redirect root to Scalar
-        app.MapGet("/", () => Results.Redirect("/scalar/v1"))
-        //app.MapGet("/", () => Results.Redirect("/docs"))
-           .ExcludeFromDescription()
-           .AllowAnonymous();
+        if (!tillHosted)
+        {
+            app.MapGet("/", () => Results.Redirect("/scalar/v1"))
+                .ExcludeFromDescription().AllowAnonymous();
+        }
     }
 
     // General health check endpoint

@@ -1,3 +1,9 @@
+using LP.Application.Features.Operations.ClinicalIntake;
+using LP.Infrastructure.Features.Operations.ClinicalIntake;
+using LP.Infrastructure.Features.IAM.Users.Contracts.Implementations.Services;
+using LP.Application.Features.IAM.Users.Contracts.Interfaces;
+using LP.Application.Features.Operations.StockAuthority.Contracts;
+using LP.Infrastructure.Features.Operations.StockAuthority;
 using LP.Domain.Shared;
 using LP.Application.Features.ControlPlane.Tenants.Contracts;
 using LP.Infrastructure.Features.ControlPlane.Tenants.Services;
@@ -106,6 +112,18 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(configuration, nameof(configuration));
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<IActiveHumanAccount,
+            ActiveHumanAccount>();
+
+        services.AddOptions<StockAuthoritySettings>()
+            .Bind(configuration.GetSection("StockAuthority"))
+            .Validate(value => !value.Enabled || (!string.IsNullOrWhiteSpace(value.KeyId) && value.KeyId.Length <= 80
+                && !string.IsNullOrWhiteSpace(value.PrivateKeyPkcs8)), "Enabled stock authority requires a key identifier and private key.")
+            .ValidateOnStart();
+
+        services.AddSingleton<IStockAuthorityCryptography,
+            StockAuthorityCryptography>();
+
         services.AddOptions<AdministratorInvitationSettings>()
             .Bind(configuration.GetSection(AdministratorInvitationSettings.SectionName))
             .Validate(settings => settings.ValidityHours is >= 1 and <= 72, "Invitation validity must be between 1 and 72 hours.")
@@ -134,6 +152,24 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddScoped<IKycDocumentScanner, ClamAvKycDocumentScanner>();
+        services.AddOptions<PrescriptionEvidenceSettings>()
+            .Bind(configuration.GetSection(PrescriptionEvidenceSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+
+        services.AddOptions<ClinicalDiagnosisCatalogSettings>()
+            .Bind(configuration.GetSection(ClinicalDiagnosisCatalogSettings.SectionName))
+            .Validate(ClinicalDiagnosisCatalog.IsValid, "The reviewed diagnosis catalogue configuration is invalid.")
+            .ValidateOnStart();
+
+        services.AddSingleton<IClinicalDiagnosisCatalog, ClinicalDiagnosisCatalog>();
+        services.AddScoped<IPrescriptionSafetyProtection, PrescriptionSafetyProtection>();
+        services.AddScoped<IPrescriptionRegimenProtection, PrescriptionRegimenProtection>();
+
+        services.AddScoped<IPrescriptionReleaseProtection, PrescriptionReleaseProtection>();
+        services.AddScoped<IPrescriptionEvidenceProtector, PrescriptionEvidenceProtector>();
+        services.AddScoped<IPrescriptionEvidenceScanner, PrescriptionEvidenceScanner>();
         services.AddSingleton<IKycDocumentSafetyProcessor, KycDocumentSafetyProcessor>();
         services.AddHostedService<KycDocumentSafetyWorker>();
         services.AddHostedService<KycRetentionWorker>();

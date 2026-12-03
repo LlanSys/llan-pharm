@@ -9,6 +9,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionContext> PermissionContexts =>
     [
+        CreateContext("0194f701-0000-7000-8000-000000000005", "Operations", "Pharmacy Operations", "Branches and till enrollment."),
 
 
         CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10103", "IAM", "Identity and Access", "Users, roles, permissions, sessions, and devices."),
@@ -19,6 +20,12 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionResource> PermissionResources =>
     [
+        CreateResource("0194f706-0000-7000-8000-000000000011", "clinical", "Clinical Intake", "Operations", "Patient identity and branch prescription intake."),
+        CreateResource("0194f705-0000-7000-8000-000000000011", "professional", "Professional Access", "Operations", "Professional eligibility and reviewed branch policy."),
+        CreateResource("0194f702-0000-7000-8000-000000000008", "catalog", "Catalog", "Operations", "Chain catalog stewardship."),
+        CreateResource("0194f702-0000-7000-8000-000000000009", "stock", "Stock", "Operations", "Owned stock and custody."),
+        CreateResource("0194f701-0000-7000-8000-000000000006", "branches", "Branches", "Operations", "Chain branch structure."),
+        CreateResource("0194f701-0000-7000-8000-000000000007", "tills", "Tills", "Operations", "Branch till enrollment."),
 
 
 
@@ -32,6 +39,20 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionAction> PermissionActions =>
     [
+        CreateAction("0194f709-0000-7000-8000-000000000020", "regimen", "Regimen", "Record and view scoped prescription regimens."),
+        CreateAction("0194f708-0000-7000-8000-000000000020", "safety", "Safety", "Record and view prescription safety information."),
+        CreateAction("0194f707-0000-7000-8000-000000000020", "evidence", "Evidence", "Access protected prescription attachments within a current branch duty."),
+        CreateAction("0194f706-0000-7000-8000-000000000020", "register", "Register", "Register a patient identity."),
+        CreateAction("0194f706-0000-7000-8000-000000000021", "merge", "Merge", "Link confirmed duplicate patient identities."),
+        CreateAction("0194f706-0000-7000-8000-000000000022", "intake", "Intake", "Record branch prescription intake drafts."),
+        CreateAction("0194f705-0000-7000-8000-000000000020", "access", "Access", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000021", "verify", "Verify", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000022", "approve", "Approve", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000023", "review", "Review", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000024", "substitute", "Substitute", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000025", "release", "Release", "Professional access operation."),
+        CreateAction("0194f705-0000-7000-8000-000000000026", "restricted", "Restricted", "Professional access operation."),
+
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10301", "view", "View", "Read and list records."),
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10302", "create", "Create", "Create new records."),
         CreateAction("018fd81d-2c94-7ad0-a4a3-f1edb9d10303", "edit", "Edit", "Update existing records."),
@@ -70,6 +91,11 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<MenuRoute> MenuRoutes =>
     [
+        CreateRoute("0194f706-0000-7000-8000-000000000013", "clinical-intake", "Clinical Intake", "/operations/clinical-intake", "Sidebar"),
+        CreateRoute("0194f705-0000-7000-8000-000000000013", "professional-access", "Professional Access", "/operations/professional-access", "Sidebar"),
+        CreateRoute("0194f704-0000-7000-8000-000000000010", "offline-staff-access", "Offline Staff Access", "/operations/offline-access", "Sidebar"),
+        CreateRoute("0194f702-0000-7000-8000-000000000010", "catalog-stock", "Catalog & Stock", "/operations/stock", "Sidebar"),
+        CreateRoute("0194f701-0000-7000-8000-000000000009", "branch-tills", "Branches & Tills", "/admin/branches", "AdminCenter"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10601", "dashboard", "Dashboard", "/dashboard", "Sidebar"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10602", "admin-center", "Admin Center", "/admin", "Sidebar"),
         CreateRoute("018fd81d-2c94-7ad0-a4a3-f1edb9d10603", "solution-overview", "Solution Overview", "/overview", "Sidebar"),

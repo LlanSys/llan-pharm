@@ -1,0 +1,67 @@
+.intake-layout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1.25rem;
+}
+
+.intake-section {
+    border-top: 1px solid var(--st-line);
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+}
+
+fieldset {
+    border: 0;
+    min-width: 0;
+    padding: 0;
+}
+
+label,
+.patient-results li {
+    display: grid;
+    gap: .3rem;
+    margin: .75rem 0;
+    overflow-wrap: anywhere;
+}
+
+input,
+select {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: .55rem;
+    border: 1px solid var(--st-line);
+    border-radius: .3rem;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+}
+
+.intake-confirm {
+    display: flex;
+    align-items: center;
+}
+
+.intake-confirm input {
+    width: auto;
+}
+
+button {
+    padding: .45rem .8rem;
+    border: 1px solid var(--st-line);
+    border-radius: .3rem;
+    margin: .2rem .4rem .2rem 0;
+}
+
+.patient-results {
+    padding: 0;
+    list-style: none;
+}
+
+.patient-results li {
+    border-bottom: 1px solid var(--st-line);
+    padding-bottom: .75rem;
+}
+
+.dashboard-page ::deep .mud-table-cell {
+    overflow-wrap: anywhere;
+}

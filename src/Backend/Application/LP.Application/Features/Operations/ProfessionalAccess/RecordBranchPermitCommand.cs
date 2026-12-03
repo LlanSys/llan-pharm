@@ -1,0 +1,6 @@
+using MediatR;
+using LP.SharedKernel.Dtos.Common;
+using LP.SharedKernel.Features.Operations.ProfessionalAccess.Dtos;
+namespace LP.Application.Features.Operations.ProfessionalAccess;
+
+public sealed record RecordBranchPermitCommand(RecordBranchPermitRequest Request) : IRequest<AppResponse<Guid>>;

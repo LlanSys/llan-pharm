@@ -40,6 +40,34 @@ internal static class PermissionSeed
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10702", "Shared", "payments", "create", "Initiate payment checkout flows."),
         Create("018fd81d-2c94-7ad0-a4a3-f1edb9b10703", "Shared", "payments", "admin", "Manage M-Pesa payment administration actions."),
         Create("0194f700-0000-7000-8000-000000000092", "Shared", "tasks", "assign", "Assign operational tasks within this workspace."),
+        Create("0194f701-0000-7000-8000-000000000001", "Operations", "branches", "view", "View chain branches."),
+        Create("0194f701-0000-7000-8000-000000000002", "Operations", "branches", "manage", "Manage branches across this chain."),
+        Create("0194f701-0000-7000-8000-000000000003", "Operations", "tills", "manage", "Issue and revoke branch till enrollment."),
+        Create("0194f702-0000-7000-8000-000000000001", "Operations", "catalog", "view", "View the chain catalog."),
+        Create("0194f702-0000-7000-8000-000000000002", "Operations", "catalog", "manage", "Draft local ingredients, formulations and products."),
+        Create("0194f702-0000-7000-8000-000000000003", "Operations", "catalog", "approve", "Review source evidence and approve catalog and pack definitions."),
+        Create("0194f702-0000-7000-8000-000000000004", "Operations", "stock", "view", "View stock, custody and reconciliation across the chain."),
+        Create("0194f702-0000-7000-8000-000000000005", "Operations", "stock", "manage", "Prepare owned stock locations, batches and reviewed stock documents."),
+        Create("0194f702-0000-7000-8000-000000000006", "Operations", "stock", "approve", "Approve stock postings, transfers and batch restrictions across the chain."),
+        Create("0194f702-0000-7000-8000-000000000007", "Operations", "stock", "transfer", "Request, issue and receive transfers within one legal owner."),
+        Create("0194f703-0000-7000-8000-000000000001", "Operations", "stock", "allocate", "Issue and revoke bounded till stock allocations."),
+        Create("0194f704-0000-7000-8000-000000000001", "Operations", "stock", "consume", "Record authorized inventory use within assigned branch stock rights."),
+        Create("0194f705-0000-7000-8000-000000000001", "Operations", "professional", "access", "Read your own professional evidence and branch duties."),
+        Create("0194f705-0000-7000-8000-000000000002", "Operations", "professional", "view", "View retained professional, premises, policy and audit records across this chain."),
+        Create("0194f705-0000-7000-8000-000000000003", "Operations", "professional", "manage", "Assign branch duties and prepare or revoke professional policy versions."),
+        Create("0194f705-0000-7000-8000-000000000004", "Operations", "professional", "verify", "Independently record and revoke reviewed personal and premises licence evidence."),
+        Create("0194f705-0000-7000-8000-000000000005", "Operations", "professional", "approve", "Approve your designated branch policy using your own current professional evidence."),
+        Create("0194f705-0000-7000-8000-000000000006", "Operations", "professional", "review", "Check current professional eligibility for prescription review."),
+        Create("0194f705-0000-7000-8000-000000000007", "Operations", "professional", "substitute", "Check current professional eligibility for substitution authorization."),
+        Create("0194f705-0000-7000-8000-000000000008", "Operations", "professional", "release", "Check current professional eligibility for supply release."),
+        Create("0194f705-0000-7000-8000-000000000009", "Operations", "professional", "restricted", "Check current professional eligibility for restricted supply."),
+        Create("0194f706-0000-7000-8000-000000000001", "Operations", "clinical", "view", "Search minimal patient identity records in this chain."),
+        Create("0194f706-0000-7000-8000-000000000002", "Operations", "clinical", "register", "Register a patient identity."),
+        Create("0194f706-0000-7000-8000-000000000003", "Operations", "clinical", "merge", "Confirm a duplicate patient merge with retained history."),
+        Create("0194f706-0000-7000-8000-000000000004", "Operations", "clinical", "intake", "Read and record prescription intake drafts within a current professional branch duty."),
+        Create("0194f707-0000-7000-8000-000000000001", "Operations", "clinical", "evidence", "Manage protected prescription attachments and download clean files within an assigned branch."),
+        Create("0194f708-0000-7000-8000-000000000001", "Operations", "clinical", "safety", "Record and view private prescription safety information within a current branch duty."),
+        Create("0194f709-0000-7000-8000-000000000001", "Operations", "clinical", "regimen", "Record and view structured prescription regimens and quantity explanations within a current branch duty."),
         .. PlatformItems
     ];
 
@@ -81,7 +109,7 @@ internal static class PermissionSeed
     private static Permission Create(string id, string context, string resource, string action, string description)
     {
         var permission = Permission.Create(context, resource, action, description, context == "ControlPlane" ? "00000000-0000-0000-0000-000000000001" : "System");
-        permission.SetModule(resource == "payments" ? "payments" : "iam");
+        permission.SetModule(context == "Operations" ? "core" : resource == "payments" ? "payments" : "iam");
         permission.Id = Guid.Parse(id);
         permission.TenantId = SeedTenantId;
         permission.CreatedAt = SeedCreatedAt;

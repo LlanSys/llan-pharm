@@ -24,7 +24,8 @@ public sealed class ProjectDependencyTests
             ["Backend/Application/LP.Application", "Backend/Infrastructure/LP.Infrastructure",
                 "Backend/Persistence/LP.Persistence"]
         },
-        { "Frontend/Web/LP.UI.Blazor", ["Shared/LP.SharedKernel"] }
+        { "Frontend/Web/LP.UI.Blazor", ["Shared/LP.SharedKernel"] },
+        { "Frontend/Web/LP.UI.Till", [] }
     };
 
     [Theory]

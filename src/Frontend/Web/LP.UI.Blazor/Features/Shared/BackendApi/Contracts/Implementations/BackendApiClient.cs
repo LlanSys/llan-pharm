@@ -35,7 +35,8 @@ internal sealed class BackendApiClient(
         string? unavailableMessage = null,
         string? timeoutMessage = null,
         CancellationToken cancellationToken = default,
-        bool includeWorkspaceSelector = true)
+        bool includeWorkspaceSelector = true,
+        bool allowTransportRetries = true)
     {
         ArgumentNullException.ThrowIfNull(method);
         ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
@@ -58,7 +59,7 @@ internal sealed class BackendApiClient(
             }
         }
 
-        var maxAttempts = Math.Max(1, _apiSettings.TransientRetryCount + 1);
+        var maxAttempts = allowTransportRetries ? Math.Max(1, _apiSettings.TransientRetryCount + 1) : 1;
         var delay = TimeSpan.FromMilliseconds(_apiSettings.TransientRetryDelayMilliseconds);
 
         for (var attempt = 1; attempt <= maxAttempts; attempt++)

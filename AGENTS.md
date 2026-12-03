@@ -1,6 +1,10 @@
 # LlanPharm Agent Instructions
 
-> Current work: [domain-neutral refactor plan](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
+> Product requirements: [planning index](docs/planning/README.md). Latest implemented milestone: [offline staff authorization and consumption reconciliation](docs/development/offline-staff-and-consumption.md), following [unused stock budget returns](docs/development/unused-stock-budget-returns.md), following [signed stock allocations](docs/development/signed-stock-allocations.md), following [legal ownership, catalog and stock foundations](docs/development/catalog-stock-foundation.md); prior [branch/till enrollment](docs/development/branch-till-enrollment.md) and [offline till foundation](docs/development/offline-till-foundation.md). Pharmacy chain scope and the offline PWA client extend the inherited platform.
+
+> M7.1 engineering locally verified; M7.2 actual pilot review open: [Kenya professional policy and branch authority](docs/development/professional-branch-authority.md). Kenya is the confirmed pilot/target market. Keep named professional/premises review and M8 clinical workflow acceptance separate from technical inventory staff rights.
+
+> Inherited platform work: [domain-neutral refactor plan](docs/architecture/domain-neutral-refactor-plan.md). Clone setup and verification limits: [starter-setup.md](docs/development/starter-setup.md). LlanPharm is self-contained; no separate repository or extraction revision is required.
 
 Work only in this repository and its configured remote. Downstream setup and ongoing implementation do not depend on another repository or an extraction SHA.
 
@@ -30,7 +34,7 @@ This file is the canonical source of truth and working contract for AI coding to
 - Root namespace prefix: `LP`
 - Rename a clone with `scripts/rename-template.ps1 -NewName <Name> -NamespacePrefix <XX> -DatabaseProvider <SqlServer|PostgreSql|Both> -ResetGitHistory` before anything else, including its first run, commit or deployment. The script keeps only the chosen database provider and replaces the template's git history with a fresh repository. See docs/development/renaming-the-template.md.
 - After protected data has been issued, `DataProtection:ApplicationName` is immutable without an explicit migration or security reset.
-- Target framework: `.NET 10`
+- Target framework: `.NET 10` (inherited verified baseline; latest-runtime compatibility remains DEC 16)
 - Architecture: modular monolith with Clean Architecture boundaries and bounded-context feature folders.
 - Retained platform contexts: `IAM`, `Shared`, and `ControlPlane`. Application business contexts belong in downstream clones.
 
@@ -71,7 +75,7 @@ This file is the canonical source of truth and working contract for AI coding to
 
 - Every declared `DbSet<T>` entity must have explicit EF configuration.
 - Custom persistence context-related types use the project `DB` acronym, for example `IamDBContext`, `DBContextHelper`, and `ITenantFilteredDBContext`; keep Microsoft framework API names unchanged.
-- Respect tenant isolation, soft delete, and audit actor conventions.
+- Respect tenant isolation, soft delete, and audit actor conventions. Operations branch/installation identities are retained through lifecycle transitions with explicit deactivation/revocation, and EnrollmentAudit is append-only; none has a delete endpoint. StockBalance, StockDocument/Line, StockTransfer/Line, Stocktake/Line, TransferDiscrepancy, InventoryEvent, StockMovement, StockAuthorityWindow, StockAllocation, StockBudgetReturn, OfflineStaffAssignment, OfflineStaffAuthority, StockConsumptionEntry, StockWindowSettlement, ProfessionalIdentity, ProfessionalCredential, BranchDutyAssignment, BranchPracticePermit, ProfessionalPolicy, ProfessionalAccessAudit, PatientRecord, PatientMerge, PrescriptionIntake, PrescriptionEvidence, PrescriptionSafetyRevision, PrescriptionRegimenRevision, PrescriptionSupplyRule, PrescriptionReleaseDecision, ProductPackChange and CatalogProductChange are also retained facts/projections without delete endpoints; corrections use new reviewed work. Keep these narrow retention exceptions in architecture tests. No legal retention duration is implied.
 - Tenant-scoped writes must match the owning context. Never accept a tenant ID as write authority from a DTO. Include the persisted tenant key in detached write concurrency checks. Bulk operations must use an explicit tenant predicate in addition to the normal query filter.
 - `CreatedBy`, `UpdatedBy`, `ActivatedBy`, `DeactivatedBy`, and `DeletedBy` must store stable actor identifiers, not display names or labels such as `DevelopmentSeed`.
 - Prefer generic repository methods unless a concrete repository method is persistence-specific.
@@ -133,7 +137,8 @@ This file is the canonical source of truth and working contract for AI coding to
 - Authentication pages share AuthLayout and the compact centred auth-card composition, with AuthBrand inside the card. Publish sign-in controls only after workspace/provider initialization; preserve protected prerendering restrictions and avoid same-origin initialization reloads. Keep instructions task-specific; do not expose implementation explanations in product copy.
 - Account actions live in the top-right header, with the user name and no role label. Sidebar navigation uses inset spacing and plain branding.
 
-- The supported frontend is LP.UI.Blazor, a Blazor Web App with global Interactive Server rendering with prerendering disabled so protected browser tokens can be restored after the circuit starts. Clicks before the router is ready are held by wwwroot/js/appStartup.js until Routes sets data-app-ready. Keep that script ahead of blazor.web.js (docs/development/ui-conventions.md, Startup click gate).
+- LP.UI.Till is the independently executing Blazor WebAssembly PWA client. Keep it free of backend project dependencies and cloud credentials. IndexedDB is accessed through a browser module because Blazor cannot use it directly. The till includes device readiness, initial key-bound online enrollment and tested local journal primitives. Operations owns tenant-filtered branches, till registration and enrollment audit with its own PostgreSQL migration history. Signed stock budgets and verified offline caching are implemented with fixed windows up to 12 hours. Expiry/revocation never releases reserved stock. Separate inventory-consumption shifts now have branch-assigned staff key authorization, atomic signed local entries, idempotent quantity ingestion and final-watermark settlement. See docs/development/offline-staff-and-consumption.md. These technical inventory rights do not authorize clinical dispensing, invoices or payments. Professional authorization, sales, device-loss recovery and deployed restore acceptance remain separate gates. Never enable the old prototype sale/grant writers as checkout.
+- The connected management frontend is LP.UI.Blazor, a Blazor Web App with global Interactive Server rendering with prerendering disabled so protected browser tokens can be restored after the circuit starts. Clicks before the router is ready are held by wwwroot/js/appStartup.js until Routes sets data-app-ready. Keep that script ahead of blazor.web.js (docs/development/ui-conventions.md, Startup click gate).
 - UI contracts belong in Features/{Context}/{Feature}/Contracts/Interfaces inside LP.UI.Blazor. Shared API DTOs remain in LP.SharedKernel.
 - MAUI and a separate Razor Class Library are not part of this template.
 
@@ -165,6 +170,8 @@ This file is the canonical source of truth and working contract for AI coding to
 - Run application hosts from Visual Studio and local infrastructure through `ops/local/docker-compose.yml`; do not replace or remove Azure production provider configuration when adding local providers.
 
 ## Workflow Rules
+
+- Product implementation order comes from `docs/planning/09-Delivery-and-Decisions.md#current-delivery-checklist`, not the directory order of `docs/development`. Use stable milestone/child IDs, SRS IDs, dependency decisions and explicit acceptance gates before starting a slice. Update 09 status/evidence and 08 requirement coverage together; keep root PLAN summaries aligned. Distinguish locally verified slice completion from full requirement, delivery-stage and production acceptance. Dated development checkpoints retain historical limits; current remaining work is consolidated in 09. User instructions and confirmed decisions continue to govern scope.
 
 - Preserve user changes. Do not revert unrelated work.
 - Restore from the public-only repository nuget.config; no GitHub NuGet feed or token is required. GHCR container publishing is separate. Keep versions in Directory.Packages.props and project PackageReference items unversioned; per-project VersionOverride is disabled. Keep the SDK, target frameworks, ASP.NET/EF and approved Microsoft package families on stable 10.x. Run scripts/check-package-policy.ps1 for dependency changes and preserve the CI audit failures. Dependabot proposes reviewed patch/minor groups; MassTransit, Quartz and RazorStyle updates remain deliberate. See docs/development/package-management.md.

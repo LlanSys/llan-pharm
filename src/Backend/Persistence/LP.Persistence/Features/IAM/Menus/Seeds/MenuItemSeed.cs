@@ -14,6 +14,11 @@ internal static class MenuItemSeed
 
     internal static IReadOnlyList<MenuItem> Items =>
     [
+        Create("0194f706-0000-7000-8000-000000000012", null, "clinical-intake", "Clinical Intake", "Patient lookup and prescription intake drafts.", "/operations/clinical-intake", "Badge", "Sidebar", "clinical.view", "Core", 6),
+        Create("0194f705-0000-7000-8000-000000000012", null, "professional-access", "Professional Access", "Professional evidence, branch duties and policy review.", "/operations/professional-access", "Badge", "Sidebar", "professional.access", "Core", 5),
+        Create("0194f704-0000-7000-8000-000000000011", null, "offline-staff-access", "Offline Staff Access", "Authorize your own inventory shift key.", "/operations/offline-access", "Key", "Sidebar", "stock.consume", "Core", 4),
+        Create("0194f702-0000-7000-8000-000000000011", null, "catalog-stock", "Catalog & Stock", "Legal ownership, catalog and stock custody.", "/operations/stock", "Inventory2", "Sidebar", "stock.view", "Core", 3),
+        Create("0194f701-0000-7000-8000-000000000008", AdminId, "branch-tills", "Branches & Tills", "Manage branches and register tills.", "/admin/branches", "Devices", "AdminCenter", "branches.view", "Core", 55),
         Create(OverviewId, null, "solution-overview", "Solution Overview", "Architecture and solution overview.", "/overview", "AutoStories", "Sidebar", null, "Showcase", 1),
         Create(DashboardId, null, "dashboard", "Dashboard", "Operations dashboard.", "/dashboard", "Dashboard", "Sidebar", null, "Core", 2),
         Create(AdminId, null, "admin-center", "Admin Center", "Administrative workspace.", "/admin", "AdminPanelSettings", "Sidebar", null, "Core", 3),
@@ -33,7 +38,9 @@ internal static class MenuItemSeed
     ];
 
     private static MenuItem Create(string id, Guid? parentId, string key, string title, string description, string url, string icon, string placement, string? requiredPermissionKey, string? requiredModule, int displayOrder)
-        => Create(Guid.Parse(id), parentId, key, title, description, url, icon, placement, requiredPermissionKey, requiredModule, displayOrder);
+    {
+        return Create(Guid.Parse(id), parentId, key, title, description, url, icon, placement, requiredPermissionKey, requiredModule, displayOrder);
+    }
 
     private static MenuItem Create(Guid id, Guid? parentId, string key, string title, string description, string url, string icon, string placement, string? requiredPermissionKey, string? requiredModule, int displayOrder)
     {

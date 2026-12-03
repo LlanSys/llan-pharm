@@ -1,0 +1,40 @@
+:root { font-family: "Segoe UI", system-ui, sans-serif; color: #18312b; background: #f5f7f6; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, a { -webkit-tap-highlight-color: transparent; }
+.page { min-height: 100vh; display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 12px; padding: 24px 5vw; border-bottom: 1px solid #dce5e1; font-size: 20px; font-weight: 650; background: white; }
+.brand-mark { background: #164f42; color: white; border-radius: 10px; padding: 10px; font-size: 16px; }
+.brand-detail { display: inline-block; font-size: 14px; font-weight: 400; color: #53675f; margin-left: 12px; }
+.shell { width: min(840px, calc(100% - 40px)); margin: 56px auto 40px; flex: 1; }
+.eyebrow { color: #3c675a; font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+h1 { font-size: clamp(30px, 4vw, 42px); letter-spacing: -.035em; margin: 12px 0; }
+h2 { font-size: 18px; margin: 0; }
+.intro { color: #53675f; line-height: 1.6; margin-bottom: 32px; }
+.status-card { border: 1px solid #dce5e1; border-radius: 14px; background: white; padding: 28px; }
+.card-heading { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.status { border-radius: 20px; padding: 6px 12px; font-size: 12px; font-weight: 650; }
+.pending { background: #f4edda; color: #6b5315; }
+dl { margin: 24px 0; }
+dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 18px 0; border-bottom: 1px solid #edf1ef; }
+dt { color: #53675f; } dd { margin: 0; font-weight: 600; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; }
+button { border: 1px solid #164f42; border-radius: 7px; padding: 11px 17px; font: inherit; font-weight: 600; background: #164f42; color: white; cursor: pointer; min-height: 44px; }
+button.secondary { color: #164f42; background: white; }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 3px solid #bf8c29; outline-offset: 4px; }
+.hint { font-size: 13px; color: #53675f; line-height: 1.6; margin: 20px 0 0; max-width: 620px; }
+.next-step { padding: 28px 0; }
+.next-step p { color: #53675f; line-height: 1.7; max-width: 680px; }
+footer { color: #53675f; padding: 24px; text-align: center; font-size: 12px; }
+.error { border-left: 3px solid #a13530; padding: 12px; color: #81231f; line-height: 1.5; }
+.loading { margin: 15vh auto; text-align: center; }
+#blazor-error-ui { display: none; position: fixed; bottom: 0; padding: 20px; background: #fff1ec; width: 100%; color: #81231f; }
+.reload { color: inherit; margin-left: 12px; }
+@media (max-width: 560px) { .shell { margin-top: 32px; } .status-card { padding: 20px; } .brand-detail { display: block; margin-left: 0; margin-top: 3px; } .actions button { width: 100%; } }
+
+.next-step form { display: grid; gap: 12px; max-width: 640px; }
+.next-step input { padding: 12px; border: 1px solid #8caaa2; border-radius: 6px; font: inherit; width: 100%; box-sizing: border-box; }
+.next-step button { justify-self: start; }
+
+.return-handoff { box-sizing: border-box; width: 100%; max-width: 100%; padding: 0.75rem; font: 0.85rem monospace; }

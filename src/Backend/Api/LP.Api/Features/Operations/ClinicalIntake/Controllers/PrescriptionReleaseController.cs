@@ -1,0 +1,42 @@
+using Asp.Versioning;
+using LP.Api.Common.Authorization;
+using LP.Api.Common.Controllers;
+using LP.Application.Features.Operations.ClinicalIntake;
+using LP.SharedKernel.Features.Operations.ClinicalIntake.Dtos;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LP.Api.Features.Operations.ClinicalIntake.Controllers;
+
+[ApiController, ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/operations/clinical-intake/branches/{branchId:guid}/prescriptions/{intakeId:guid}/regimens/{revisionId:guid}/release")]
+[Authorize(Policy = "ChainAdministration"), RequireModule("core")]
+[RequirePermission("clinical.view"), RequirePermission("clinical.intake"), RequirePermission("clinical.regimen")]
+[RequirePermission("clinical.safety"), RequirePermission("clinical.evidence"), RequirePermission("professional.release")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None), RequestSizeLimit(8192)]
+public sealed class PrescriptionReleaseController(ISender sender) : BaseController
+{
+    [HttpGet, RequirePermission("professional.release")]
+    public async Task<IActionResult> Get(Guid branchId, Guid intakeId, Guid revisionId, CancellationToken ct, int page = 0)
+    {
+        return HandleResponse(await sender.Send(new GetPrescriptionReleaseQuery(branchId, intakeId, revisionId, page), ct)
+            .ConfigureAwait(false));
+    }
+
+    [HttpPost, RequirePermission("professional.release")]
+    public async Task<IActionResult> Decide(Guid branchId, Guid intakeId, Guid revisionId,
+        RecordPrescriptionReleaseDecisionRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new RecordPrescriptionReleaseDecisionCommand(branchId, intakeId, revisionId, request), ct)
+            .ConfigureAwait(false));
+    }
+
+    [HttpPost("rule"), RequirePermission("professional.release"), RequirePermission("professional.approve")]
+    public async Task<IActionResult> Rule(Guid branchId, Guid intakeId, Guid revisionId,
+        RecordPrescriptionSupplyRuleRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new RecordPrescriptionSupplyRuleCommand(branchId, intakeId, revisionId, request), ct)
+            .ConfigureAwait(false));
+    }
+}

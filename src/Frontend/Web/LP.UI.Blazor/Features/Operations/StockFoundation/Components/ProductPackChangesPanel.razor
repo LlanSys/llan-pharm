@@ -1,0 +1,97 @@
+@using LP.SharedKernel.Features.Operations.StockFoundation.Dtos
+@implements IDisposable
+
+<MudPaper Class="pa-4 mt-3"
+          Elevation="0">
+    <h4>Pack changes</h4>
+    <p>@Pack.Name · version @Pack.Version · @Pack.UnitsPerPack @Pack.BaseUnit per pack</p>
+    @if (_message is not null)
+    {
+        <MudAlert Severity="@(_error ? Severity.Warning : Severity.Info)"
+                  role="status">@_message</MudAlert>
+    }
+    @if (CanPropose)
+    {
+        <fieldset disabled="@_busy">
+            <legend>Propose a change to this version</legend>
+            <label>Change
+                <select @bind="_action">
+                    <option value="Revise">Revise name or conversion</option>
+                    <option value="Retire">Retire this pack</option>
+                </select>
+            </label>
+            @if (_action == "Revise")
+            {
+                <label>Proposed name <input maxlength="100"
+                                            @bind="_name" />
+                </label>
+                <label>@Pack.BaseUnit per pack <input type="number"
+                                                                  min="1"
+                                                                  max="1000000000"
+                                                                  step="1"
+                                                                  @bind="_units" />
+                </label>
+            }
+            <label>Reason and source reference <textarea maxlength="500" @bind="_reason"></textarea></label>
+            <MudButton Disabled="@string.IsNullOrWhiteSpace(_reason)"
+                       OnClick="ProposeAsync">Submit for review</MudButton>
+        </fieldset>
+    }
+    else if (_closed || Pack.EndedAt.HasValue)
+    {
+        <p>This pack version is historical. Select its current successor to propose another change.</p>
+    }
+
+    <MudButton Disabled="@_busy"
+               OnClick="() => LoadPageAsync(0)">Refresh changes</MudButton>
+    @if (_changes.Count == 0)
+    {
+        <p>No recorded changes for this pack.</p>
+    }
+    @foreach (var change in _changes)
+    {
+        <details @key="change.Id">
+            <summary>Version @change.PackVersion · @change.Action · @(change.Approved is true ? "Approved" : change.Approved is false ? "Rejected" : change.PackEndedAt.HasValue ? "Stale" : "Pending review")</summary>
+            @if (change.ProposedUnits is { } units)
+            {
+                <p>@change.ProposedName · @units @Pack.BaseUnit per pack</p>
+            }
+            <p>@change.Reason</p>
+            @if (change.ReviewEvidence is { } evidence)
+            {
+                <p>Review evidence @evidence</p>
+            }
+            @if (CanReview(change))
+            {
+                <MudButton Disabled="@_busy"
+                           OnClick="() => SelectReview(change)">Review</MudButton>
+            }
+        </details>
+    }
+    @if (_review is { } pending && CanReview(pending))
+    {
+        <fieldset disabled="@_busy">
+            <legend>Review @pending.Action.ToLowerInvariant() for version @pending.PackVersion</legend>
+            @if (pending.ProposedUnits is { } proposed)
+            {
+                <p>@pending.ProposedName · @proposed @Pack.BaseUnit per pack</p>
+            }
+            <p>@pending.Reason</p>
+            <label>Review evidence <textarea maxlength="500" @bind="_reviewEvidence"></textarea></label>
+            <MudButton Disabled="@(pending.PackEndedAt.HasValue || string.IsNullOrWhiteSpace(_reviewEvidence))"
+                       OnClick="() => ReviewAsync(true)">Approve</MudButton>
+            <MudButton Disabled="@string.IsNullOrWhiteSpace(_reviewEvidence)"
+                       OnClick="() => ReviewAsync(false)">Reject</MudButton>
+        </fieldset>
+    }
+    @if (_page > 0)
+    {
+        <MudButton Disabled="@_busy"
+                   OnClick="() => LoadPageAsync(_page - 1)">Newer</MudButton>
+    }
+    @if (_hasMore)
+    {
+        <MudButton Disabled="@_busy"
+                   OnClick="() => LoadPageAsync(_page + 1)">Older</MudButton>
+    }
+</MudPaper>

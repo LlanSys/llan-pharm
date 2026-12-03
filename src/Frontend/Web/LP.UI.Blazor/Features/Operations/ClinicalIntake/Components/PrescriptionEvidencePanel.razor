@@ -1,0 +1,56 @@
+@using LP.SharedKernel.Features.Operations.ClinicalIntake.Dtos
+@using Microsoft.AspNetCore.Components.Forms
+@implements IDisposable
+
+<MudPaper Class="poc-panel mt-4 pa-4"
+          Elevation="0">
+    <h4>Prescription attachments</h4>
+    <p>@Caption</p>
+    <p>Upload PDF, JPEG or PNG files up to 2 MiB. Run the safety check before downloading.</p>
+    @if (_message is not null)
+    {
+        <MudAlert Severity="@(_failed ? Severity.Warning : Severity.Info)"
+                  role="status">@_message</MudAlert>
+    }
+
+    <fieldset disabled="@_busy">
+        <label>
+            Choose a file
+            <InputFile OnChange="SelectFile"
+                       accept=".pdf,.png,.jpg,.jpeg"
+                       @key="_fileInput" />
+        </label>
+        <MudButton Disabled="@(_file is null)"
+                   OnClick="UploadAsync">Upload to quarantine</MudButton>
+        <MudButton OnClick="RefreshAsync">Refresh status</MudButton>
+    </fieldset>
+
+    @if (_files.Count > 0)
+    {
+        <ul>
+            @for (var index = 0; index < _files.Count; index++)
+            {
+                var file = _files[index];
+                <li @key="file.Id"
+                    class="mb-2">
+                    <strong>Attachment @(index + 1)</strong>
+                    <span> @StatusLabel(file.Status)</span>
+                    @if (file.Status is "Pending" or "RetryRequired")
+                    {
+                        <MudButton Disabled="@_busy"
+                                   OnClick="() => CheckAsync(file.Id)">Check safety</MudButton>
+                    }
+                    @if (file.Status == "Clean")
+                    {
+                        <MudButton Disabled="@_busy"
+                                   OnClick="() => DownloadAsync(file)">Download</MudButton>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    else if (!_busy && !_failed)
+    {
+        <p>No attachments uploaded.</p>
+    }
+</MudPaper>

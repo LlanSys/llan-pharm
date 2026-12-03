@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.RateLimiting;
 using LP.Api.Common.Authorization;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
@@ -22,6 +24,12 @@ public sealed class ApiAuthorizationTests
         "DashboardController.Attention", // Authenticated, module/page guarded actor-scoped snapshot; each category uses native operation authorization before its query.
         "TenantSupportController.Exit", // Live support grant must match the current proxy; self-exit grants no customer authority.
         "StampProvisioningController.Complete", // Dedicated GitHub OIDC policy; ordinary IAM bearer permissions cannot authenticate this endpoint.
+        "InventoryJournalController.Inspect", // Window-bound current-device proof; scoped signed watermark and staff authority only.
+        "InventoryJournalController.Upload", // Current-device proof binds immutable batch; historical staff signatures and finite own-grant checks before atomic posting.
+        "InventoryJournalController.Settle", // Current-device proof, complete manifest and accepted final chain before retained same-window release.
+        "StockAllocationDeliveryController.Challenge", // Scoped expiring challenge; no stock/identity mutations or customer projection.
+        "StockAllocationDeliveryController.Download", // Current enrolled-device signature plus scoped challenge; read-only own-device budgets.
+        "TillPairingController.Pair", // Expiring hashed enrollment capability plus possession proof; no staff identity or stock authority.
         "KycSubmissionController.Inspect", // Expiring, hashed workspace submission capability; returns only that issuance's document status.
         "KycSubmissionController.Upload", // Same scoped capability; accepts evidence without granting IAM or download access.
         "AdministratorInvitationController.Inspect",
@@ -120,6 +128,56 @@ public sealed class ApiAuthorizationTests
         unexpectedActions.Should().BeEmpty(
             because: "AuthController must stay limited to authentication/session endpoints. Admin or provisioning endpoints belong in IamAdminController. Found: {0}",
             string.Join(", ", unexpectedActions));
+    }
+
+    [Theory]
+    [InlineData("BranchEnrollmentController")]
+    [InlineData("StockFoundationController")]
+    [InlineData("StockAuthorityController")]
+    public void ChainManagementRequiresMfaAndCannotDeleteRetainedIdentities(string controllerName)
+    {
+        var controller = AssemblyReferences.Api.GetTypes().Single(type => type.Name == controllerName);
+        controller.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be("ChainAdministration");
+        controller.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
+        controller.GetMethods().Where(method => method.GetCustomAttributes<HttpMethodAttribute>().Any())
+            .Should().OnlyContain(method => !method.IsDefined(typeof(HttpDeleteAttribute)) &&
+                !method.IsDefined(typeof(AllowAnonymousAttribute)),
+                "retained branch and installation identities use explicit lifecycle operations");
+    }
+
+    [Fact]
+    public void AnonymousPairingRetainsItsRateAndBodyLimits()
+    {
+        var controller = AssemblyReferences.Api.GetTypes().Single(type => type.Name == "TillPairingController");
+        controller.GetCustomAttribute<AllowAnonymousAttribute>().Should().NotBeNull();
+        var action = controller.GetMethod("Pair")!;
+        action.GetCustomAttribute<EnableRateLimitingAttribute>()!
+            .PolicyName.Should().Be("AuthPolicy");
+
+        action.GetCustomAttribute<RequestSizeLimitAttribute>().Should().NotBeNull();
+    }
+
+    [Fact]
+    public void DeviceBudgetDeliveryIsReadOnlyBoundedAndRateLimited()
+    {
+        var controller = AssemblyReferences.Api.GetTypes().Single(type => type.Name == "StockAllocationDeliveryController");
+        controller.GetCustomAttribute<AllowAnonymousAttribute>().Should().NotBeNull();
+        controller.GetCustomAttribute<EnableRateLimitingAttribute>()!.PolicyName.Should().Be("AuthPolicy");
+        ((IRequestSizeLimitMetadata)controller.GetCustomAttribute<RequestSizeLimitAttribute>()!).MaxRequestBodySize.Should().Be(4096);
+        controller.GetCustomAttribute<ResponseCacheAttribute>()!.NoStore.Should().BeTrue();
+        controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Select(method => method.Name).Should().BeEquivalentTo("Challenge", "Download");
+    }
+
+    [Fact]
+    public void UnusedReturnRequiresTheExistingManagerBoundary()
+    {
+        var controller = AssemblyReferences.Api.GetTypes().Single(type => type.Name == "StockAuthorityController");
+        var action = controller.GetMethod("ReturnUnused")!;
+        controller.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be("ChainAdministration");
+        action.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
+        action.GetCustomAttribute<RequirePermissionAttribute>().Should().NotBeNull();
+        controller.GetCustomAttribute<RequestSizeLimitAttribute>().Should().NotBeNull();
     }
 
     private static IEnumerable<(Type Controller, MethodInfo Method)> GetControllerActions()

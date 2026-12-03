@@ -32,6 +32,9 @@
       <Platform Solution="*|x64" Project="x64" />
     </Project>
   </Folder>
+  <Folder Name="/src/Frontend/Web/">
+    <Project Path="src/Frontend/Web/LP.UI.Till/LP.UI.Till.csproj" />
+  </Folder>
   <Folder Name="/src/Shared/">
     <Project Path="src/Shared/LP.SharedKernel.Validation/LP.SharedKernel.Validation.csproj" Id="08b042a8-2325-4e41-a642-74934c83a421">
       <Platform Solution="*|x64" Project="x64" />
