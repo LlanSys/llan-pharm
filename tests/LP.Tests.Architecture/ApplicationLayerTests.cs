@@ -157,6 +157,58 @@ public sealed class ApplicationLayerTests
     }
 
     [Fact]
+    public void Queries_Should_Not_Set_BypassCache_Directly()
+    {
+        // A fresh read says why through IUncachedQuery.CacheBypassReason; a hand-written BypassCache
+        // override gives no reason and hides security-sensitive reads among ordinary ones.
+        var featuresRoot = Path.Combine(AssemblyReferences.RepoRoot, "src", "Backend", "Application", "LP.Application", "Features");
+
+        var offenders = Directory
+            .EnumerateFiles(featuresRoot, "*.cs", SearchOption.AllDirectories)
+            .Where(path => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(path), @"bool\s+BypassCache"))
+            .Select(path => Path.GetRelativePath(featuresRoot, path))
+            .ToList();
+
+        offenders.Should().BeEmpty(
+            because: "a query that must always read fresh implements IUncachedQuery and states CacheBypassReason instead of overriding BypassCache. Found: {0}",
+            string.Join(", ", offenders));
+    }
+
+    [Fact]
+    public void Commands_Should_Declare_Cache_Invalidation_Or_None()
+    {
+        // A command that changes data behind a cached query must invalidate it; every other command says so
+        // explicitly, so a new command cannot silently leave stale cached reads.
+        var undeclared = Types.InAssembly(AssemblyReferences.Application)
+            .That()
+            .ImplementInterface(typeof(IRequest<>))
+            .And()
+            .HaveNameEndingWith("Command")
+            .GetTypes()
+            .Where(t => !ImplementsInterface(t, "LP.Application.Contracts.Interfaces.Common.ICacheInvalidatorRequest") &&
+                        !ImplementsInterface(t, "LP.Application.Contracts.Interfaces.Common.INoCacheInvalidation"))
+            .Select(t => t.FullName)
+            .ToList();
+
+        undeclared.Should().BeEmpty(
+            because: "every command must implement ICacheInvalidatorRequest or INoCacheInvalidation. Found: {0}",
+            string.Join(", ", undeclared));
+    }
+
+    [Fact]
+    public void Commands_Should_Not_Declare_Both_Cache_Invalidation_And_None()
+    {
+        var both = Types.InAssembly(AssemblyReferences.Application)
+            .GetTypes()
+            .Where(t => ImplementsInterface(t, "LP.Application.Contracts.Interfaces.Common.ICacheInvalidatorRequest") &&
+                        ImplementsInterface(t, "LP.Application.Contracts.Interfaces.Common.INoCacheInvalidation"))
+            .Select(t => t.FullName)
+            .ToList();
+
+        both.Should().BeEmpty(because: "a command either invalidates cache or declares that it needs none. Found: {0}", string.Join(", ", both));
+    }
+
+    [Fact]
     public void Application_Should_Not_Reference_Entity_Framework_Core()
     {
         var forbiddenReferences = AssemblyReferences.Application

@@ -6,15 +6,11 @@ using MediatR;
 namespace LP.Application.Features.IAM.Users.Queries;
 
 public sealed record GetCurrentUserProfilePictureQuery(string UserId)
-    : IRequest<AppResponse<ProfilePictureFile>>, ICachableRequest
+    : IRequest<AppResponse<ProfilePictureFile>>, IUncachedQuery
 {
-    public string CacheGroup => "profile-pictures";
+    string IUncachedQuery.CacheBypassReason => "The profile picture is a private asset that changes on upload and must not be served stale across users.";
 
-    public string Discriminator => UserId;
 
-    public string? CacheUserId => UserId;
 
-    public bool IsVersioned => false;
 
-    public bool BypassCache => true;
 }

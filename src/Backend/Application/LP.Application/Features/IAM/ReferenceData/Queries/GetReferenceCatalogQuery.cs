@@ -10,11 +10,7 @@ namespace LP.Application.Features.IAM.ReferenceData.Queries;
 
 
 public sealed record GetReferenceCatalogQuery(string CatalogType)
-    : IRequest<AppResponse<IReadOnlyList<ReferenceCatalogItemResponse>>>, ICachableRequest
+    : IRequest<AppResponse<IReadOnlyList<ReferenceCatalogItemResponse>>>, IUncachedQuery
 {
-    public bool BypassCache => true;
-    public string CacheGroup => "iam-reference-data";
-    public string Discriminator => CacheKeys.Discriminator(new { CatalogType });
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
+    string IUncachedQuery.CacheBypassReason => "IAM reference data is edited by administrators and re-read immediately by the editing screens.";
 }

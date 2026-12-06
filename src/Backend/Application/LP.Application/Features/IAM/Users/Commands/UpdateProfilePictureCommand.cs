@@ -1,3 +1,4 @@
+using LP.Application.Contracts.Interfaces.Common;
 using LP.SharedKernel.Dtos.Common;
 using LP.SharedKernel.Features.IAM.Users.Dtos;
 using MediatR;
@@ -11,4 +12,4 @@ public sealed record UpdateProfilePictureCommand(
     string ContentType,
     long Length,
     string UpdatedBy)
-    : IRequest<AppResponse<ProfilePictureResponse>>;
+    : IRequest<AppResponse<ProfilePictureResponse>>, INoCacheInvalidation;

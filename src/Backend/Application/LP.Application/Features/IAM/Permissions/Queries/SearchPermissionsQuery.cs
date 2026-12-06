@@ -13,14 +13,10 @@ namespace LP.Application.Features.IAM.Permissions.Queries;
 
 
 public sealed record SearchPermissionsQuery(PermissionSearchRequest SearchRequest, string UserId)
-    : IRequest<AppResponse<PagedResponse<PermissionResponse, Guid>>>, ICachableRequest
+    : IRequest<AppResponse<PagedResponse<PermissionResponse, Guid>>>, IUncachedQuery
 {
-    public bool BypassCache => true;
-    public string CacheGroup => "permissions";
+    string IUncachedQuery.CacheBypassReason => "Permissions and role grants are security-sensitive and must show current state.";
 
-    public string Discriminator => CacheKeys.Discriminator(SearchRequest);
 
-    public string? CacheUserId => null;
 
-    public bool IsVersioned => true;
 }

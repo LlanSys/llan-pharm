@@ -5,11 +5,7 @@ using LP.SharedKernel.Features.Operations.StockFoundation.Dtos;
 using MediatR;
 namespace LP.Application.Features.Operations.StockAuthority;
 
-public sealed record GetStockAllocationsQuery(int Page = 0) : IRequest<AppResponse<PageResponse<StockAllocationResponse>>>, ICachableRequest
+public sealed record GetStockAllocationsQuery(int Page = 0) : IRequest<AppResponse<PageResponse<StockAllocationResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "stock-authority";
-    public string Discriminator => GetType().Name;
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Signed stock budgets, allocations and authority windows gate offline spending; they must show current state.";
 }

@@ -6,11 +6,7 @@ using LP.SharedKernel.Features.Operations.StockFoundation.Dtos;
 using MediatR;
 namespace LP.Application.Features.Operations.StockJournal;
 
-public sealed record GetJournalWindowsQuery(int Page = 0) : IRequest<AppResponse<PageResponse<JournalWindowResponse>>>, ICachableRequest
+public sealed record GetJournalWindowsQuery(int Page = 0) : IRequest<AppResponse<PageResponse<JournalWindowResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "stock-journal";
-    public string Discriminator => GetType().Name;
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Offline journal windows and staff authority gate till operation and must show current state.";
 }

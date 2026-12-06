@@ -6,4 +6,4 @@ using MediatR;
 namespace LP.Application.Features.Operations.ClinicalIntake;
 
 public sealed record CheckPrescriptionEvidenceCommand(Guid BranchId, Guid IntakeId, Guid EvidenceId)
-    : IRequest<AppResponse<PrescriptionEvidenceResponse>>;
+    : IRequest<AppResponse<PrescriptionEvidenceResponse>>, INoCacheInvalidation;

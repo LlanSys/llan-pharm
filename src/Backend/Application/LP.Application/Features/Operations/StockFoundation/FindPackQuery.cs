@@ -4,11 +4,7 @@ using LP.Application.Contracts.Interfaces.Common;
 using MediatR;
 
 namespace LP.Application.Features.Operations.StockFoundation;
-public sealed record FindPackQuery(string Barcode) : IRequest<AppResponse<PackResponse>>, ICachableRequest
+public sealed record FindPackQuery(string Barcode) : IRequest<AppResponse<PackResponse>>, IUncachedQuery
 {
-    public string CacheGroup => "stock-foundation";
-    public string Discriminator => Barcode;
-    public string? CacheUserId => null;
-    public bool IsVersioned => false;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Stock, catalogue and transfer data changes with every inventory write and background reconciliation; it must show current state.";
 }

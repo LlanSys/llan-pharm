@@ -5,11 +5,7 @@ using LP.Domain.Features.Operations.ProfessionalAccess.Enums;
 using LP.Application.Contracts.Interfaces.Common;
 namespace LP.Application.Features.Operations.ProfessionalAccess;
 
-public sealed record AssessProfessionalAccessQuery(Guid BranchId, ProfessionalAction Action, bool Offline = false) : IRequest<AppResponse<ProfessionalAccessDecision>>, ICachableRequest
+public sealed record AssessProfessionalAccessQuery(Guid BranchId, ProfessionalAction Action, bool Offline = false) : IRequest<AppResponse<ProfessionalAccessDecision>>, IUncachedQuery
 {
-    public string CacheGroup => "professional-access";
-    public string Discriminator => GetType().Name;
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Professional credentials, permits and branch authority gate regulated actions and must show current state.";
 }

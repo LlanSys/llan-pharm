@@ -4,11 +4,7 @@ using LP.SharedKernel.Dtos.Common;
 using LP.SharedKernel.Features.Operations.StockFoundation.Dtos;
 
 namespace LP.Application.Features.Operations.StockFoundation;
-public sealed record GetOwnedBranchesQuery(int Page = 0) : IRequest<AppResponse<PageResponse<OwnedBranchResponse>>>, ICachableRequest
+public sealed record GetOwnedBranchesQuery(int Page = 0) : IRequest<AppResponse<PageResponse<OwnedBranchResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "stock-foundation";
-    public string Discriminator => "GetOwnedBranches";
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Stock, catalogue and transfer data changes with every inventory write and background reconciliation; it must show current state.";
 }

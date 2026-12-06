@@ -5,11 +5,7 @@ using MediatR;
 
 namespace LP.Application.Features.Operations.StockFoundation;
 
-public sealed record GetTransferDiscrepanciesQuery(Guid TransferId, int Page) : IRequest<AppResponse<PageResponse<TransferDiscrepancyResponse>>>, ICachableRequest
+public sealed record GetTransferDiscrepanciesQuery(Guid TransferId, int Page) : IRequest<AppResponse<PageResponse<TransferDiscrepancyResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "stock-foundation";
-    public string Discriminator => "GetTransferDiscrepancies";
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Stock, catalogue and transfer data changes with every inventory write and background reconciliation; it must show current state.";
 }

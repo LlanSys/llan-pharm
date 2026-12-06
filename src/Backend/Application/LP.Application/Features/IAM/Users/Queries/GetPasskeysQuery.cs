@@ -6,11 +6,7 @@ using System.Collections.Generic;
 
 namespace LP.Application.Features.IAM.Users.Queries;
 
-public record GetPasskeysQuery : IRequest<AppResponse<IReadOnlyList<PasskeyResponse>>>, ICachableRequest
+public record GetPasskeysQuery : IRequest<AppResponse<IReadOnlyList<PasskeyResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "passkeys";
-    public string Discriminator => string.Empty;
-    public string? CacheUserId => null;
-    public bool IsVersioned => false;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Passkey credentials are security-sensitive and must show current registration and removal state.";
 }
