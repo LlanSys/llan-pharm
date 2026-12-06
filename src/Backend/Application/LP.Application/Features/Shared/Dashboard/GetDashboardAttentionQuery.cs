@@ -6,11 +6,7 @@ using LP.SharedKernel.Features.Shared.Dashboard;
 namespace LP.Application.Features.Shared.Dashboard;
 
 public sealed record GetDashboardAttentionQuery(DashboardAttentionAccess Access)
-    : IRequest<AppResponse<IReadOnlyList<DashboardAttentionItemResponse>>>, ICachableRequest
+    : IRequest<AppResponse<IReadOnlyList<DashboardAttentionItemResponse>>>, IUncachedQuery
 {
-    public bool BypassCache => true;
-    public string CacheGroup => "dashboard-attention";
-    public string Discriminator => "current-actor";
-    public string? CacheUserId => null;
-    public bool IsVersioned => false;
+    string IUncachedQuery.CacheBypassReason => "Dashboard attention items depend on the caller's current permissions and live queue state.";
 }

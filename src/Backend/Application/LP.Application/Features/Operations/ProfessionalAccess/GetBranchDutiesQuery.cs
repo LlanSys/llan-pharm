@@ -5,11 +5,7 @@ using LP.SharedKernel.Features.Operations.ProfessionalAccess.Dtos;
 using LP.Application.Contracts.Interfaces.Common;
 namespace LP.Application.Features.Operations.ProfessionalAccess;
 
-public sealed record GetBranchDutiesQuery(int Page = 0, Guid? BranchId = null, bool OnlyMine = false) : IRequest<AppResponse<PageResponse<BranchDutyResponse>>>, ICachableRequest
+public sealed record GetBranchDutiesQuery(int Page = 0, Guid? BranchId = null, bool OnlyMine = false) : IRequest<AppResponse<PageResponse<BranchDutyResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "professional-access";
-    public string Discriminator => GetType().Name;
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Professional credentials, permits and branch authority gate regulated actions and must show current state.";
 }

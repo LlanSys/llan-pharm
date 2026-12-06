@@ -5,11 +5,7 @@ using LP.SharedKernel.Features.Shared.Dashboard;
 
 namespace LP.Application.Features.Shared.WorkTasks;
 
-public sealed record GetTaskAssigneesQuery(DashboardTaskKey Task, string? Search) : IRequest<AppResponse<IReadOnlyList<DashboardTaskAssigneeResponse>>>, ICachableRequest
+public sealed record GetTaskAssigneesQuery(DashboardTaskKey Task, string? Search) : IRequest<AppResponse<IReadOnlyList<DashboardTaskAssigneeResponse>>>, IUncachedQuery
 {
-    public bool BypassCache => true;
-    public string CacheGroup => "work-tasks";
-    public string Discriminator => "live-actor";
-    public string? CacheUserId => null;
-    public bool IsVersioned => false;
+    string IUncachedQuery.CacheBypassReason => "Task assignment and history change with every claim and resolution and must show current state.";
 }

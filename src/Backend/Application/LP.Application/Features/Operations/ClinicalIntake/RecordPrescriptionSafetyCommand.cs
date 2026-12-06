@@ -7,4 +7,4 @@ using MediatR;
 namespace LP.Application.Features.Operations.ClinicalIntake;
 
 public sealed record RecordPrescriptionSafetyCommand(Guid BranchId, Guid IntakeId, RecordPrescriptionSafetyRequest Request)
-    : IRequest<AppResponse<PrescriptionSafetyRevisionResponse>>;
+    : IRequest<AppResponse<PrescriptionSafetyRevisionResponse>>, INoCacheInvalidation;

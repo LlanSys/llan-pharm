@@ -1,3 +1,4 @@
+using LP.Application.Contracts.Interfaces.Common;
 using LP.Domain.Features.ControlPlane.Auditing.Enums;
 using LP.Domain.Features.ControlPlane.Contracts;
 using LP.Domain.Shared.Contracts.Common;
@@ -11,7 +12,11 @@ using LP.Application.Utilities;
 
 namespace LP.Application.Features.ControlPlane.Auditing.Commands;
 
-public record EndImpersonationCommand(Guid ImpersonationRecordId) : IRequest<AppResponse<bool>>;
+public record EndImpersonationCommand(Guid ImpersonationRecordId) : IRequest<AppResponse<bool>>, ICacheInvalidatorRequest
+{
+    // The impersonation audit list (GetImpersonationRecordsQuery) is cached for 30 minutes.
+    public IReadOnlyList<string> GroupVersionKeysToInvalidate => [CacheKeys.GroupVersion("auditing")];
+}
 
 internal sealed class EndImpersonationCommandHandler(
     IControlPlaneUnitOfWork unitOfWork,

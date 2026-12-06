@@ -7,11 +7,7 @@ using MediatR;
 namespace LP.Application.Features.IAM.Users.Queries;
 
 public sealed record GetAdminUsersQuery(AdminUserSearchRequest SearchRequest)
-    : IRequest<AppResponse<PagedResponse<AdminUserListResponse, string>>>, ICachableRequest
+    : IRequest<AppResponse<PagedResponse<AdminUserListResponse, string>>>, IUncachedQuery
 {
-    public string CacheGroup => "iam-admin";
-    public string Discriminator => CacheKeys.Discriminator(SearchRequest);
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Account status, lockout and access are security-sensitive and must show current state.";
 }

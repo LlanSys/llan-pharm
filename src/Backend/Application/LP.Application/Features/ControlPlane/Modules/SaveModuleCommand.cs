@@ -1,5 +1,6 @@
+using LP.Application.Contracts.Interfaces.Common;
 using MediatR;
 using LP.SharedKernel.Dtos.Common;
 using LP.SharedKernel.Features.ControlPlane.Modules.Dtos;
 namespace LP.Application.Features.ControlPlane.Modules;
-public sealed record SaveModuleCommand(Guid? Id, SaveModuleRequest Request, string ActorId) : IRequest<AppResponse<ModuleResponse>>;
+public sealed record SaveModuleCommand(Guid? Id, SaveModuleRequest Request, string ActorId) : IRequest<AppResponse<ModuleResponse>>, INoCacheInvalidation;

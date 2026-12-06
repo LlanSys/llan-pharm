@@ -7,15 +7,11 @@ using MediatR;
 namespace LP.Application.Features.Shared.Payments.QueryHandlers;
 
 public sealed record GetPaymentStatusQuery(string Provider, string PaymentReference)
-    : IRequest<AppResponse<PaymentStatusResponse>>, ICachableRequest
+    : IRequest<AppResponse<PaymentStatusResponse>>, IUncachedQuery
 {
-    public string CacheGroup => "payments";
+    string IUncachedQuery.CacheBypassReason => "Payment state is written by provider callbacks and background jobs and must show current state.";
 
-    public string Discriminator => CacheKeys.Entity(Provider, PaymentReference);
 
-    public string? CacheUserId => null;
 
-    public bool IsVersioned => false;
 
-    public bool BypassCache => true;
 }

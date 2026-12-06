@@ -3,11 +3,7 @@ using LP.SharedKernel.Dtos.Common;
 using LP.SharedKernel.Features.ControlPlane.Modules.Dtos;
 using LP.Application.Contracts.Interfaces.Common;
 namespace LP.Application.Features.ControlPlane.Modules;
-public sealed record GetModuleFlagsQuery(string ModuleKey) : IRequest<AppResponse<IReadOnlyList<ModuleFlagResponse>>>, ICachableRequest
+public sealed record GetModuleFlagsQuery(string ModuleKey) : IRequest<AppResponse<IReadOnlyList<ModuleFlagResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "module-catalogue";
-    public string Discriminator => "GetModuleFlagsQuery";
-    public string? CacheUserId => null;
-    public bool IsVersioned => false;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Module catalogue, flag and entitlement edits made by operators must show immediately; stale data could expose or hide modules.";
 }

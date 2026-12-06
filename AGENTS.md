@@ -99,7 +99,7 @@ This file is the canonical source of truth and working contract for AI coding to
 - Add FluentValidation validators for write requests that can accept user input.
 - Use source-generated `LoggerMessage` methods; do not add free-form logging in new code paths.
 - Every `catch` block must log or deliberately translate the error into an expected result.
-- Use `ICachableRequest` for cacheable queries and `ICacheInvalidatorRequest` for commands that invalidate cache.
+- Use `ICachableRequest` for cacheable queries, `IUncachedQuery` (with a mandatory `CacheBypassReason`) for reads that must always be fresh or are security-sensitive (never hand-write `BypassCache`; an architecture test rejects it), and `ICacheInvalidatorRequest` for commands that invalidate cache. Every command implements `ICacheInvalidatorRequest` or `INoCacheInvalidation` (it changes no data behind a cached query, or only data whose cached readers rely on a short expiry); an architecture test enforces this. Switch a command to `ICacheInvalidatorRequest` as soon as it changes data a cached query reads.
 - Keep cache keys tenant-aware where data is tenant-scoped. Cache factories must preserve request execution context and finish within the owning request scope, including cancellation cleanup. Tenant-wide mutation epochs invalidate optional user-scoped responses; read epochs from the shared cache across replicas. See docs/development/tenant-cache-isolation.md.
 
 ## IAM And Security

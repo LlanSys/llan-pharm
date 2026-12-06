@@ -4,11 +4,7 @@ using LP.SharedKernel.Features.Operations.Enrollment.Dtos;
 using MediatR;
 namespace LP.Application.Features.Operations.Enrollment;
 
-public sealed record GetEnrollmentAuditQuery() : IRequest<AppResponse<IReadOnlyList<EnrollmentAuditResponse>>>, ICachableRequest
+public sealed record GetEnrollmentAuditQuery() : IRequest<AppResponse<IReadOnlyList<EnrollmentAuditResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "operations-enrollment";
-    public string Discriminator => "GetEnrollmentAuditQuery";
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Branch, till enrollment and audit state gates device access and must show current state.";
 }

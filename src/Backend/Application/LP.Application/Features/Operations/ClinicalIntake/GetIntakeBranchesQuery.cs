@@ -6,11 +6,7 @@ using MediatR;
 
 namespace LP.Application.Features.Operations.ClinicalIntake;
 
-public sealed record GetIntakeBranchesQuery(int Page) : IRequest<AppResponse<PageResponse<ClinicalIntakeBranchResponse>>>, ICachableRequest
+public sealed record GetIntakeBranchesQuery(int Page) : IRequest<AppResponse<PageResponse<ClinicalIntakeBranchResponse>>>, IUncachedQuery
 {
-    public string CacheGroup => "clinical-intake";
-    public string Discriminator => GetType().Name;
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Prescription, patient and clinical intake data is safety-relevant and written by many workflows; it must show current state.";
 }

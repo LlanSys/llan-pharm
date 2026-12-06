@@ -5,11 +5,7 @@ using MediatR;
 
 namespace LP.Application.Features.Operations.StockFoundation;
 
-public sealed record GetStocktakeQuery(Guid Id) : IRequest<AppResponse<StocktakeResponse>>, ICachableRequest
+public sealed record GetStocktakeQuery(Guid Id) : IRequest<AppResponse<StocktakeResponse>>, IUncachedQuery
 {
-    public string CacheGroup => "stock-foundation";
-    public string Discriminator => "GetStocktake";
-    public string? CacheUserId => null;
-    public bool IsVersioned => true;
-    public bool BypassCache => true;
+    string IUncachedQuery.CacheBypassReason => "Stock, catalogue and transfer data changes with every inventory write and background reconciliation; it must show current state.";
 }

@@ -10,14 +10,10 @@ using Microsoft.Extensions.Logging;
 namespace LP.Application.Features.IAM.Permissions.Queries;
 
 
-public sealed record GetPermissionByIdQuery(Guid Id, string UserId) : IRequest<AppResponse<PermissionResponse>>, ICachableRequest
+public sealed record GetPermissionByIdQuery(Guid Id, string UserId) : IRequest<AppResponse<PermissionResponse>>, IUncachedQuery
 {
-    public bool BypassCache => true;
-    public string CacheGroup => "permissions";
+    string IUncachedQuery.CacheBypassReason => "Permissions and role grants are security-sensitive and must show current state.";
 
-    public string Discriminator => CacheKeys.Entity("permissions", Id.ToString());
 
-    public string? CacheUserId => null;
 
-    public bool IsVersioned => true;
 }
