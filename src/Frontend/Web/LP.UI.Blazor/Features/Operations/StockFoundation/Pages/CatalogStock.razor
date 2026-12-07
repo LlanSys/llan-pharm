@@ -104,21 +104,24 @@ else
                                        StartIcon="@Icons.Material.Filled.Save">Bind Branch Owner</MudButton>
                         </form>
                     }
-                    <MudTable RowsPerPage="50"
-                              Items="_branches"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Branch</MudTh>
-                            <MudTh>Owner</MudTh>
-                            <MudTh>Time Zone</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Branch">@context.Name</MudTd>
-                            <MudTd DataLabel="Owner">@(_owners.FirstOrDefault(item => item.Id == context.LegalOwnerId)?.Name ?? "Not In This Owner Page")</MudTd>
-                            <MudTd DataLabel="Time Zone">@context.TimeZoneId</MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll" style="--st-table-min-width: 0">
+                        <MudTable RowsPerPage="50"
+                                  Items="_branches"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Branch</MudTh>
+                                <MudTh>Owner</MudTh>
+                                <MudTh>Time Zone</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Branch">@context.Name</MudTd>
+                                <MudTd DataLabel="Owner">@(_owners.FirstOrDefault(item => item.Id == context.LegalOwnerId)?.Name ?? "Not In This Owner Page")</MudTd>
+                                <MudTd DataLabel="Time Zone">@context.TimeZoneId</MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     @if (Can("stock.manage"))
                     {
                         <h3>Stock Location In Selected Branch</h3>
@@ -224,35 +227,38 @@ else
                                                                      maxlength="240" />
                         </label>
                     </div>
-                    <MudTable RowsPerPage="50"
-                              Items="_formulations"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Formulation</MudTh>
-                            <MudTh>Source</MudTh>
-                            <MudTh>Review</MudTh>
-                            <MudTh>Actions</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Formulation">
-                                <details><summary>@context.Name — @context.Release</summary><p>@context.DosageForm / @context.Route</p>@foreach (var line in context.Components)
-                                    {
-                                        <p>@(_ingredients.FirstOrDefault(item => item.Id == line.IngredientId)?.Name ?? "Ingredient Outside This Page"): @line.Numerator @line.NumeratorUnit / @line.Denominator @line.DenominatorUnit</p>
-                                    }
-                                </details>
-                            </MudTd>
-                            <MudTd DataLabel="Source">@context.Source / @context.SourceVersion</MudTd>
-                            <MudTd DataLabel="Review">@(context.VerifiedBy is null ? "Draft" : "Source Reviewed")</MudTd>
-                            <MudTd DataLabel="Actions">
-                                <TableRowActions CanView="false"
-                                                 CanEdit="false"
-                                                 CanDelete="false"
-                                                 ExtraActions="@(context.VerifiedBy is null && Can("catalog.approve") ? new[] {  "Verify Source" }  : Array.Empty<string>())"
-                                                 OnExtraAction="@(_ => ApproveAsync("formulations", context.Id))" />
-                            </MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable RowsPerPage="50"
+                                  Items="_formulations"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Formulation</MudTh>
+                                <MudTh>Source</MudTh>
+                                <MudTh>Review</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Formulation">
+                                    <details><summary>@context.Name — @context.Release</summary><p>@context.DosageForm / @context.Route</p>@foreach (var line in context.Components)
+                                        {
+                                            <p>@(_ingredients.FirstOrDefault(item => item.Id == line.IngredientId)?.Name ?? "Ingredient Outside This Page"): @line.Numerator @line.NumeratorUnit / @line.Denominator @line.DenominatorUnit</p>
+                                        }
+                                    </details>
+                                </MudTd>
+                                <MudTd DataLabel="Source">@context.Source / @context.SourceVersion</MudTd>
+                                <MudTd DataLabel="Review">@(context.VerifiedBy is null ? "Draft" : "Source Reviewed")</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <TableRowActions CanView="false"
+                                                     CanEdit="false"
+                                                     CanDelete="false"
+                                                     ExtraActions="@(context.VerifiedBy is null && Can("catalog.approve") ? new[] {  "Verify Source" }  : Array.Empty<string>())"
+                                                     OnExtraAction="@(_ => ApproveAsync("formulations", context.Id))" />
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     @if (Can("catalog.manage"))
                     {
                         <details><summary>Commercial Product Draft</summary>
@@ -298,45 +304,48 @@ else
                                 }
                             </select></label>
                     </div>
-                    <MudTable RowsPerPage="50"
-                              Items="_products"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Product</MudTh>
-                            <MudTh>Identity</MudTh>
-                            <MudTh>Review</MudTh>
-                            <MudTh>Actions</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Product">@context.Sku — @context.Name</MudTd>
-                            <MudTd DataLabel="Identity">
-                                <details>
-                                    <summary>@context.Category / @context.BaseUnit · version @context.Version</summary>
-                                    <p>@context.Manufacturer / @context.RegistrationReference</p>
-                                    <p>Source @context.Source / @context.SourceVersion</p>
-                                    <p>Permitted use @context.PermittedUse</p>
-                                    <p>@(context.AllowsUndatedLots ? "Explicitly undated lots permitted" : "Expiry required")</p>
-                                    @if (context.WholeContainerOnly)
-                                    {
-                                        <p>Whole container required · @(context.SealedContainerUnits?.ToString() ?? "quantity review pending") @context.BaseUnit per container</p>
-                                    }
-                                    @if (context.SupplyPackUnits is { } packUnits)
-                                    {
-                                        <p>Full supply pack required · @packUnits @context.BaseUnit</p>
-                                    }
-                                </details>
-                            </MudTd>
-                            <MudTd DataLabel="Review">@(context.RetiredAt.HasValue ? "Retired" : context.ApprovedBy is null ? "Draft" : "Approved")</MudTd>
-                            <MudTd DataLabel="Actions">
-                                <TableRowActions CanView="false"
-                                                 CanEdit="false"
-                                                 CanDelete="false"
-                                                 ExtraActions="@(context.ApprovedBy is null && Can("catalog.approve") ? new[] {  "Approve Product" }  : context.ApprovedBy is not null ? new[] {  "Product Changes" }  : Array.Empty<string>())"
-                                                 OnExtraAction="@(action => ProductActionAsync(context, action))" />
-                            </MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable RowsPerPage="50"
+                                  Items="_products"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Product</MudTh>
+                                <MudTh>Identity</MudTh>
+                                <MudTh>Review</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Product">@context.Sku — @context.Name</MudTd>
+                                <MudTd DataLabel="Identity">
+                                    <details>
+                                        <summary>@context.Category / @context.BaseUnit · version @context.Version</summary>
+                                        <p>@context.Manufacturer / @context.RegistrationReference</p>
+                                        <p>Source @context.Source / @context.SourceVersion</p>
+                                        <p>Permitted use @context.PermittedUse</p>
+                                        <p>@(context.AllowsUndatedLots ? "Explicitly undated lots permitted" : "Expiry required")</p>
+                                        @if (context.WholeContainerOnly)
+                                        {
+                                            <p>Whole container required · @(context.SealedContainerUnits?.ToString() ?? "quantity review pending") @context.BaseUnit per container</p>
+                                        }
+                                        @if (context.SupplyPackUnits is { } packUnits)
+                                        {
+                                            <p>Full supply pack required · @packUnits @context.BaseUnit</p>
+                                        }
+                                    </details>
+                                </MudTd>
+                                <MudTd DataLabel="Review">@(context.RetiredAt.HasValue ? "Retired" : context.ApprovedBy is null ? "Draft" : "Approved")</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <TableRowActions CanView="false"
+                                                     CanEdit="false"
+                                                     CanDelete="false"
+                                                     ExtraActions="@(context.ApprovedBy is null && Can("catalog.approve") ? new[] {  "Approve Product" }  : context.ApprovedBy is not null ? new[] {  "Product Changes" }  : Array.Empty<string>())"
+                                                     OnExtraAction="@(action => ProductActionAsync(context, action))" />
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="stock-actions">
                         <button disabled="@(_productPage == 0)"
                                 @onclick="@(async () => { _productPage--; await ProductsAsync(); })">Previous Products</button><button disabled="@(!_moreProducts)" @onclick="@(async () => { _productPage++; await ProductsAsync(); })">Next Products</button>
@@ -349,8 +358,7 @@ else
                             <p>@revisionTarget.Name · version @revisionTarget.Version · @revisionTarget.Category / @revisionTarget.BaseUnit</p>
                             <MudButton Disabled="@_busy"
                                        OnClick="() => LoadProductChangesAsync(0)">Refresh changes</MudButton>
-                            <MudButton Disabled="@_busy"
-                                       OnClick="CloseProductChanges">Close</MudButton>
+                            <CancelButton Text="Close" Disabled="@_busy" OnClick="CloseProductChanges" />
                             @if (Can("catalog.manage") && !revisionTarget.RetiredAt.HasValue)
                             {
                                 <fieldset class="stock-fields"
@@ -484,27 +492,30 @@ else
                         <button disabled="@(!_morePackRows)"
                                 @onclick="() => MovePackPageAsync(1)">Next packs</button>
                     </div>
-                    <MudTable RowsPerPage="50"
-                              Items="_packRows"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Pack</MudTh>
-                            <MudTh>Conversion</MudTh>
-                            <MudTh>Barcode</MudTh>
-                            <MudTh>Version</MudTh>
-                            <MudTh>Changes</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Pack">@context.Name</MudTd>
-                            <MudTd DataLabel="Conversion">@context.UnitsPerPack @context.BaseUnit</MudTd>
-                            <MudTd DataLabel="Barcode">@context.Barcode</MudTd>
-                            <MudTd DataLabel="Version">@context.Version · @(context.EndedAt.HasValue ? "Historical" : "Current")</MudTd>
-                            <MudTd DataLabel="Changes">
-                                <MudButton OnClick="() => SelectPackHistory(context)">Changes</MudButton>
-                            </MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable RowsPerPage="50"
+                                  Items="_packRows"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Pack</MudTh>
+                                <MudTh>Conversion</MudTh>
+                                <MudTh>Barcode</MudTh>
+                                <MudTh>Version</MudTh>
+                                <MudTh>Changes</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Pack">@context.Name</MudTd>
+                                <MudTd DataLabel="Conversion">@context.UnitsPerPack @context.BaseUnit</MudTd>
+                                <MudTd DataLabel="Barcode">@context.Barcode</MudTd>
+                                <MudTd DataLabel="Version">@context.Version · @(context.EndedAt.HasValue ? "Historical" : "Current")</MudTd>
+                                <MudTd DataLabel="Changes">
+                                    <MudButton OnClick="() => SelectPackHistory(context)">Changes</MudButton>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     @if (_selectedPackHistory is { } selectedPack)
                     {
                         <ProductPackChangesPanel @key="selectedPack.Id"
@@ -548,41 +559,44 @@ else
                     <label>Restriction Reason<input @bind="_restrictionReason"
                                                     maxlength="240" />
                     </label>
-                    <MudTable RowsPerPage="50"
-                              Items="_batches"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Lot</MudTh>
-                            <MudTh>Expiry</MudTh>
-                            <MudTh>Restriction</MudTh>
-                            <MudTh>Actions</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Lot">@context.Lot
-                                <p>@context.ProductSku @context.ProductName · @context.OwnerCode</p>
-                            </MudTd>
-                            <MudTd DataLabel="Expiry">@ExpiryLabel(context.ExpiryDate)</MudTd>
-                            <MudTd DataLabel="Restriction">
-                                @if (context.RecalledAt is { } cutoff)
-                                {
-                                    <p>Recalled · @context.RecallReference</p>
-                                    <p>@context.RestrictionReason · @cutoff.ToString("yyyy-MM-dd HH:mm:ss") UTC</p>
-                                }
-                                else
-                                {
-                                    @(context.IsBlocked ? context.RestrictionReason : "No batch restriction")
-                                }
-                            </MudTd>
-                            <MudTd DataLabel="Actions">
-                                <TableRowActions CanView="false"
-                                                 CanEdit="false"
-                                                 CanDelete="false"
-                                                 ExtraActions="@(Can("stock.approve") && context.RecalledAt is null ? new[] {  context.IsBlocked ? "Release Restriction" : "Block Batch",  "Record Recall" }  : Array.Empty<string>())"
-                                                 OnExtraAction="@(action => BatchActionAsync(context, action))" />
-                            </MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable RowsPerPage="50"
+                                  Items="_batches"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Lot</MudTh>
+                                <MudTh>Expiry</MudTh>
+                                <MudTh>Restriction</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Lot">@context.Lot
+                                    <p>@context.ProductSku @context.ProductName · @context.OwnerCode</p>
+                                </MudTd>
+                                <MudTd DataLabel="Expiry">@ExpiryLabel(context.ExpiryDate)</MudTd>
+                                <MudTd DataLabel="Restriction">
+                                    @if (context.RecalledAt is { } cutoff)
+                                    {
+                                        <p>Recalled · @context.RecallReference</p>
+                                        <p>@context.RestrictionReason · @cutoff.ToString("yyyy-MM-dd HH:mm:ss") UTC</p>
+                                    }
+                                    else
+                                    {
+                                        @(context.IsBlocked ? context.RestrictionReason : "No batch restriction")
+                                    }
+                                </MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <TableRowActions CanView="false"
+                                                     CanEdit="false"
+                                                     CanDelete="false"
+                                                     ExtraActions="@(Can("stock.approve") && context.RecalledAt is null ? new[] {  context.IsBlocked ? "Release Restriction" : "Block Batch",  "Record Recall" }  : Array.Empty<string>())"
+                                                     OnExtraAction="@(action => BatchActionAsync(context, action))" />
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="stock-actions">
                         <button disabled="@(_batchPage == 0)"
                                 @onclick="@(async () => { _batchPage--; await ProductDetailsAsync(); })">Previous Batches</button><button disabled="@(!_moreBatches)" @onclick="@(async () => { _batchPage++; await ProductDetailsAsync(); })">Next Batches</button>
@@ -604,7 +618,7 @@ else
                             <p>The recall blocks new stock use and retains existing holds for reconciliation.</p>
                             <MudButton Disabled="@(!CanRecordRecall)"
                                        OnClick="RecallAsync">Record recall</MudButton>
-                            <MudButton OnClick="CloseRecall">Cancel</MudButton>
+                            <CancelButton OnClick="CloseRecall" />
                         </fieldset>
                     }
                 </MudTabPanel>
@@ -661,38 +675,41 @@ else
                             <button disabled="@_busy"
                                     @onclick="ImportAsync">Validate And Save Preview</button><p>Preview creates a review draft and any missing batch identities. It changes no stock quantities.</p></details>
                     }
-                    <MudTable RowsPerPage="50"
-                              Items="_documents"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Reference</MudTh>
-                            <MudTh>Reviewed Lines</MudTh>
-                            <MudTh>Status</MudTh>
-                            <MudTh>Actions</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Reference">@context.Reference — @context.Kind<br />@LocationName(context.LocationId)</MudTd>
-                            <MudTd DataLabel="Reviewed Lines">@foreach (var line in context.Lines)
-                                {
-                                    <p>@line.ProductSnapshot: @line.Delta @line.BaseUnit (entered @line.EnteredQuantity × @line.PackFactor), unit cost @line.BaseUnitCost KES
-                                        @if (line.PackVersion is { } version)
-                                        {
-                                            <span> · Pack version @version</span>
-                                        }
-                                    </p>
-                                }
-                            </MudTd>
-                            <MudTd DataLabel="Status">@(context.CancelledAt.HasValue ? "Rejected: " + context.CancellationReason : context.PostedBy is not null ? "Posted" : Mine(context.CreatedBy) ? "Awaiting Another Approver" : "Awaiting Review")<p>@context.Reason</p>@context.ApprovalEvidence</MudTd>
-                            <MudTd DataLabel="Actions">
-                                <TableRowActions CanView="false"
-                                                 CanEdit="false"
-                                                 CanDelete="false"
-                                                 ExtraActions="DocumentActions(context)"
-                                                 OnExtraAction="@(action => DocumentActionAsync(context, action))" />
-                            </MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable RowsPerPage="50"
+                                  Items="_documents"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Reference</MudTh>
+                                <MudTh>Reviewed Lines</MudTh>
+                                <MudTh>Status</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Reference">@context.Reference — @context.Kind<br />@LocationName(context.LocationId)</MudTd>
+                                <MudTd DataLabel="Reviewed Lines">@foreach (var line in context.Lines)
+                                    {
+                                        <p>@line.ProductSnapshot: @line.Delta @line.BaseUnit (entered @line.EnteredQuantity × @line.PackFactor), unit cost @line.BaseUnitCost KES
+                                            @if (line.PackVersion is { } version)
+                                            {
+                                                <span> · Pack version @version</span>
+                                            }
+                                        </p>
+                                    }
+                                </MudTd>
+                                <MudTd DataLabel="Status">@(context.CancelledAt.HasValue ? "Rejected: " + context.CancellationReason : context.PostedBy is not null ? "Posted" : Mine(context.CreatedBy) ? "Awaiting Another Approver" : "Awaiting Review")<p>@context.Reason</p>@context.ApprovalEvidence</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <TableRowActions CanView="false"
+                                                     CanEdit="false"
+                                                     CanDelete="false"
+                                                     ExtraActions="DocumentActions(context)"
+                                                     OnExtraAction="@(action => DocumentActionAsync(context, action))" />
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="stock-actions">
                         <button disabled="@(_documentPage == 0)"
                                 @onclick="@(async () => { _documentPage--; await DocumentsAsync(); })">Previous Documents</button><button disabled="@(!_moreDocuments)" @onclick="@(async () => { _documentPage++; await DocumentsAsync(); })">Next Documents</button>
@@ -767,27 +784,30 @@ else
                                            Disabled="@(_busy || _countScope.Count == 0)">Open stocktake</MudButton>
                             </form>
                         }
-                        <MudTable T="StocktakeSummary"
-                                  Items="_counts"
-                                  Dense="true"
-                                  Hover="true">
-                            <HeaderContent>
-                                <MudTh>Reference</MudTh>
-                                <MudTh>Cutoff</MudTh>
-                                <MudTh>Status</MudTh>
-                                <MudTh>Actions</MudTh>
-                            </HeaderContent>
-                            <RowTemplate Context="count">
-                                <MudTd DataLabel="Reference">@count.Reference</MudTd>
-                                <MudTd DataLabel="Cutoff">@InventoryTime(count.Cutoff)</MudTd>
-                                <MudTd DataLabel="Status">@CountStatus(count)</MudTd>
-                                <MudTd DataLabel="Actions">
-                                    <MudButton Disabled="_busy"
-                                               OnClick="@(() => OpenStocktakeAsync(count.Id))">Open @count.Reference</MudButton>
-                                </MudTd>
-                            </RowTemplate>
-                            <NoRecordsContent>No stocktakes at this location.</NoRecordsContent>
-                        </MudTable>
+                        <div class="st-table-scroll">
+                            <MudTable T="StocktakeSummary"
+                                      Items="_counts"
+                                      Dense="true"
+                                      Hover="true"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>Reference</MudTh>
+                                    <MudTh>Cutoff</MudTh>
+                                    <MudTh>Status</MudTh>
+                                    <MudTh>Actions</MudTh>
+                                </HeaderContent>
+                                <RowTemplate Context="count">
+                                    <MudTd DataLabel="Reference">@count.Reference</MudTd>
+                                    <MudTd DataLabel="Cutoff">@InventoryTime(count.Cutoff)</MudTd>
+                                    <MudTd DataLabel="Status">@CountStatus(count)</MudTd>
+                                    <MudTd DataLabel="Actions">
+                                        <MudButton Disabled="_busy"
+                                                   OnClick="@(() => OpenStocktakeAsync(count.Id))">Open @count.Reference</MudButton>
+                                    </MudTd>
+                                </RowTemplate>
+                                <NoRecordsContent>No stocktakes at this location.</NoRecordsContent>
+                            </MudTable>
+                        </div>
                         <div class="stock-actions">
                             <button type="button"
                                     disabled="@(_busy || _countPage == 0)"
@@ -943,38 +963,41 @@ else
                             </div>
                         </form>
                     }
-                    <MudTable RowsPerPage="50"
-                              Items="_transfers"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Reference</MudTh>
-                            <MudTh>Custody</MudTh>
-                            <MudTh>Status</MudTh>
-                            <MudTh>Actions</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Reference">@context.Reference<br />@LocationName(context.SourceId) → @LocationName(context.DestinationId)</MudTd>
-                            <MudTd DataLabel="Custody">@foreach (var line in context.Lines)
-                                {
-                                    <p>@line.ProductSnapshot: requested @line.Quantity @line.BaseUnit
-                                        @if (context.IssuedAt.HasValue)
-                                        {
-                                            <span> - dispatched @(line.Dispatched ?? line.Quantity) - received @line.Received - in transit @line.InTransit - disputed @line.Disputed - lost @line.Lost</span>
-                                        }
-                                    </p>
-                                }
-                            </MudTd>
-                            <MudTd DataLabel="Status">@(context.CancelledAt.HasValue ? "Cancelled" : context.IssuedAt.HasValue ? context.Lines.All(item => item.InTransit == 0) ? context.Lines.Any(item => item.Lost > 0) ? "Resolved with loss" : "Received" : "In transit / unresolved" : context.ApprovedBy is not null ? "Approved" : "Awaiting Another Approver")</MudTd>
-                            <MudTd DataLabel="Actions">
-                                <TableRowActions CanView="false"
-                                                 CanEdit="false"
-                                                 CanDelete="false"
-                                                 ExtraActions="TransferActions(context)"
-                                                 OnExtraAction="@(action => TransferActionAsync(context, action))" />
-                            </MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable RowsPerPage="50"
+                                  Items="_transfers"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Reference</MudTh>
+                                <MudTh>Custody</MudTh>
+                                <MudTh>Status</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Reference">@context.Reference<br />@LocationName(context.SourceId) → @LocationName(context.DestinationId)</MudTd>
+                                <MudTd DataLabel="Custody">@foreach (var line in context.Lines)
+                                    {
+                                        <p>@line.ProductSnapshot: requested @line.Quantity @line.BaseUnit
+                                            @if (context.IssuedAt.HasValue)
+                                            {
+                                                <span> - dispatched @(line.Dispatched ?? line.Quantity) - received @line.Received - in transit @line.InTransit - disputed @line.Disputed - lost @line.Lost</span>
+                                            }
+                                        </p>
+                                    }
+                                </MudTd>
+                                <MudTd DataLabel="Status">@(context.CancelledAt.HasValue ? "Cancelled" : context.IssuedAt.HasValue ? context.Lines.All(item => item.InTransit == 0) ? context.Lines.Any(item => item.Lost > 0) ? "Resolved with loss" : "Received" : "In transit / unresolved" : context.ApprovedBy is not null ? "Approved" : "Awaiting Another Approver")</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <TableRowActions CanView="false"
+                                                     CanEdit="false"
+                                                     CanDelete="false"
+                                                     ExtraActions="TransferActions(context)"
+                                                     OnExtraAction="@(action => TransferActionAsync(context, action))" />
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="stock-actions">
                         <button disabled="@(_transferPage == 0)"
                                 @onclick="@(async () => { _transferPage--; await TransfersAsync(); })">Previous Transfers</button><button disabled="@(!_moreTransfers)" @onclick="@(async () => { _transferPage++; await TransfersAsync(); })">Next Transfers</button>
@@ -1234,50 +1257,56 @@ else
                             <input type="checkbox"
                                    @bind="_eligibleOnly" /> Eligible Stock At Selected Location</label><button @onclick="@(async () => { _balancePage = 0; await BalancesAsync(); await MovementsAsync(); })">Check Balances</button>
                     </div>
-                    <MudTable RowsPerPage="50"
-                              Items="_balances"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Product / Batch</MudTh>
-                            <MudTh>Location</MudTh>
-                            <MudTh>Projection</MudTh>
-                            <MudTh>Ledger</MudTh>
-                            <MudTh>Reserved</MudTh>
-                            <MudTh>Unallocated</MudTh>
-                            <MudTh>Reconciliation</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Product / Batch">@context.ProductName / @BatchName(context.BatchId)<br />@context.BaseUnit · @ExpiryLabel(context.ExpiryDate)</MudTd>
-                            <MudTd DataLabel="Location">@LocationName(context.LocationId) — @context.LocationKind</MudTd>
-                            <MudTd DataLabel="Projection">@context.Quantity</MudTd>
-                            <MudTd DataLabel="Ledger">@context.LedgerQuantity</MudTd>
-                            <MudTd DataLabel="Reserved">@context.HeldQuantity</MudTd>
-                            <MudTd DataLabel="Unallocated">@context.UnallocatedQuantity</MudTd>
-                            <MudTd DataLabel="Reconciliation">@(context.Quantity == context.LedgerQuantity && context.UnallocatedQuantity >= 0 ? "Matched" : "Mismatch — Posting Blocked")</MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable RowsPerPage="50"
+                                  Items="_balances"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Product / Batch</MudTh>
+                                <MudTh>Location</MudTh>
+                                <MudTh>Projection</MudTh>
+                                <MudTh>Ledger</MudTh>
+                                <MudTh>Reserved</MudTh>
+                                <MudTh>Unallocated</MudTh>
+                                <MudTh>Reconciliation</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Product / Batch">@context.ProductName / @BatchName(context.BatchId)<br />@context.BaseUnit · @ExpiryLabel(context.ExpiryDate)</MudTd>
+                                <MudTd DataLabel="Location">@LocationName(context.LocationId) — @context.LocationKind</MudTd>
+                                <MudTd DataLabel="Projection">@context.Quantity</MudTd>
+                                <MudTd DataLabel="Ledger">@context.LedgerQuantity</MudTd>
+                                <MudTd DataLabel="Reserved">@context.HeldQuantity</MudTd>
+                                <MudTd DataLabel="Unallocated">@context.UnallocatedQuantity</MudTd>
+                                <MudTd DataLabel="Reconciliation">@(context.Quantity == context.LedgerQuantity && context.UnallocatedQuantity >= 0 ? "Matched" : "Mismatch — Posting Blocked")</MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="stock-actions">
                         <button disabled="@(_balancePage == 0)"
                                 @onclick="@(async () => { _balancePage--; await BalancesAsync(); })">Previous Balances</button><button disabled="@(!_moreBalances)" @onclick="@(async () => { _balancePage++; await BalancesAsync(); })">Next Balances</button>
                     </div>
-                    <MudTable RowsPerPage="50"
-                              Items="_movements"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Time (UTC)</MudTh>
-                            <MudTh>Posted Product Snapshot</MudTh>
-                            <MudTh>Change</MudTh>
-                            <MudTh>Location</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Time (UTC)">@context.OccurredAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
-                            <MudTd DataLabel="Posted Product Snapshot">@context.ProductSnapshot</MudTd>
-                            <MudTd DataLabel="Change">@context.Delta @context.BaseUnit</MudTd>
-                            <MudTd DataLabel="Location">@LocationName(context.LocationId)</MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable RowsPerPage="50"
+                                  Items="_movements"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Time (UTC)</MudTh>
+                                <MudTh>Posted Product Snapshot</MudTh>
+                                <MudTh>Change</MudTh>
+                                <MudTh>Location</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Time (UTC)">@context.OccurredAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                                <MudTd DataLabel="Posted Product Snapshot">@context.ProductSnapshot</MudTd>
+                                <MudTd DataLabel="Change">@context.Delta @context.BaseUnit</MudTd>
+                                <MudTd DataLabel="Location">@LocationName(context.LocationId)</MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="stock-actions">
                         <button disabled="@(_movementPage == 0)"
                                 @onclick="@(async () => { _movementPage--; await MovementsAsync(); })">Previous Movements</button><button disabled="@(!_moreMovements)" @onclick="@(async () => { _movementPage++; await MovementsAsync(); })">Next Movements</button>
@@ -1365,63 +1394,69 @@ else
                         </label>
                     }
                     <h3>Working Shifts</h3>
-                    <MudTable Items="_windows"
-                              RowsPerPage="50"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Reference</MudTh>
-                            <MudTh>Till</MudTh>
-                            <MudTh>Starts (UTC)</MudTh>
-                            <MudTh>Ends (UTC)</MudTh>
-                            <MudTh>Actions</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Reference">@context.Reference</MudTd>
-                            <MudTd DataLabel="Till">@TillName(context.DeviceId)</MudTd>
-                            <MudTd DataLabel="Starts (UTC)">@context.StartsAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
-                            <MudTd DataLabel="Ends (UTC)">@context.ExpiresAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
-                            <MudTd DataLabel="Actions">
-                                <TableRowActions ExtraActions="@(Can("stock.allocate") && !context.ClosedAt.HasValue ? new[] {  "Close Unused Shift" }  : Array.Empty<string>())"
-                                                 OnExtraAction="@(_ => CloseWindowAsync(context.Id))" />
-                            </MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable Items="_windows"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Reference</MudTh>
+                                <MudTh>Till</MudTh>
+                                <MudTh>Starts (UTC)</MudTh>
+                                <MudTh>Ends (UTC)</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Reference">@context.Reference</MudTd>
+                                <MudTd DataLabel="Till">@TillName(context.DeviceId)</MudTd>
+                                <MudTd DataLabel="Starts (UTC)">@context.StartsAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                                <MudTd DataLabel="Ends (UTC)">@context.ExpiresAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <TableRowActions ExtraActions="@(Can("stock.allocate") && !context.ClosedAt.HasValue ? new[] {  "Close Unused Shift" }  : Array.Empty<string>())"
+                                                     OnExtraAction="@(_ => CloseWindowAsync(context.Id))" />
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="stock-actions">
                         <button disabled="@(_windowPage == 0 || _busy)"
                                 @onclick="@(async () => { _windowPage--; await AuthorityAsync(); })">Previous Shifts</button><button disabled="@(!_moreWindows || _busy)" @onclick="@(async () => { _windowPage++; await AuthorityAsync(); })">Next Shifts</button>
                     </div>
                     <h3>Stock Allocations</h3>
-                    <MudTable Items="_allocations"
-                              RowsPerPage="50"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Reference</MudTh>
-                            <MudTh>Till</MudTh>
-                            <MudTh>Location / Batch</MudTh>
-                            <MudTh>Allocated</MudTh>
-                            <MudTh>Consumed</MudTh>
-                            <MudTh>Held</MudTh>
-                            <MudTh>Ends (UTC)</MudTh>
-                            <MudTh>State</MudTh>
-                            <MudTh>Actions</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Reference">@context.Reference</MudTd>
-                            <MudTd DataLabel="Till">@TillName(context.DeviceId)</MudTd>
-                            <MudTd DataLabel="Location / Batch">@LocationName(context.LocationId) / @BatchName(context.BatchId)</MudTd>
-                            <MudTd DataLabel="Allocated">@context.Quantity</MudTd>
-                            <MudTd DataLabel="Consumed">@context.ConsumedQuantity</MudTd>
-                            <MudTd DataLabel="Held">@(context.BudgetReturnId.HasValue || context.SettlementId.HasValue ? 0 : context.Quantity - context.ConsumedQuantity)</MudTd>
-                            <MudTd DataLabel="Ends (UTC)">@context.ExpiresAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
-                            <MudTd DataLabel="State">@(context.SettlementId.HasValue ? "Settled — Released" : context.BudgetReturnId.HasValue ? "Returned — Released" : context.RevokedAt.HasValue ? "Revoked — Held" : "Issued — Held")</MudTd>
-                            <MudTd DataLabel="Actions">
-                                <TableRowActions ExtraActions="@(Can("stock.allocate") && !context.RevokedAt.HasValue && !context.BudgetReturnId.HasValue && !context.SettlementId.HasValue ? new[] {  "Revoke Allocation" }  : Array.Empty<string>())"
-                                                 OnExtraAction="@(_ => RevokeAllocationAsync(context.Id))" />
-                            </MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable Items="_allocations"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Reference</MudTh>
+                                <MudTh>Till</MudTh>
+                                <MudTh>Location / Batch</MudTh>
+                                <MudTh>Allocated</MudTh>
+                                <MudTh>Consumed</MudTh>
+                                <MudTh>Held</MudTh>
+                                <MudTh>Ends (UTC)</MudTh>
+                                <MudTh>State</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Reference">@context.Reference</MudTd>
+                                <MudTd DataLabel="Till">@TillName(context.DeviceId)</MudTd>
+                                <MudTd DataLabel="Location / Batch">@LocationName(context.LocationId) / @BatchName(context.BatchId)</MudTd>
+                                <MudTd DataLabel="Allocated">@context.Quantity</MudTd>
+                                <MudTd DataLabel="Consumed">@context.ConsumedQuantity</MudTd>
+                                <MudTd DataLabel="Held">@(context.BudgetReturnId.HasValue || context.SettlementId.HasValue ? 0 : context.Quantity - context.ConsumedQuantity)</MudTd>
+                                <MudTd DataLabel="Ends (UTC)">@context.ExpiresAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                                <MudTd DataLabel="State">@(context.SettlementId.HasValue ? "Settled — Released" : context.BudgetReturnId.HasValue ? "Returned — Released" : context.RevokedAt.HasValue ? "Revoked — Held" : "Issued — Held")</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <TableRowActions ExtraActions="@(Can("stock.allocate") && !context.RevokedAt.HasValue && !context.BudgetReturnId.HasValue && !context.SettlementId.HasValue ? new[] {  "Revoke Allocation" }  : Array.Empty<string>())"
+                                                     OnExtraAction="@(_ => RevokeAllocationAsync(context.Id))" />
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="stock-actions">
                         <button disabled="@(_allocationPage == 0 || _busy)"
                                 @onclick="@(async () => { _allocationPage--; await AuthorityAsync(); })">Previous Allocations</button><button disabled="@(!_moreAllocations || _busy)" @onclick="@(async () => { _allocationPage++; await AuthorityAsync(); })">Next Allocations</button>
@@ -1463,68 +1498,77 @@ else
                                        StartIcon="@Icons.Material.Filled.Save">Assign To Selected Branch</MudButton>
                         </form>
                     }
-                    <MudTable Items="_staffAssignments"
-                              RowsPerPage="50"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Account</MudTh>
-                            <MudTh>Branch</MudTh>
-                            <MudTh>State</MudTh>
-                            <MudTh>Actions</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Account">@context.ActorId</MudTd>
-                            <MudTd DataLabel="Branch">@context.BranchId</MudTd>
-                            <MudTd DataLabel="State">@(context.RevokedAt.HasValue ? "Revoked" : "Assigned")</MudTd>
-                            <MudTd DataLabel="Actions">
-                                <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("stock.allocate"))"
-                                           OnClick="@(() => RevokeStaffAsync(context.Id))">Revoke Staff Assignment</MudButton>
-                            </MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable Items="_staffAssignments"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Account</MudTh>
+                                <MudTh>Branch</MudTh>
+                                <MudTh>State</MudTh>
+                                <MudTh>Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Account">@context.ActorId</MudTd>
+                                <MudTd DataLabel="Branch">@context.BranchId</MudTd>
+                                <MudTd DataLabel="State">@(context.RevokedAt.HasValue ? "Revoked" : "Assigned")</MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("stock.allocate"))"
+                                               OnClick="@(() => RevokeStaffAsync(context.Id))">Revoke Staff Assignment</MudButton>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="stock-actions">
                         <button disabled="@(_staffPage == 0 || _busy)"
                                 @onclick="@(async () => { _staffPage--; await StaffAsync(); })">Previous Staff</button><button disabled="@(!_moreStaff || _busy)" @onclick="@(async () => { _staffPage++; await StaffAsync(); })">Next Staff</button>
                     </div>
                     <h3>Inventory Journal Reconciliation</h3>
-                    <MudTable Items="_inventoryWindows"
-                              RowsPerPage="50"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Shift</MudTh>
-                            <MudTh>Accepted Entries</MudTh>
-                            <MudTh>State</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Shift">@context.Reference</MudTd>
-                            <MudTd DataLabel="Accepted Entries">@context.AcceptedSequence</MudTd>
-                            <MudTd DataLabel="State">@(context.SettlementId.HasValue ? "Settled — Remaining Reservation Released" : "Unsettled — Remaining Reservation Held")</MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll" style="--st-table-min-width: 0">
+                        <MudTable Items="_inventoryWindows"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Shift</MudTh>
+                                <MudTh>Accepted Entries</MudTh>
+                                <MudTh>State</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Shift">@context.Reference</MudTd>
+                                <MudTd DataLabel="Accepted Entries">@context.AcceptedSequence</MudTd>
+                                <MudTd DataLabel="State">@(context.SettlementId.HasValue ? "Settled — Remaining Reservation Released" : "Unsettled — Remaining Reservation Held")</MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="stock-actions">
                         <button disabled="@(_inventoryWindowPage == 0 || _busy)"
                                 @onclick="@(async () => { _inventoryWindowPage--; await StaffAsync(); })">Previous Inventory Shifts</button><button disabled="@(!_moreInventoryWindows || _busy)" @onclick="@(async () => { _inventoryWindowPage++; await StaffAsync(); })">Next Inventory Shifts</button>
                     </div>
                     <h3>Completed Unused Returns</h3>
-                    <MudTable Items="_budgetReturns"
-                              RowsPerPage="50"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Till</MudTh>
-                            <MudTh>Allocations Returned</MudTh>
-                            <MudTh>Completed (UTC)</MudTh>
-                            <MudTh>Review Reason</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Till">@TillName(context.DeviceId)</MudTd>
-                            <MudTd DataLabel="Allocations Returned">@context.AllocationCount</MudTd>
-                            <MudTd DataLabel="Completed (UTC)">@context.CompletedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
-                            <MudTd DataLabel="Review Reason">@context.Reason</MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable Items="_budgetReturns"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Till</MudTh>
+                                <MudTh>Allocations Returned</MudTh>
+                                <MudTh>Completed (UTC)</MudTh>
+                                <MudTh>Review Reason</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Till">@TillName(context.DeviceId)</MudTd>
+                                <MudTd DataLabel="Allocations Returned">@context.AllocationCount</MudTd>
+                                <MudTd DataLabel="Completed (UTC)">@context.CompletedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                                <MudTd DataLabel="Review Reason">@context.Reason</MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="stock-actions">
                         <button disabled="@(_returnPage == 0 || _busy)"
                                 @onclick="@(async () => { _returnPage--; await AuthorityAsync(); })">Previous Returns</button>
