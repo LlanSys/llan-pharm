@@ -119,21 +119,23 @@ else
                               Label="Reason for revoking a till"
                               MaxLength="240"
                               Class="mb-3" />
-                <MudTable Items="_audit"
-                          Dense="true"
-                          Elevation="0"
-                          Breakpoint="Breakpoint.None">
-                    <HeaderContent>
-                        <MudTh>Time (UTC)</MudTh>
-                        <MudTh>Event</MudTh>
-                        <MudTh>Reason</MudTh>
-                    </HeaderContent>
-                    <RowTemplate>
-                        <MudTd>@context.OccurredAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
-                        <MudTd>@context.Action</MudTd>
-                        <MudTd>@context.Reason</MudTd>
-                    </RowTemplate>
-                </MudTable>
+                <div class="st-table-scroll" style="--st-table-min-width: 0">
+                    <MudTable Items="_audit"
+                              Dense="true"
+                              Elevation="0"
+                              Breakpoint="Breakpoint.None">
+                        <HeaderContent>
+                            <MudTh>Time (UTC)</MudTh>
+                            <MudTh>Event</MudTh>
+                            <MudTh>Reason</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd>@context.OccurredAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                            <MudTd>@context.Action</MudTd>
+                            <MudTd>@context.Reason</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </div>
             }
         </MudPaper>
     </section>

@@ -197,61 +197,64 @@
                         }
                         else
                         {
-                            <MudTable Items="_drafts"
-                                      RowsPerPage="25"
-                                      Dense="true"
-                                      Elevation="0">
-                                <HeaderContent>
-                                    <MudTh>Issued</MudTh>
-                                    <MudTh>Prescriber</MudTh>
-                                    <MudTh>Source</MudTh>
-                                    <MudTh>Valid through</MudTh>
-                                    <MudTh>State</MudTh>
-                                    @if (Can("regimen"))
-                                    {
-                                        <MudTh>Regimen</MudTh>
-                                    }
-                                    @if (Can("safety"))
-                                    {
-                                        <MudTh>Safety</MudTh>
-                                    }
-                                    @if (Can("evidence"))
-                                    {
-                                        <MudTh>Attachments</MudTh>
-                                    }
-                                </HeaderContent>
-                                <RowTemplate>
-                                    <MudTd DataLabel="Issued">@context.IssuedOn.ToString("yyyy-MM-dd")</MudTd>
-                                    <MudTd DataLabel="Prescriber">@context.Prescriber (@context.PrescriberReference)</MudTd>
-                                    <MudTd DataLabel="Source">@context.Source</MudTd>
-                                    <MudTd DataLabel="Valid through">@(context.ValidThrough?.ToString("yyyy-MM-dd") ?? "Unspecified")</MudTd>
-                                    <MudTd DataLabel="State">Intake draft</MudTd>
-                                    @if (Can("regimen"))
-                                    {
-                                        <MudTd DataLabel="Regimen">
-                                            <button type="button"
-                                                    disabled="@_busy"
-                                                    @onclick="() => OpenRegimen(context.Id)">Open regimen</button>
-                                        </MudTd>
-                                    }
-                                    @if (Can("safety"))
-                                    {
-                                        <MudTd DataLabel="Safety">
-                                            <button type="button"
-                                                    disabled="@_busy"
-                                                    @onclick="() => OpenSafety(context.Id)">@(_safetyIntake == context.Id ? "Safety open" : "Open safety record")</button>
-                                        </MudTd>
-                                    }
-                                    @if (Can("evidence"))
-                                    {
-                                        <MudTd DataLabel="Attachments">
-                                            <button type="button"
-                                                    disabled="@_busy"
-                                                    @onclick="() => OpenEvidence(context.Id)">@(_evidenceIntake == context.Id ? "Attachments open" : "Open attachments")</button>
-                                        </MudTd>
-                                    }
-                                </RowTemplate>
-                            </MudTable>
+                            <div class="st-table-scroll">
+                                <MudTable Items="_drafts"
+                                          RowsPerPage="25"
+                                          Dense="true"
+                                          Elevation="0"
+                                          Breakpoint="Breakpoint.None">
+                                    <HeaderContent>
+                                        <MudTh>Issued</MudTh>
+                                        <MudTh>Prescriber</MudTh>
+                                        <MudTh>Source</MudTh>
+                                        <MudTh>Valid through</MudTh>
+                                        <MudTh>State</MudTh>
+                                        @if (Can("regimen"))
+                                        {
+                                            <MudTh>Regimen</MudTh>
+                                        }
+                                        @if (Can("safety"))
+                                        {
+                                            <MudTh>Safety</MudTh>
+                                        }
+                                        @if (Can("evidence"))
+                                        {
+                                            <MudTh>Attachments</MudTh>
+                                        }
+                                    </HeaderContent>
+                                    <RowTemplate>
+                                        <MudTd DataLabel="Issued">@context.IssuedOn.ToString("yyyy-MM-dd")</MudTd>
+                                        <MudTd DataLabel="Prescriber">@context.Prescriber (@context.PrescriberReference)</MudTd>
+                                        <MudTd DataLabel="Source">@context.Source</MudTd>
+                                        <MudTd DataLabel="Valid through">@(context.ValidThrough?.ToString("yyyy-MM-dd") ?? "Unspecified")</MudTd>
+                                        <MudTd DataLabel="State">Intake draft</MudTd>
+                                        @if (Can("regimen"))
+                                        {
+                                            <MudTd DataLabel="Regimen">
+                                                <button type="button"
+                                                        disabled="@_busy"
+                                                        @onclick="() => OpenRegimen(context.Id)">Open regimen</button>
+                                            </MudTd>
+                                        }
+                                        @if (Can("safety"))
+                                        {
+                                            <MudTd DataLabel="Safety">
+                                                <button type="button"
+                                                        disabled="@_busy"
+                                                        @onclick="() => OpenSafety(context.Id)">@(_safetyIntake == context.Id ? "Safety open" : "Open safety record")</button>
+                                            </MudTd>
+                                        }
+                                        @if (Can("evidence"))
+                                        {
+                                            <MudTd DataLabel="Attachments">
+                                                <button type="button"
+                                                        disabled="@_busy"
+                                                        @onclick="() => OpenEvidence(context.Id)">@(_evidenceIntake == context.Id ? "Attachments open" : "Open attachments")</button>
+                                            </MudTd>
+                                        }
+                                    </RowTemplate>
+                                </MudTable>
+                            </div>
                         }
                         @if (Can("evidence") && _drafts.FirstOrDefault(draft => draft.Id == _evidenceIntake)is { } evidenceDraft)
                         {

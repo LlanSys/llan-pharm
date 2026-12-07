@@ -56,49 +56,55 @@
                         <p>Checked @Utc(_decision.CheckedAt). Policy: @_decision.PolicyVersion. This result cannot be reused as permission to dispense.</p>
                     }
                     <h3>My Reviewed Credentials</h3>
-                    <MudTable Items="_mine"
-                              RowsPerPage="50"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Qualification</MudTh>
-                            <MudTh>Licence</MudTh>
-                            <MudTh>Validity</MudTh>
-                            <MudTh>Review</MudTh>
-                            <MudTh>State</MudTh>
-                            <MudTh>Credential ID</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Qualification">@context.Kind / @context.Registration</MudTd>
-                            <MudTd DataLabel="Licence">@context.Licence</MudTd>
-                            <MudTd DataLabel="Validity">@Utc(context.ValidFrom) - @Utc(context.ValidUntil)</MudTd>
-                            <MudTd DataLabel="Review">@context.Evidence</MudTd>
-                            <MudTd DataLabel="State">@(context.IdentityRetiredAt.HasValue ? "Registration Retired" : context.RevokedAt.HasValue ? "Revoked" : "Recorded - Current Eligibility Must Be Checked")</MudTd>
-                            <MudTd DataLabel="Credential ID">@context.Id</MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable Items="_mine"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Qualification</MudTh>
+                                <MudTh>Licence</MudTh>
+                                <MudTh>Validity</MudTh>
+                                <MudTh>Review</MudTh>
+                                <MudTh>State</MudTh>
+                                <MudTh>Credential ID</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Qualification">@context.Kind / @context.Registration</MudTd>
+                                <MudTd DataLabel="Licence">@context.Licence</MudTd>
+                                <MudTd DataLabel="Validity">@Utc(context.ValidFrom) - @Utc(context.ValidUntil)</MudTd>
+                                <MudTd DataLabel="Review">@context.Evidence</MudTd>
+                                <MudTd DataLabel="State">@(context.IdentityRetiredAt.HasValue ? "Registration Retired" : context.RevokedAt.HasValue ? "Revoked" : "Recorded - Current Eligibility Must Be Checked")</MudTd>
+                                <MudTd DataLabel="Credential ID">@context.Id</MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="access-actions">
                         <button disabled="@(_busy || Number("my-credentials") == 0)"
                                 @onclick="@(() => MoveAsync("my-credentials", -1))">Previous</button><span>Page @(Number("my-credentials") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("my-credentials"))" @onclick="@(() => MoveAsync("my-credentials", 1))">Next</button>
                     </div>
                     <h3>My Branch Duties</h3>
-                    <MudTable Items="_myDuties"
-                              RowsPerPage="50"
-                              Dense="true"
-                              Elevation="0">
-                        <HeaderContent>
-                            <MudTh>Branch</MudTh>
-                            <MudTh>Duty</MudTh>
-                            <MudTh>Ends</MudTh>
-                            <MudTh>State</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Branch">@context.BranchName</MudTd>
-                            <MudTd DataLabel="Duty">@context.Duty</MudTd>
-                            <MudTd DataLabel="Ends">@Utc(context.ValidUntil)</MudTd>
-                            <MudTd DataLabel="State">@(context.RevokedAt.HasValue ? "Revoked" : "Assigned")</MudTd>
-                        </RowTemplate>
-                    </MudTable>
+                    <div class="st-table-scroll">
+                        <MudTable Items="_myDuties"
+                                  RowsPerPage="50"
+                                  Dense="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None">
+                            <HeaderContent>
+                                <MudTh>Branch</MudTh>
+                                <MudTh>Duty</MudTh>
+                                <MudTh>Ends</MudTh>
+                                <MudTh>State</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Branch">@context.BranchName</MudTd>
+                                <MudTd DataLabel="Duty">@context.Duty</MudTd>
+                                <MudTd DataLabel="Ends">@Utc(context.ValidUntil)</MudTd>
+                                <MudTd DataLabel="State">@(context.RevokedAt.HasValue ? "Revoked" : "Assigned")</MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
                     <div class="access-actions">
                         <button disabled="@(_busy || Number("my-duties") == 0)"
                                 @onclick="@(() => MoveAsync("my-duties", -1))">Previous</button><span>Page @(Number("my-duties") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("my-duties"))" @onclick="@(() => MoveAsync("my-duties", 1))">Next</button>
@@ -120,32 +126,35 @@
                                 </label>
                             </div>
                         }
-                        <MudTable Items="_myPolicies"
-                                  RowsPerPage="50"
-                                  Dense="true"
-                                  Elevation="0">
-                            <HeaderContent>
-                                <MudTh>Version / Branch</MudTh>
-                                <MudTh>Scope And Source</MudTh>
-                                <MudTh>Review</MudTh>
-                                <MudTh>Validity / State</MudTh>
-                                <MudTh>Actions</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd DataLabel="Version / Branch">@context.Version / @BranchName(context.BranchId)<br />@context.Id</MudTd>
-                                <MudTd DataLabel="Scope And Source">
-                                    <details><summary>Read Policy</summary><p>@context.Rules</p><p>@context.Source</p><p>Pharmacist actions: @ActionNames(context.PharmacistActions). Technologist actions: @ActionNames(context.TechnologistActions). Offline professional access disabled.</p></details>
-                                </MudTd>
-                                <MudTd DataLabel="Review">@context.ResponsibleActorId<br />@context.ReviewEvidence</MudTd>
-                                <MudTd DataLabel="Validity / State">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)<br />@PolicyState(context, Clock.GetUtcNow())</MudTd>
-                                <MudTd DataLabel="Actions">
-                                    <MudButton Disabled="@(_busy || !Can("approve") || context.ApprovedAt.HasValue || context.RevokedAt.HasValue || context.PreparedBy == AuthSession.CurrentUser?.AppUserId || context.ResponsibleActorId != AuthSession.CurrentUser?.AppUserId)"
-                                               OnClick="@(() => ApproveAsync(context.Id))">Approve My Designated Policy</MudButton>
-                                    <MudButton Disabled="@(_busy || !Can("manage") || context.RevokedAt.HasValue)"
-                                               OnClick="@(() => RevokeAsync("policies", context.Id))">Revoke Policy</MudButton>
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
+                        <div class="st-table-scroll">
+                            <MudTable Items="_myPolicies"
+                                      RowsPerPage="50"
+                                      Dense="true"
+                                      Elevation="0"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>Version / Branch</MudTh>
+                                    <MudTh>Scope And Source</MudTh>
+                                    <MudTh>Review</MudTh>
+                                    <MudTh>Validity / State</MudTh>
+                                    <MudTh>Actions</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd DataLabel="Version / Branch">@context.Version / @BranchName(context.BranchId)<br />@context.Id</MudTd>
+                                    <MudTd DataLabel="Scope And Source">
+                                        <details><summary>Read Policy</summary><p>@context.Rules</p><p>@context.Source</p><p>Pharmacist actions: @ActionNames(context.PharmacistActions). Technologist actions: @ActionNames(context.TechnologistActions). Offline professional access disabled.</p></details>
+                                    </MudTd>
+                                    <MudTd DataLabel="Review">@context.ResponsibleActorId<br />@context.ReviewEvidence</MudTd>
+                                    <MudTd DataLabel="Validity / State">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)<br />@PolicyState(context, Clock.GetUtcNow())</MudTd>
+                                    <MudTd DataLabel="Actions">
+                                        <MudButton Disabled="@(_busy || !Can("approve") || context.ApprovedAt.HasValue || context.RevokedAt.HasValue || context.PreparedBy == AuthSession.CurrentUser?.AppUserId || context.ResponsibleActorId != AuthSession.CurrentUser?.AppUserId)"
+                                                   OnClick="@(() => ApproveAsync(context.Id))">Approve My Designated Policy</MudButton>
+                                        <MudButton Disabled="@(_busy || !Can("manage") || context.RevokedAt.HasValue)"
+                                                   OnClick="@(() => RevokeAsync("policies", context.Id))">Revoke Policy</MudButton>
+                                    </MudTd>
+                                </RowTemplate>
+                            </MudTable>
+                        </div>
                         <div class="access-actions">
                             <button disabled="@(_busy || Number("my-policies") == 0)"
                                     @onclick="@(() => MoveAsync("my-policies", -1))">Previous</button><span>Page @(Number("my-policies") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("my-policies"))" @onclick="@(() => MoveAsync("my-policies", 1))">Next</button>
@@ -185,32 +194,35 @@
                                            StartIcon="@Icons.Material.Filled.Save">Record Reviewed Licence</MudButton>
                             </form>
                         }
-                        <MudTable Items="_credentials"
-                                  RowsPerPage="50"
-                                  Dense="true"
-                                  Elevation="0">
-                            <HeaderContent>
-                                <MudTh>Account / Qualification</MudTh>
-                                <MudTh>Licence / Revision</MudTh>
-                                <MudTh>Validity</MudTh>
-                                <MudTh>Evidence / Reviewer</MudTh>
-                                <MudTh>State</MudTh>
-                                <MudTh>Actions</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd DataLabel="Account / Qualification">@context.ActorId<br />@context.Kind / @context.Registration</MudTd>
-                                <MudTd DataLabel="Licence / Revision">@context.Licence / @context.Revision</MudTd>
-                                <MudTd DataLabel="Validity">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)</MudTd>
-                                <MudTd DataLabel="Evidence / Reviewer">@context.Evidence<br />@context.VerifiedBy</MudTd>
-                                <MudTd DataLabel="State">@(context.IdentityRetiredAt.HasValue ? "Registration Retired" : context.RevokedAt.HasValue ? "Revoked" : "Retained")<br />@context.RevocationReason<br />@context.IdentityRetirementReason</MudTd>
-                                <MudTd DataLabel="Actions">
-                                    <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("verify"))"
-                                               OnClick="@(() => RevokeAsync("credentials", context.Id))">Revoke Credential</MudButton>
-                                    <MudButton Disabled="@(_busy || context.IdentityRetiredAt.HasValue || !Can("verify") || context.ActorId == AuthSession.CurrentUser?.AppUserId)"
-                                               OnClick="@(() => RetireIdentityAsync(context.IdentityId))">Retire Registration Identity</MudButton>
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
+                        <div class="st-table-scroll">
+                            <MudTable Items="_credentials"
+                                      RowsPerPage="50"
+                                      Dense="true"
+                                      Elevation="0"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>Account / Qualification</MudTh>
+                                    <MudTh>Licence / Revision</MudTh>
+                                    <MudTh>Validity</MudTh>
+                                    <MudTh>Evidence / Reviewer</MudTh>
+                                    <MudTh>State</MudTh>
+                                    <MudTh>Actions</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd DataLabel="Account / Qualification">@context.ActorId<br />@context.Kind / @context.Registration</MudTd>
+                                    <MudTd DataLabel="Licence / Revision">@context.Licence / @context.Revision</MudTd>
+                                    <MudTd DataLabel="Validity">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)</MudTd>
+                                    <MudTd DataLabel="Evidence / Reviewer">@context.Evidence<br />@context.VerifiedBy</MudTd>
+                                    <MudTd DataLabel="State">@(context.IdentityRetiredAt.HasValue ? "Registration Retired" : context.RevokedAt.HasValue ? "Revoked" : "Retained")<br />@context.RevocationReason<br />@context.IdentityRetirementReason</MudTd>
+                                    <MudTd DataLabel="Actions">
+                                        <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("verify"))"
+                                                   OnClick="@(() => RevokeAsync("credentials", context.Id))">Revoke Credential</MudButton>
+                                        <MudButton Disabled="@(_busy || context.IdentityRetiredAt.HasValue || !Can("verify") || context.ActorId == AuthSession.CurrentUser?.AppUserId)"
+                                                   OnClick="@(() => RetireIdentityAsync(context.IdentityId))">Retire Registration Identity</MudButton>
+                                    </MudTd>
+                                </RowTemplate>
+                            </MudTable>
+                        </div>
                         <div class="access-actions">
                             <button disabled="@(_busy || Number("credentials") == 0)"
                                     @onclick="@(() => MoveAsync("credentials", -1))">Previous</button><span>Page @(Number("credentials") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("credentials"))" @onclick="@(() => MoveAsync("credentials", 1))">Next</button>
@@ -242,28 +254,31 @@
                                            StartIcon="@Icons.Material.Filled.Save">Assign Branch Duty</MudButton>
                             </form>
                         }
-                        <MudTable Items="_duties"
-                                  RowsPerPage="50"
-                                  Dense="true"
-                                  Elevation="0">
-                            <HeaderContent>
-                                <MudTh>Branch / Account</MudTh>
-                                <MudTh>Duty</MudTh>
-                                <MudTh>Expiry / Reason</MudTh>
-                                <MudTh>State</MudTh>
-                                <MudTh>Actions</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd DataLabel="Branch / Account">@context.BranchName<br />@context.ActorId</MudTd>
-                                <MudTd DataLabel="Duty">@context.Duty</MudTd>
-                                <MudTd DataLabel="Expiry / Reason">@Utc(context.ValidUntil)<br />@context.Reason</MudTd>
-                                <MudTd DataLabel="State">@(context.RevokedAt.HasValue ? "Revoked" : "Assigned")<br />@context.RevocationReason</MudTd>
-                                <MudTd DataLabel="Actions">
-                                    <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("manage"))"
-                                               OnClick="@(() => RevokeAsync("duties", context.Id))">Revoke Duty</MudButton>
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
+                        <div class="st-table-scroll">
+                            <MudTable Items="_duties"
+                                      RowsPerPage="50"
+                                      Dense="true"
+                                      Elevation="0"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>Branch / Account</MudTh>
+                                    <MudTh>Duty</MudTh>
+                                    <MudTh>Expiry / Reason</MudTh>
+                                    <MudTh>State</MudTh>
+                                    <MudTh>Actions</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd DataLabel="Branch / Account">@context.BranchName<br />@context.ActorId</MudTd>
+                                    <MudTd DataLabel="Duty">@context.Duty</MudTd>
+                                    <MudTd DataLabel="Expiry / Reason">@Utc(context.ValidUntil)<br />@context.Reason</MudTd>
+                                    <MudTd DataLabel="State">@(context.RevokedAt.HasValue ? "Revoked" : "Assigned")<br />@context.RevocationReason</MudTd>
+                                    <MudTd DataLabel="Actions">
+                                        <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("manage"))"
+                                                   OnClick="@(() => RevokeAsync("duties", context.Id))">Revoke Duty</MudButton>
+                                    </MudTd>
+                                </RowTemplate>
+                            </MudTable>
+                        </div>
                         <div class="access-actions">
                             <button disabled="@(_busy || Number("duties") == 0)"
                                     @onclick="@(() => MoveAsync("duties", -1))">Previous</button><span>Page @(Number("duties") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("duties"))" @onclick="@(() => MoveAsync("duties", 1))">Next</button>
@@ -304,28 +319,31 @@
                                            StartIcon="@Icons.Material.Filled.Save">Record Reviewed Premises</MudButton>
                             </form>
                         }
-                        <MudTable Items="_permits"
-                                  RowsPerPage="50"
-                                  Dense="true"
-                                  Elevation="0">
-                            <HeaderContent>
-                                <MudTh>Branch / Premises</MudTh>
-                                <MudTh>Licence / Category</MudTh>
-                                <MudTh>Validity</MudTh>
-                                <MudTh>Review / State</MudTh>
-                                <MudTh>Actions</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd DataLabel="Branch / Premises">@BranchName(context.BranchId)<br />@context.Premises</MudTd>
-                                <MudTd DataLabel="Licence / Category">@context.Licence<br />@context.Category</MudTd>
-                                <MudTd DataLabel="Validity">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)</MudTd>
-                                <MudTd DataLabel="Review / State">@context.Evidence<br />@(context.RevokedAt.HasValue ? "Revoked" : "Retained")</MudTd>
-                                <MudTd DataLabel="Actions">
-                                    <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("verify"))"
-                                               OnClick="@(() => RevokeAsync("premises", context.Id))">Revoke Premises Evidence</MudButton>
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
+                        <div class="st-table-scroll">
+                            <MudTable Items="_permits"
+                                      RowsPerPage="50"
+                                      Dense="true"
+                                      Elevation="0"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>Branch / Premises</MudTh>
+                                    <MudTh>Licence / Category</MudTh>
+                                    <MudTh>Validity</MudTh>
+                                    <MudTh>Review / State</MudTh>
+                                    <MudTh>Actions</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd DataLabel="Branch / Premises">@BranchName(context.BranchId)<br />@context.Premises</MudTd>
+                                    <MudTd DataLabel="Licence / Category">@context.Licence<br />@context.Category</MudTd>
+                                    <MudTd DataLabel="Validity">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)</MudTd>
+                                    <MudTd DataLabel="Review / State">@context.Evidence<br />@(context.RevokedAt.HasValue ? "Revoked" : "Retained")</MudTd>
+                                    <MudTd DataLabel="Actions">
+                                        <MudButton Disabled="@(_busy || context.RevokedAt.HasValue || !Can("verify"))"
+                                                   OnClick="@(() => RevokeAsync("premises", context.Id))">Revoke Premises Evidence</MudButton>
+                                    </MudTd>
+                                </RowTemplate>
+                            </MudTable>
+                        </div>
                         <div class="access-actions">
                             <button disabled="@(_busy || Number("premises") == 0)"
                                     @onclick="@(() => MoveAsync("premises", -1))">Previous</button><span>Page @(Number("premises") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("premises"))" @onclick="@(() => MoveAsync("premises", 1))">Next</button>
@@ -394,32 +412,35 @@
                                 </label>
                             </div>
                         }
-                        <MudTable Items="_policies"
-                                  RowsPerPage="50"
-                                  Dense="true"
-                                  Elevation="0">
-                            <HeaderContent>
-                                <MudTh>Version / Branch</MudTh>
-                                <MudTh>Scope And Source</MudTh>
-                                <MudTh>Review</MudTh>
-                                <MudTh>Validity / State</MudTh>
-                                <MudTh>Actions</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd DataLabel="Version / Branch">@context.Version / @BranchName(context.BranchId)<br />@context.Id</MudTd>
-                                <MudTd DataLabel="Scope And Source">
-                                    <details><summary>Read Policy</summary><p>@context.Rules</p><p>@context.Source</p><p>Pharmacist actions: @ActionNames(context.PharmacistActions). Technologist actions: @ActionNames(context.TechnologistActions). Offline professional access disabled.</p></details>
-                                </MudTd>
-                                <MudTd DataLabel="Review">@context.ResponsibleActorId<br />@context.ReviewEvidence</MudTd>
-                                <MudTd DataLabel="Validity / State">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)<br />@PolicyState(context, Clock.GetUtcNow())</MudTd>
-                                <MudTd DataLabel="Actions">
-                                    <MudButton Disabled="@(_busy || !Can("approve") || context.ApprovedAt.HasValue || context.RevokedAt.HasValue || context.PreparedBy == AuthSession.CurrentUser?.AppUserId || context.ResponsibleActorId != AuthSession.CurrentUser?.AppUserId)"
-                                               OnClick="@(() => ApproveAsync(context.Id))">Approve My Designated Policy</MudButton>
-                                    <MudButton Disabled="@(_busy || !Can("manage") || context.RevokedAt.HasValue)"
-                                               OnClick="@(() => RevokeAsync("policies", context.Id))">Revoke Policy</MudButton>
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
+                        <div class="st-table-scroll">
+                            <MudTable Items="_policies"
+                                      RowsPerPage="50"
+                                      Dense="true"
+                                      Elevation="0"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>Version / Branch</MudTh>
+                                    <MudTh>Scope And Source</MudTh>
+                                    <MudTh>Review</MudTh>
+                                    <MudTh>Validity / State</MudTh>
+                                    <MudTh>Actions</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd DataLabel="Version / Branch">@context.Version / @BranchName(context.BranchId)<br />@context.Id</MudTd>
+                                    <MudTd DataLabel="Scope And Source">
+                                        <details><summary>Read Policy</summary><p>@context.Rules</p><p>@context.Source</p><p>Pharmacist actions: @ActionNames(context.PharmacistActions). Technologist actions: @ActionNames(context.TechnologistActions). Offline professional access disabled.</p></details>
+                                    </MudTd>
+                                    <MudTd DataLabel="Review">@context.ResponsibleActorId<br />@context.ReviewEvidence</MudTd>
+                                    <MudTd DataLabel="Validity / State">@Utc(context.ValidFrom)<br />@Utc(context.ValidUntil)<br />@PolicyState(context, Clock.GetUtcNow())</MudTd>
+                                    <MudTd DataLabel="Actions">
+                                        <MudButton Disabled="@(_busy || !Can("approve") || context.ApprovedAt.HasValue || context.RevokedAt.HasValue || context.PreparedBy == AuthSession.CurrentUser?.AppUserId || context.ResponsibleActorId != AuthSession.CurrentUser?.AppUserId)"
+                                                   OnClick="@(() => ApproveAsync(context.Id))">Approve My Designated Policy</MudButton>
+                                        <MudButton Disabled="@(_busy || !Can("manage") || context.RevokedAt.HasValue)"
+                                                   OnClick="@(() => RevokeAsync("policies", context.Id))">Revoke Policy</MudButton>
+                                    </MudTd>
+                                </RowTemplate>
+                            </MudTable>
+                        </div>
                         <div class="access-actions">
                             <button disabled="@(_busy || Number("policies") == 0)"
                                     @onclick="@(() => MoveAsync("policies", -1))">Previous</button><span>Page @(Number("policies") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("policies"))" @onclick="@(() => MoveAsync("policies", 1))">Next</button>
@@ -427,25 +448,28 @@
                     </MudTabPanel>
                     <MudTabPanel Text="Audit">
                         <h3>Retained Access Audit</h3>
-                        <MudTable Items="_audit"
-                                  RowsPerPage="50"
-                                  Dense="true"
-                                  Elevation="0">
-                            <HeaderContent>
-                                <MudTh>When</MudTh>
-                                <MudTh>Action</MudTh>
-                                <MudTh>Account</MudTh>
-                                <MudTh>Branch</MudTh>
-                                <MudTh>Record / Operation</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd DataLabel="When">@Utc(context.OccurredAt)</MudTd>
-                                <MudTd DataLabel="Action">@context.Kind</MudTd>
-                                <MudTd DataLabel="Account">@context.ActorId</MudTd>
-                                <MudTd DataLabel="Branch">@(context.BranchId.HasValue ? BranchName(context.BranchId.Value) : "Professional Identity")</MudTd>
-                                <MudTd DataLabel="Record / Operation">@context.EntityId<br />@context.Id</MudTd>
-                            </RowTemplate>
-                        </MudTable>
+                        <div class="st-table-scroll">
+                            <MudTable Items="_audit"
+                                      RowsPerPage="50"
+                                      Dense="true"
+                                      Elevation="0"
+                                      Breakpoint="Breakpoint.None">
+                                <HeaderContent>
+                                    <MudTh>When</MudTh>
+                                    <MudTh>Action</MudTh>
+                                    <MudTh>Account</MudTh>
+                                    <MudTh>Branch</MudTh>
+                                    <MudTh>Record / Operation</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd DataLabel="When">@Utc(context.OccurredAt)</MudTd>
+                                    <MudTd DataLabel="Action">@context.Kind</MudTd>
+                                    <MudTd DataLabel="Account">@context.ActorId</MudTd>
+                                    <MudTd DataLabel="Branch">@(context.BranchId.HasValue ? BranchName(context.BranchId.Value) : "Professional Identity")</MudTd>
+                                    <MudTd DataLabel="Record / Operation">@context.EntityId<br />@context.Id</MudTd>
+                                </RowTemplate>
+                            </MudTable>
+                        </div>
                         <div class="access-actions">
                             <button disabled="@(_busy || Number("audit") == 0)"
                                     @onclick="@(() => MoveAsync("audit", -1))">Previous</button><span>Page @(Number("audit") + 1)</span><button disabled="@(_busy || !_more.GetValueOrDefault("audit"))" @onclick="@(() => MoveAsync("audit", 1))">Next</button>
