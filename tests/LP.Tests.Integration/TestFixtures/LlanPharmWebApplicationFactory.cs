@@ -1,6 +1,7 @@
 using LP.Infrastructure.Features.Operations.StockAuthority;
 using Microsoft.Extensions.Hosting;
 using LP.Infrastructure.Features.ControlPlane.Kyc;
+using LP.Infrastructure.Features.ControlPlane.Provisioning;
 using System.Security.Cryptography;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
@@ -162,7 +163,8 @@ public class LlanPharmWebApplicationFactory : WebApplicationFactory<Program>, IA
             // Storage tests explicitly drain the durable processor with their own isolated scanner/storage.
             // A second factory sharing the SQL fixture must not race using a different blob account.
             foreach (var hosted in services.Where(item => item.ServiceType == typeof(IHostedService)
-                && item.ImplementationType == typeof(KycDocumentSafetyWorker)).ToArray())
+                && (item.ImplementationType == typeof(KycDocumentSafetyWorker)
+                || item.ImplementationType == typeof(WorkspaceAdministratorAccessWorker))).ToArray())
             {
                 services.Remove(hosted);
             }
