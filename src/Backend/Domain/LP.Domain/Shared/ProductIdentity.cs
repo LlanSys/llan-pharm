@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace LP.Domain.Shared;
 
 /// <summary>
@@ -8,4 +10,10 @@ namespace LP.Domain.Shared;
 public static class ProductIdentity
 {
     public static readonly string Prefix = typeof(ProductIdentity).Namespace!.Split('.')[0];
+
+    /// <summary>This product's number in the vendor's product list, set by rename-template.ps1. It is never reused; 0 is the template.</summary>
+    public const int ProductNumber = 3;
+
+    /// <summary>The prefix and product number, for example LS02. Products that share initials still have different codes.</summary>
+    public static readonly string ProductCode = string.Create(CultureInfo.InvariantCulture, $"{Prefix}{ProductNumber:00}");
 }
