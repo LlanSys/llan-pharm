@@ -144,6 +144,11 @@ public class LlanPharmWebApplicationFactory : WebApplicationFactory<Program>, IA
             // Functional tests share one TestServer IP; rate-limit cases explicitly override this budget.
             ["RateLimiting:AuthPolicy:PermitLimit"] = "1000",
             ["RateLimiting:AuthPolicy:QueueLimit"] = "0",
+            // Sign-ins without a tenant claim share that one IP partition too. With the production budget (10 per
+            // 120 s, queue 3) the 11th sign-in of the run waits for the next window, longer than HttpClient's 100 s
+            // timeout. FrontendHostnameRoutingTests keeps a strict LoginPolicy of its own to test the limit itself.
+            ["RateLimiting:LoginPolicy:PermitLimit"] = "1000",
+            ["RateLimiting:LoginPolicy:QueueLimit"] = "0",
             ["KycDocuments:Provider"] = "Azurite",
             ["KycDocuments:ConnectionString"] = $"DefaultEndpointsProtocol=http;AccountName=sttest;AccountKey={_kycKey};BlobEndpoint=http://{_kycStorage.Hostname}:{_kycStorage.GetMappedPublicPort(10000)}/sttest;",
             ["KycDocuments:ContainerName"] = "test-kyc-evidence",
