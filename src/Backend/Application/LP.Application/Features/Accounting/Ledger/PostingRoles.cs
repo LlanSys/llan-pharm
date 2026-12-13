@@ -7,6 +7,7 @@ public static class PostingRoles
     public const string RetainedEarnings = "retained-earnings";
     public const string CurrentYearEarnings = "current-year-earnings";
     public const string Inventory = "inventory";
+    public const string InventoryInTransit = "inventory-in-transit";
     public const string CostOfSales = "cost-of-sales";
     public const string StockLossExpiry = "stock-loss-expiry";
     public const string StockLossDamage = "stock-loss-damage";
@@ -28,7 +29,7 @@ public static class PostingRoles
 
     public static IReadOnlyList<string> All { get; } =
     [
-        OpeningBalanceEquity, RetainedEarnings, CurrentYearEarnings, Inventory, CostOfSales, StockLossExpiry,
+        OpeningBalanceEquity, RetainedEarnings, CurrentYearEarnings, Inventory, InventoryInTransit, CostOfSales, StockLossExpiry,
         StockLossDamage, StockLossTheft, StockWriteDown, StocktakeVariance, TradePayables, GoodsReceivedNotInvoiced,
         VatInput, VatOutput, VatPayable, TradeReceivables, SchemeReceivables, CustomerDeposits, CashOnHand,
         MpesaTillClearing, CardClearing, BankCharges

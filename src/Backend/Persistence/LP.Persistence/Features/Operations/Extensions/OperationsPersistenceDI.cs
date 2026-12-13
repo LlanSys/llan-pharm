@@ -27,6 +27,7 @@ public static class OperationsPersistenceDI
 
         services.AddScoped<IOperationsUnitOfWork, OperationsUnitOfWork>();
         services.AddScoped<IOperationsDirectory, OperationsDirectory>();
+        services.AddScoped<IStockLedgerFeed, StockLedgerFeed>();
         return services;
     }
 }

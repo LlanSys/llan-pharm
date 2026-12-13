@@ -631,6 +631,16 @@ else
                             </label><label>Reason Or Supplier Reference<input @bind="_reason"
                                                                               maxlength="240" />
                             </label>
+                            @if (_kind == "Adjustment")
+                            {
+                                <label>Adjustment Reason<select @bind="_reasonCode">
+                                    <option value="">Choose why the stock changed</option>
+                                    @foreach (var reasonCode in StockAdjustmentReasonCodes.All)
+                                    {
+                                        <option value="@reasonCode">@StockAdjustmentReasonCodes.Label(reasonCode)</option>
+                                    }
+                                </select></label>
+                            }
                         </div>
                         <p>Use the selected location. Opening and receipt quantities add stock; an adjustment quantity is the physical count. A second person reviews the resulting variance before posting.</p>
                         <form @onsubmit="StageAsync"

@@ -163,7 +163,12 @@ public partial class AccountingLedger : IDisposable
         _accounts = accounts.Data ?? [];
         _roles = roles.Data ?? [];
         _periods = periods.Data ?? [];
+        _valuation = null;
+        _valuationBranchId = null;
+        _stockPage = 0;
         await LoadJournalsAsync();
+        await LoadStockPostingsAsync();
+        await LoadWriteDownsAsync();
     }
 
     private async Task LoadJournalsAsync()

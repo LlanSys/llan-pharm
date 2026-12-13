@@ -1,4 +1,5 @@
 using LP.Application.Features.Accounting.Posting;
+using LP.Application.Features.Accounting.Stock;
 using LP.Domain.Features.Accounting.Contracts;
 using LP.Domain.Features.Accounting.Ledger;
 using LP.Domain.Features.Accounting.Ledger.Entities;
@@ -7,6 +8,7 @@ using LP.Domain.Features.Operations.Contracts;
 using LP.Domain.Shared.Contracts.Common;
 using LP.SharedKernel.Dtos.Common;
 using LP.SharedKernel.Features.Accounting.Ledger.Dtos;
+using LP.SharedKernel.Features.Accounting.Stock.Dtos;
 using MediatR;
 
 namespace LP.Application.Features.Accounting.Ledger;
@@ -14,6 +16,7 @@ namespace LP.Application.Features.Accounting.Ledger;
 internal sealed partial class AccountingLedgerHandler(
     IAccountingUnitOfWork unit,
     IOperationsDirectory directory,
+    IStockLedgerFeed stockFeed,
     ICurrentTenantProvider tenant,
     ICurrentActorProvider actor,
     TimeProvider clock) :
@@ -38,7 +41,15 @@ internal sealed partial class AccountingLedgerHandler(
     IRequestHandler<ReverseJournalCommand, AppResponse<Guid>>,
     IRequestHandler<GetTrialBalanceQuery, AppResponse<TrialBalanceResponse>>,
     IRequestHandler<GetAccountLedgerQuery, AppResponse<AccountLedgerResponse>>,
-    IRequestHandler<SubmitPostingCommand, AppResponse<Guid>>
+    IRequestHandler<SubmitPostingCommand, AppResponse<Guid>>,
+    IRequestHandler<ProcessStockPostingsCommand, AppResponse<StockPostingRunResponse>>,
+    IRequestHandler<SupplyStockCostCommand, AppResponse<Guid>>,
+    IRequestHandler<GetStockPostingsQuery, AppResponse<LedgerPage<StockPostingResponse>>>,
+    IRequestHandler<GetStockValuationQuery, AppResponse<StockValuationResponse>>,
+    IRequestHandler<GetWriteDownsQuery, AppResponse<IReadOnlyList<WriteDownResponse>>>,
+    IRequestHandler<CreateWriteDownCommand, AppResponse<Guid>>,
+    IRequestHandler<PostWriteDownCommand, AppResponse<Guid>>,
+    IRequestHandler<DiscardWriteDownCommand, AppResponse<Guid>>
 {
     private const int PageSize = 50;
     private const int LedgerRowLimit = 500;

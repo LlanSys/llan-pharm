@@ -17,7 +17,7 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -2159,6 +2159,8 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TenantId", "CreatedAt");
+
                     b.HasIndex("TenantId", "Kind", "SourceId", "Reference")
                         .IsUnique()
                         .HasFilter("\"Reference\" IS NOT NULL");
@@ -2627,6 +2629,10 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
                         .HasMaxLength(240)
                         .HasColumnType("character varying(240)");
 
+                    b.Property<string>("ReasonCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<string>("Reference")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -3064,7 +3070,7 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
 
                     b.ToTable("StockTransferLine", "operations", t =>
                         {
-                            t.HasCheckConstraint("CK_StockTransferLine_Invariant", "\"Quantity\" > 0 AND (\"Dispatched\" IS NULL OR \"Dispatched\" BETWEEN 0 AND \"Quantity\")\nAND \"Received\" >= 0 AND \"Lost\" >= 0 AND \"Disputed\" >= 0\nAND \"Received\" + \"Lost\" + \"Disputed\" <= COALESCE(\"Dispatched\", \"Quantity\")");
+                            t.HasCheckConstraint("CK_StockTransferLine_Invariant", "\"Quantity\" > 0 AND (\"Dispatched\" IS NULL OR \"Dispatched\" BETWEEN 0 AND \"Quantity\")\r\nAND \"Received\" >= 0 AND \"Lost\" >= 0 AND \"Disputed\" >= 0\r\nAND \"Received\" + \"Lost\" + \"Disputed\" <= COALESCE(\"Dispatched\", \"Quantity\")");
                         });
                 });
 
@@ -3144,7 +3150,7 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
 
                     b.ToTable("Stocktake", "operations", t =>
                         {
-                            t.HasCheckConstraint("CK_Stocktake_Review", "(\"ReviewedAt\" IS NULL AND \"ReviewedBy\" IS NULL AND \"ReviewEvidence\" IS NULL AND \"Approved\" IS NULL)\nOR (\"ReviewedAt\" IS NOT NULL AND \"ReviewedBy\" IS NOT NULL AND \"ReviewedBy\" <> \"CreatedBy\"\n    AND \"ReviewEvidence\" IS NOT NULL AND \"Approved\" IS NOT NULL AND (NOT \"Approved\" OR \"SubmittedAt\" IS NOT NULL))");
+                            t.HasCheckConstraint("CK_Stocktake_Review", "(\"ReviewedAt\" IS NULL AND \"ReviewedBy\" IS NULL AND \"ReviewEvidence\" IS NULL AND \"Approved\" IS NULL)\r\nOR (\"ReviewedAt\" IS NOT NULL AND \"ReviewedBy\" IS NOT NULL AND \"ReviewedBy\" <> \"CreatedBy\"\r\n    AND \"ReviewEvidence\" IS NOT NULL AND \"Approved\" IS NOT NULL AND (NOT \"Approved\" OR \"SubmittedAt\" IS NOT NULL))");
                         });
                 });
 
@@ -3225,7 +3231,7 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
 
                     b.ToTable("StocktakeLine", "operations", t =>
                         {
-                            t.HasCheckConstraint("CK_StocktakeLine_Count", "\"CutoffQuantity\" >= 0 AND \"ObservationExpected\" >= 0 AND \"ObservationMovementCount\" >= 0\nAND (\"CountedQuantity\" IS NULL OR \"CountedQuantity\" >= 0)\nAND (\"Reason\" IS NULL OR (\"CountedQuantity\" IS NOT NULL AND \"CountedQuantity\" <> \"ObservationExpected\"))");
+                            t.HasCheckConstraint("CK_StocktakeLine_Count", "\"CutoffQuantity\" >= 0 AND \"ObservationExpected\" >= 0 AND \"ObservationMovementCount\" >= 0\r\nAND (\"CountedQuantity\" IS NULL OR \"CountedQuantity\" >= 0)\r\nAND (\"Reason\" IS NULL OR (\"CountedQuantity\" IS NOT NULL AND \"CountedQuantity\" <> \"ObservationExpected\"))");
                         });
                 });
 
@@ -3304,7 +3310,7 @@ namespace LP.Persistence.Features.Operations.Migrations.PostgreSql
 
                     b.ToTable("TransferDiscrepancy", "operations", t =>
                         {
-                            t.HasCheckConstraint("CK_TransferDiscrepancy_Review", "\"Quantity\" > 0 AND (\n    (\"ReviewedAt\" IS NULL AND \"ReviewedBy\" IS NULL AND \"ReviewEvidence\" IS NULL AND \"ConfirmedLoss\" IS NULL)\n    OR (\"ReviewedAt\" IS NOT NULL AND \"ReviewedBy\" IS NOT NULL AND \"ReviewedBy\" <> \"CreatedBy\"\n        AND \"ReviewEvidence\" IS NOT NULL AND \"ConfirmedLoss\" IS NOT NULL))");
+                            t.HasCheckConstraint("CK_TransferDiscrepancy_Review", "\"Quantity\" > 0 AND (\r\n    (\"ReviewedAt\" IS NULL AND \"ReviewedBy\" IS NULL AND \"ReviewEvidence\" IS NULL AND \"ConfirmedLoss\" IS NULL)\r\n    OR (\"ReviewedAt\" IS NOT NULL AND \"ReviewedBy\" IS NOT NULL AND \"ReviewedBy\" <> \"CreatedBy\"\r\n        AND \"ReviewEvidence\" IS NOT NULL AND \"ConfirmedLoss\" IS NOT NULL))");
                         });
                 });
 

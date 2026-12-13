@@ -1,4 +1,5 @@
 using LP.Domain.Features.Accounting.Ledger.Entities;
+using LP.Domain.Features.Accounting.Stock.Entities;
 using LP.Domain.Shared.Contracts.Common;
 using LP.Persistence.Common;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,12 @@ public class AccountingDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<Journal> Journals => Set<Journal>();
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
     public DbSet<PostingRoleMapping> PostingRoles => Set<PostingRoleMapping>();
+    public DbSet<StockPostingItem> StockPostings => Set<StockPostingItem>();
+    public DbSet<StockPostingLine> StockPostingLines => Set<StockPostingLine>();
+    public DbSet<ProductValuation> ProductValuations => Set<ProductValuation>();
+    public DbSet<StockTransitLot> TransitLots => Set<StockTransitLot>();
+    public DbSet<StockWriteDown> WriteDowns => Set<StockWriteDown>();
+    public DbSet<StockFeedCursor> StockFeedCursors => Set<StockFeedCursor>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

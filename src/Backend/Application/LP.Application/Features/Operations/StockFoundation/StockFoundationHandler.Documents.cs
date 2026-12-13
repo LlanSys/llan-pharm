@@ -74,7 +74,7 @@ internal sealed partial class StockFoundationHandler
             return Fail("The stock projection does not reconcile with its ledger. Resolve the discrepancy before continuing.");
         }
 
-        var row = new StockDocument(r.OperationId, location.LegalOwnerId, location.Id, r.Kind, r.Reference, r.Reason, canonical, Actor)
+        var row = new StockDocument(r.OperationId, location.LegalOwnerId, location.Id, r.Kind, r.Reference, r.Reason, canonical, Actor, r.ReasonCode)
         {
             TenantId = tenant.TenantId
         };
@@ -118,6 +118,12 @@ internal sealed partial class StockFoundationHandler
             if (delta == 0)
             {
                 return Fail("A count without a variance needs no stock adjustment.");
+            }
+
+            if ((delta > 0 && StockAdjustmentReasonCodes.OnlyDecreases(r.ReasonCode))
+                || (delta < 0 && StockAdjustmentReasonCodes.OnlyIncreases(r.ReasonCode)))
+            {
+                return Fail($"A {StockAdjustmentReasonCodes.Label(r.ReasonCode!).ToLowerInvariant()} adjustment cannot move stock the other way. Split it into separate adjustments.");
             }
 
             row.Lines.Add(new StockDocumentLine(row.Id, batch.Id, delta, r.Kind is "Opening" or "Adjustment" ? current : null, line.Quantity, factor, line.BaseUnitCost, product.Sku + " | " + product.Name, product.BaseUnit, Actor, line.PackId) { TenantId = tenant.TenantId });

@@ -355,7 +355,9 @@ public sealed partial class StockFoundationTests(LlanPharmWebApplicationFactory 
 
     private static CreateStockDocumentRequest Document(Guid location, Guid batch, string kind, string reference, long quantity)
     {
-        return new(Guid.CreateVersion7(), location, kind, reference, "Synthetic reviewed source", [new(batch, quantity, null, 1m)]);
+        // Adjustments must say why stock changed; a count correction fits either direction.
+        return new(Guid.CreateVersion7(), location, kind, reference, "Synthetic reviewed source", [new(batch, quantity, null, 1m)],
+            kind == "Adjustment" ? StockAdjustmentReasonCodes.Correction : null);
     }
 
     private static async Task Open(Data data, long quantity)

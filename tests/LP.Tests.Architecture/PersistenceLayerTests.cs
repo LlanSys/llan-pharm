@@ -94,7 +94,8 @@ public sealed class PersistenceLayerTests
             .Where(t => !typeof(ISoftDeletable).IsAssignableFrom(t) && t.Name is not ("PasskeyChallenge" or "SsoAuthorizationCode" or "PlatformStaffChange"
                             or "PharmacyBranch" or "TillRegistration" or "EnrollmentAudit"
                             or "StockBalance" or "StockDocument" or "StockDocumentLine" or "StockTransfer" or "StockTransferLine" or "Stocktake" or "StocktakeLine" or "TransferDiscrepancy" or "InventoryEvent" or "StockMovement" or "StockAuthorityWindow" or "StockAllocation" or "StockBudgetReturn" or "OfflineStaffAssignment" or "OfflineStaffAuthority" or "StockConsumptionEntry" or "StockWindowSettlement" or "ProfessionalIdentity" or "ProfessionalCredential" or "BranchDutyAssignment" or "BranchPracticePermit" or "ProfessionalPolicy" or "ProfessionalAccessAudit" or "PatientRecord" or "PatientMerge" or "PrescriptionIntake" or "PrescriptionEvidence" or "PrescriptionSafetyRevision" or "PrescriptionRegimenRevision" or "PrescriptionSupplyRule" or "PrescriptionReleaseDecision" or "ProductPackChange" or "CatalogProductChange"
-                            or "AccountingBook" or "LedgerAccount" or "FiscalYear" or "FiscalPeriod" or "Journal" or "JournalLine" or "PostingRoleMapping") &&
+                            or "AccountingBook" or "LedgerAccount" or "FiscalYear" or "FiscalPeriod" or "Journal" or "JournalLine" or "PostingRoleMapping"
+                            or "StockPostingItem" or "StockPostingLine" or "ProductValuation" or "StockTransitLot" or "StockWriteDown" or "StockFeedCursor") &&
                         !(t.Namespace?.Contains(".ControlPlane.") ?? false) &&
                         !(t.Namespace?.Contains(".Shared.") ?? false))
             .Select(t => t.FullName)

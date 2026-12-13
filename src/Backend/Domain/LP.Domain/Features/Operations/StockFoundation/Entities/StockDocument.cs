@@ -9,7 +9,7 @@ public sealed class StockDocument : BaseEntity
     }
 
     [SetsRequiredMembers]
-    public StockDocument(Guid id, Guid ownerId, Guid locationId, string kind, string reference, string reason, string canonical, string actor)
+    public StockDocument(Guid id, Guid ownerId, Guid locationId, string kind, string reference, string reason, string canonical, string actor, string? reasonCode = null)
     {
         ArgumentNullException.ThrowIfNull(kind);
         ArgumentNullException.ThrowIfNull(reference);
@@ -22,6 +22,7 @@ public sealed class StockDocument : BaseEntity
         Kind = kind;
         Reference = reference.Trim().ToUpperInvariant();
         Reason = reason.Trim();
+        ReasonCode = string.IsNullOrWhiteSpace(reasonCode) ? null : reasonCode.Trim();
         Canonical = canonical;
         CreatedBy = actor;
     }
@@ -58,6 +59,9 @@ public sealed class StockDocument : BaseEntity
     public string Kind { get; private set; } = "";
     public string Reference { get; private set; } = "";
     public string Reason { get; private set; } = "";
+
+    /// <summary>The adjustment reason code (expiry, damage, theft, found, correction). Null on other kinds and older rows.</summary>
+    public string? ReasonCode { get; private set; }
     public string Canonical { get; private set; } = "";
     public DateTimeOffset? PostedAt { get; private set; }
     public string? PostedBy { get; private set; }

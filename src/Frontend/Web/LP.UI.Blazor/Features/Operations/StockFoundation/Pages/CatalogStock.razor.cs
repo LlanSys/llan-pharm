@@ -39,7 +39,7 @@ public partial class CatalogStock
     private string _packName = "", _barcode = "", _scan = "";
     private long _unitsPerPack;
     private string _locationCode = "", _locationName = "", _locationKind = "Available";
-    private string _lot = "", _reason = "", _reference = "", _kind = "Opening", _restrictionReason = "";
+    private string _lot = "", _reason = "", _reference = "", _kind = "Opening", _restrictionReason = "", _reasonCode = "";
     private DateOnly? _expiry;
     private bool _eligibleOnly;
     private Guid _documentOperation = Guid.CreateVersion7(), _transferOperation = Guid.CreateVersion7(), _receiveOperation = Guid.CreateVersion7(), _importOperation = Guid.CreateVersion7();
@@ -273,7 +273,8 @@ public partial class CatalogStock
     private async Task StageAsync()
     {
         if (await ChangeAsync("documents", new CreateStockDocumentRequest(_documentOperation, _locationId, _kind, _reference, _reason,
-            _lines.Select(item => new StockInputLine(item.BatchId, item.Quantity, item.PackId, item.BaseUnitCost)).ToArray())))
+            _lines.Select(item => new StockInputLine(item.BatchId, item.Quantity, item.PackId, item.BaseUnitCost)).ToArray(),
+            _kind == "Adjustment" && !string.IsNullOrEmpty(_reasonCode) ? _reasonCode : null)))
         {
             _documentOperation = Guid.CreateVersion7();
         }
