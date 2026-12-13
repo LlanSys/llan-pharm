@@ -1,0 +1,36 @@
+namespace LP.Application.Features.Accounting.Ledger;
+
+/// <summary>Posting roles that automatic sources resolve to accounts through each book's mappings.</summary>
+public static class PostingRoles
+{
+    public const string OpeningBalanceEquity = "opening-balance-equity";
+    public const string RetainedEarnings = "retained-earnings";
+    public const string CurrentYearEarnings = "current-year-earnings";
+    public const string Inventory = "inventory";
+    public const string CostOfSales = "cost-of-sales";
+    public const string StockLossExpiry = "stock-loss-expiry";
+    public const string StockLossDamage = "stock-loss-damage";
+    public const string StockLossTheft = "stock-loss-theft";
+    public const string StockWriteDown = "stock-write-down";
+    public const string StocktakeVariance = "stocktake-variance";
+    public const string TradePayables = "trade-payables";
+    public const string GoodsReceivedNotInvoiced = "grni";
+    public const string VatInput = "vat-input";
+    public const string VatOutput = "vat-output";
+    public const string VatPayable = "vat-payable";
+    public const string TradeReceivables = "trade-receivables";
+    public const string SchemeReceivables = "scheme-receivables";
+    public const string CustomerDeposits = "customer-deposits";
+    public const string CashOnHand = "cash-on-hand";
+    public const string MpesaTillClearing = "mpesa-till-clearing";
+    public const string CardClearing = "card-clearing";
+    public const string BankCharges = "bank-charges";
+
+    public static IReadOnlyList<string> All { get; } =
+    [
+        OpeningBalanceEquity, RetainedEarnings, CurrentYearEarnings, Inventory, CostOfSales, StockLossExpiry,
+        StockLossDamage, StockLossTheft, StockWriteDown, StocktakeVariance, TradePayables, GoodsReceivedNotInvoiced,
+        VatInput, VatOutput, VatPayable, TradeReceivables, SchemeReceivables, CustomerDeposits, CashOnHand,
+        MpesaTillClearing, CardClearing, BankCharges
+    ];
+}

@@ -34,7 +34,7 @@ internal static class ModuleCatalogueSeed
                 Key = x.Key,
                 Title = x.Description,
                 Kind = ModuleCatalogueKind.Permission,
-                ModuleKey = x.Context == "Operations" ? "core" : x.Resource == "payments" ? "payments" : "iam",
+                ModuleKey = x.Context switch { "Operations" => "core", "Accounting" => "accounting", _ => x.Resource == "payments" ? "payments" : "iam" },
                 ShowInNavigation = false,
                 CreatedBy = "System",
                 CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
@@ -68,6 +68,19 @@ internal static class ModuleCatalogueSeed
                 Kind = ModuleCatalogueKind.RoleTemplate,
                 ShowInNavigation = false,
                 PermissionKeys = ["professional.access", "professional.approve", "professional.review", "professional.substitute", "professional.release", "professional.restricted"],
+                CreatedBy = "System",
+                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+            });
+
+            entries.Add(new ModuleCatalogueEntry
+            {
+                Id = Guid.Parse("0194f710-0000-7000-8000-000000000040"),
+                ModuleKey = "accounting",
+                Key = "accountant",
+                Title = "Accountant",
+                Kind = ModuleCatalogueKind.RoleTemplate,
+                ShowInNavigation = false,
+                PermissionKeys = ["accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods"],
                 CreatedBy = "System",
                 CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
             });

@@ -10,6 +10,7 @@ using LP.Domain.Shared;
 using LP.Persistence.Features.IAM.DataContext;
 using LP.Persistence.Features.Shared.DataContext;
 using LP.Persistence.Features.Operations.DataContext;
+using LP.Persistence.Features.Accounting.DataContext;
 using LP.Domain.Shared.Contracts.Common;
 using LP.SharedKernel.Dtos.Common;
 
@@ -31,7 +32,8 @@ internal sealed partial class TenantDatabaseReadiness(
             await using var iam = CreateIam(connectionString, provider);
             await using var shared = CreateShared(connectionString, provider);
             await using var operations = CreateOperations(connectionString, tenantId);
-            foreach (var context in new DbContext[] { iam, shared, operations })
+            await using var accounting = CreateAccounting(connectionString, tenantId);
+            foreach (var context in new DbContext[] { iam, shared, operations, accounting })
             {
                 if ((await context.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).Any())
                 {
@@ -86,6 +88,13 @@ internal sealed partial class TenantDatabaseReadiness(
     {
         return new OperationsPostgreSqlDBContext(new DbContextOptionsBuilder<OperationsPostgreSqlDBContext>()
             .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Operations")).Options,
+            clock, new VerificationTenant(tenantId), new VerificationActor());
+    }
+
+    private AccountingPostgreSqlDBContext CreateAccounting(string connection, Guid tenantId)
+    {
+        return new AccountingPostgreSqlDBContext(new DbContextOptionsBuilder<AccountingPostgreSqlDBContext>()
+            .UseNpgsql(connection, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory_Accounting")).Options,
             clock, new VerificationTenant(tenantId), new VerificationActor());
     }
 

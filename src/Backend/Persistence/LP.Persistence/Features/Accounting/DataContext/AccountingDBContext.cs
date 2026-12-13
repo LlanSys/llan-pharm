@@ -1,0 +1,42 @@
+using LP.Domain.Features.Accounting.Ledger.Entities;
+using LP.Domain.Shared.Contracts.Common;
+using LP.Persistence.Common;
+using Microsoft.EntityFrameworkCore;
+
+namespace LP.Persistence.Features.Accounting.DataContext;
+
+public class AccountingDBContext(DbContextOptions options, TimeProvider clock,
+    ICurrentTenantProvider tenant, ICurrentActorProvider actor) : DbContext(options), ITenantFilteredDBContext
+{
+    public Guid CurrentTenantId => tenant.TenantId;
+    public DbSet<AccountingBook> Books => Set<AccountingBook>();
+    public DbSet<LedgerAccount> Accounts => Set<LedgerAccount>();
+    public DbSet<FiscalYear> FiscalYears => Set<FiscalYear>();
+    public DbSet<FiscalPeriod> Periods => Set<FiscalPeriod>();
+    public DbSet<Journal> Journals => Set<Journal>();
+    public DbSet<JournalLine> JournalLines => Set<JournalLine>();
+    public DbSet<PostingRoleMapping> PostingRoles => Set<PostingRoleMapping>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AccountingDBContext).Assembly,
+            type => type.Namespace == "LP.Persistence.Features.Accounting.EntityConfigurations");
+
+        DBContextHelper.ApplyStandardModelConventions(modelBuilder, this);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        throw new NotSupportedException("Use asynchronous tenant-scoped persistence.");
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        DBContextHelper.EnforceTenantOwnership(ChangeTracker, CurrentTenantId);
+        DBContextHelper.StampPostgreSqlConcurrency(this);
+        DBContextHelper.UpdateAuditAndSoftDelete(ChangeTracker, actor.ActorId, CurrentTenantId, clock.GetUtcNow());
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+}

@@ -93,7 +93,8 @@ public sealed class PersistenceLayerTests
         var hardDeleteOnlyEntities = GetDeclaredDbSetEntityTypes()
             .Where(t => !typeof(ISoftDeletable).IsAssignableFrom(t) && t.Name is not ("PasskeyChallenge" or "SsoAuthorizationCode" or "PlatformStaffChange"
                             or "PharmacyBranch" or "TillRegistration" or "EnrollmentAudit"
-                            or "StockBalance" or "StockDocument" or "StockDocumentLine" or "StockTransfer" or "StockTransferLine" or "Stocktake" or "StocktakeLine" or "TransferDiscrepancy" or "InventoryEvent" or "StockMovement" or "StockAuthorityWindow" or "StockAllocation" or "StockBudgetReturn" or "OfflineStaffAssignment" or "OfflineStaffAuthority" or "StockConsumptionEntry" or "StockWindowSettlement" or "ProfessionalIdentity" or "ProfessionalCredential" or "BranchDutyAssignment" or "BranchPracticePermit" or "ProfessionalPolicy" or "ProfessionalAccessAudit" or "PatientRecord" or "PatientMerge" or "PrescriptionIntake" or "PrescriptionEvidence" or "PrescriptionSafetyRevision" or "PrescriptionRegimenRevision" or "PrescriptionSupplyRule" or "PrescriptionReleaseDecision" or "ProductPackChange" or "CatalogProductChange") &&
+                            or "StockBalance" or "StockDocument" or "StockDocumentLine" or "StockTransfer" or "StockTransferLine" or "Stocktake" or "StocktakeLine" or "TransferDiscrepancy" or "InventoryEvent" or "StockMovement" or "StockAuthorityWindow" or "StockAllocation" or "StockBudgetReturn" or "OfflineStaffAssignment" or "OfflineStaffAuthority" or "StockConsumptionEntry" or "StockWindowSettlement" or "ProfessionalIdentity" or "ProfessionalCredential" or "BranchDutyAssignment" or "BranchPracticePermit" or "ProfessionalPolicy" or "ProfessionalAccessAudit" or "PatientRecord" or "PatientMerge" or "PrescriptionIntake" or "PrescriptionEvidence" or "PrescriptionSafetyRevision" or "PrescriptionRegimenRevision" or "PrescriptionSupplyRule" or "PrescriptionReleaseDecision" or "ProductPackChange" or "CatalogProductChange"
+                            or "AccountingBook" or "LedgerAccount" or "FiscalYear" or "FiscalPeriod" or "Journal" or "JournalLine" or "PostingRoleMapping") &&
                         !(t.Namespace?.Contains(".ControlPlane.") ?? false) &&
                         !(t.Namespace?.Contains(".Shared.") ?? false))
             .Select(t => t.FullName)
@@ -222,7 +223,8 @@ public sealed class PersistenceLayerTests
             "LP.Persistence.Features.IAM.DataContext",
             "LP.Persistence.Features.Shared.DataContext",
             "LP.Persistence.Features.ControlPlane.DataContext",
-            "LP.Persistence.Features.Operations.DataContext"
+            "LP.Persistence.Features.Operations.DataContext",
+            "LP.Persistence.Features.Accounting.DataContext"
         };
 
         var misplacedTypes = dbContextTypes
@@ -250,6 +252,7 @@ public sealed class PersistenceLayerTests
             "IamDBContext",
         "ControlPlaneDBContext",
             "OperationsDBContext",
+            "AccountingDBContext",
         ], because: "the modular monolith requires one DBContext per bounded context.");
     }
 

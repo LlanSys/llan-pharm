@@ -74,9 +74,10 @@ try {
     $env:ConnectionStrings__IamConnection = $connection
     $env:ConnectionStrings__SharedConnection = $connection
     $env:ConnectionStrings__OperationsConnection = $connection
+    $env:ConnectionStrings__AccountingConnection = $connection
     $env:ConnectionStrings__ControlPlaneConnection = $env:PROVISIONING_CONTROLPLANE_CONNECTION
     $env:DOTNET_ENVIRONMENT = 'Development'
-    foreach ($context in @("Iam${provider}DBContext", "Shared${provider}DBContext", "Operations${provider}DBContext")) {
+    foreach ($context in @("Iam${provider}DBContext", "Shared${provider}DBContext", "Operations${provider}DBContext", "Accounting${provider}DBContext")) {
         & dotnet ef database update --project src/Backend/Persistence/LP.Persistence/LP.Persistence.csproj --startup-project src/Backend/Api/LP.Api/LP.Api.csproj --context $context --configuration Release --no-build
         if ($LASTEXITCODE -ne 0) { throw 'Destination schema migration failed.' }
     }
@@ -108,5 +109,6 @@ try {
     $env:ConnectionStrings__IamConnection = $null
     $env:ConnectionStrings__SharedConnection = $null
     $env:ConnectionStrings__OperationsConnection = $null
+    $env:ConnectionStrings__AccountingConnection = $null
     $env:ConnectionStrings__ControlPlaneConnection = $null
 }

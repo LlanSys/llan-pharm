@@ -164,7 +164,7 @@
     [Parameter]
     public IReadOnlyList<MenuResponse> Menus { get; set; } = [];
 
-    private static string ModuleLabel(string? module) => module?.ToLowerInvariant() switch { "iam" => "Identity and Access", "core" => "Core Workspace", "payments" => "Payments", "showcase" => "Showcase", _ => module ?? "" };
+    private static string ModuleLabel(string? module) => module?.ToLowerInvariant() switch { "iam" => "Identity and Access", "core" => "Core Workspace", "payments" => "Payments", "showcase" => "Showcase", "accounting" => "Accounting", _ => module ?? "" };
 
 
     private IReadOnlyList<MenuResponse> ParentOptions =>

@@ -20,6 +20,7 @@ using LP.Infrastructure.Middleware;
 using LP.Persistence.Features.ControlPlane.Extensions;
 using LP.Persistence.Features.Shared.Extensions;
 using LP.Persistence.Features.Operations.Extensions;
+using LP.Persistence.Features.Accounting.Extensions;
 
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -122,6 +123,7 @@ try
     builder.Services.AddStampProvisioningAuthentication(builder.Configuration);
     builder.Services.AddSharedPersistence(builder.Configuration, builder.Environment);
     builder.Services.AddOperationsPersistence(builder.Configuration);
+    builder.Services.AddAccountingPersistence(builder.Configuration);
     builder.Services.AddControlPlanePersistence(builder.Configuration, builder.Environment);
     builder.Services.ConfigureOutBoxMessagingWithGlobalRetry(builder.Configuration);
     builder.Services.AddApiGraphQL();

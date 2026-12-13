@@ -17,7 +17,7 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -134,6 +134,27 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.ToTable("MenuItems", (string)null);
 
                     b.HasData(
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000030"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Books, journals, periods and the trial balance.",
+                            DisplayOrder = 7,
+                            Icon = "AccountBalance",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting",
+                            Placement = "Sidebar",
+                            RequiredModule = "accounting",
+                            RequiredPermissionKey = "accounting.view",
+                            RequiredPermissionKeys = new string[0],
+                            RequiredRoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Title = "Accounting",
+                            Url = "/accounting"
+                        },
                         new
                         {
                             Id = new Guid("0194f706-0000-7000-8000-000000000012"),
@@ -1421,6 +1442,86 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000011"),
+                            Action = "view",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "View books, journals, periods and ledger reports.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.view",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000012"),
+                            Action = "configure",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Set up books, the chart of accounts and posting roles.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.configure",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000013"),
+                            Action = "prepare_journals",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Prepare and discard draft manual and opening journals.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.prepare_journals",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000014"),
+                            Action = "post_journals",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Post and reverse journals that another person prepared.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.post_journals",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000015"),
+                            Action = "manage_periods",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Open fiscal years and close or reopen periods.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.manage_periods",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             Action = "view",
                             Context = "IAM",
@@ -2423,6 +2524,21 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000031"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approved application route.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting",
+                            Label = "Accounting",
+                            PlacementKey = "Sidebar",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001"),
+                            Url = "/accounting"
+                        },
+                        new
+                        {
                             Id = new Guid("0194f706-0000-7000-8000-000000000013"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -2822,6 +2938,58 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000020"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Set up books, accounts and posting roles.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "configure",
+                            Label = "Configure",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000021"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Prepare draft journals for another person to post.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "prepare_journals",
+                            Label = "Prepare journals",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000022"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Post or reverse journals prepared by another person.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "post_journals",
+                            Label = "Post journals",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000023"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Open fiscal years and close or reopen periods.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "manage_periods",
+                            Label = "Manage periods",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("0194f709-0000-7000-8000-000000000020"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -3190,6 +3358,19 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000001"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Books, general ledger, fiscal periods and ledger reports.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "Accounting",
+                            Label = "Accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("018fd81d-2c94-7ad0-a4a3-f1edb9d10103"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -3317,6 +3498,20 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                     b.ToTable("PermissionResources", (string)null);
 
                     b.HasData(
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000002"),
+                            ContextKey = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Books, chart of accounts, journals and periods.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting",
+                            Label = "Accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
                         new
                         {
                             Id = new Guid("0194f706-0000-7000-8000-000000000011"),

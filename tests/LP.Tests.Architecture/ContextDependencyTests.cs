@@ -66,7 +66,8 @@ public sealed class ContextDependencyTests
         ],
         ["ControlPlane"] = [InfrastructureFeatures + "IAM.Authorization.TenantAccountLimitProvider"],
         ["Shared"] = [InfrastructureFeatures + "ControlPlane.Provisioning.TenantDatabaseReadiness"],
-        ["Operations"] = [InfrastructureFeatures + "ControlPlane.Provisioning.TenantDatabaseReadiness"]
+        ["Operations"] = [InfrastructureFeatures + "ControlPlane.Provisioning.TenantDatabaseReadiness"],
+        ["Accounting"] = [InfrastructureFeatures + "ControlPlane.Provisioning.TenantDatabaseReadiness"]
     };
 
     [Fact]

@@ -10,6 +10,7 @@ internal static class IamReferenceDataSeed
     internal static IReadOnlyList<PermissionContext> PermissionContexts =>
     [
         CreateContext("0194f701-0000-7000-8000-000000000005", "Operations", "Pharmacy Operations", "Branches and till enrollment."),
+        CreateContext("0194f710-0000-7000-8000-000000000001", "Accounting", "Accounting", "Books, general ledger, fiscal periods and ledger reports."),
 
 
         CreateContext("018fd81d-2c94-7ad0-a4a3-f1edb9d10103", "IAM", "Identity and Access", "Users, roles, permissions, sessions, and devices."),
@@ -20,6 +21,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionResource> PermissionResources =>
     [
+        CreateResource("0194f710-0000-7000-8000-000000000002", "accounting", "Accounting", "Accounting", "Books, chart of accounts, journals and periods."),
         CreateResource("0194f706-0000-7000-8000-000000000011", "clinical", "Clinical Intake", "Operations", "Patient identity and branch prescription intake."),
         CreateResource("0194f705-0000-7000-8000-000000000011", "professional", "Professional Access", "Operations", "Professional eligibility and reviewed branch policy."),
         CreateResource("0194f702-0000-7000-8000-000000000008", "catalog", "Catalog", "Operations", "Chain catalog stewardship."),
@@ -39,6 +41,10 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<PermissionAction> PermissionActions =>
     [
+        CreateAction("0194f710-0000-7000-8000-000000000020", "configure", "Configure", "Set up books, accounts and posting roles."),
+        CreateAction("0194f710-0000-7000-8000-000000000021", "prepare_journals", "Prepare journals", "Prepare draft journals for another person to post."),
+        CreateAction("0194f710-0000-7000-8000-000000000022", "post_journals", "Post journals", "Post or reverse journals prepared by another person."),
+        CreateAction("0194f710-0000-7000-8000-000000000023", "manage_periods", "Manage periods", "Open fiscal years and close or reopen periods."),
         CreateAction("0194f709-0000-7000-8000-000000000020", "regimen", "Regimen", "Record and view scoped prescription regimens."),
         CreateAction("0194f708-0000-7000-8000-000000000020", "safety", "Safety", "Record and view prescription safety information."),
         CreateAction("0194f707-0000-7000-8000-000000000020", "evidence", "Evidence", "Access protected prescription attachments within a current branch duty."),
@@ -91,6 +97,7 @@ internal static class IamReferenceDataSeed
 
     internal static IReadOnlyList<MenuRoute> MenuRoutes =>
     [
+        CreateRoute("0194f710-0000-7000-8000-000000000031", "accounting", "Accounting", "/accounting", "Sidebar"),
         CreateRoute("0194f706-0000-7000-8000-000000000013", "clinical-intake", "Clinical Intake", "/operations/clinical-intake", "Sidebar"),
         CreateRoute("0194f705-0000-7000-8000-000000000013", "professional-access", "Professional Access", "/operations/professional-access", "Sidebar"),
         CreateRoute("0194f704-0000-7000-8000-000000000010", "offline-staff-access", "Offline Staff Access", "/operations/offline-access", "Sidebar"),

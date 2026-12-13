@@ -25,6 +25,9 @@ using Microsoft.AspNetCore.WebUtilities;
 using OtpNet;
 using LP.Domain.Features.IAM.Menus.Entities;
 using LP.SharedKernel.Features.ControlPlane.Demo;
+using LP.Domain.Features.Accounting.Ledger.Entities;
+using LP.Domain.Features.Accounting.Ledger.Enums;
+using LP.Persistence.Features.Accounting.DataContext;
 using LP.SharedKernel.Features.IAM.Menus.Dtos;
 namespace LP.Tests.Integration.ControlPlane;
 
@@ -307,6 +310,19 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
         {
             scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = customer;
             var db = scope.ServiceProvider.GetRequiredService<IamDBContext>(); Assert.True(await db.NavigationOverrides.AnyAsync(x => x.Title == "Customer dashboard"));
+        }
+        // A second reset must rebuild the same fictional books, not add to them.
+        await Post<bool>(vendor, "/api/v1/control-plane/demo/reset", null);
+        using (var scope = factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = DemoWorkspace.TenantId;
+            var books = scope.ServiceProvider.GetRequiredService<AccountingDBContext>();
+            Assert.Equal(1, await books.Set<AccountingBook>().CountAsync());
+            var journals = await books.Set<Journal>().ToListAsync();
+            Assert.Equal(3, journals.Count(x => x.Status == JournalStatus.Posted));
+            Assert.Single(journals, x => x.Status == JournalStatus.Draft);
+            var posted = journals.Where(x => x.Status == JournalStatus.Posted).SelectMany(x => x.Lines).ToArray();
+            Assert.Equal(posted.Sum(x => x.Debit), posted.Sum(x => x.Credit));
         }
         var fresh = await Post<LoginResponse>(vendor, "/api/v1/control-plane/demo/enter", null); using var freshDemo = Bearer(fresh.Token);
         var restored = await freshDemo.GetFromJsonAsync<AppResponse<PagedResponse<MenuResponse, Guid>>>("/api/v1/iam/admin/menus?pageSize=100"); Assert.Equal("Dashboard", restored!.Data!.Items.Single(x => x.Key == "dashboard").Title);

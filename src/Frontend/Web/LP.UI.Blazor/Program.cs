@@ -66,7 +66,7 @@ builder.Services.AddAuthorizationCore(options =>
                 context.User.FindAll("permission").Select(claim => claim.Value))));
     }
 
-    foreach (var module in new[] { "core", "iam", "payments", "showcase" })
+    foreach (var module in new[] { "core", "iam", "payments", "showcase", "accounting" })
     {
         options.AddPolicy("Module." + module, policy => policy.RequireAuthenticatedUser().RequireClaim("module", module));
     }
@@ -119,6 +119,7 @@ builder.Services.AddScoped<IPaymentCheckoutService, PaymentCheckoutService>();
 builder.Services.AddScoped<IOrgSettingsService, OrgSettingsService>();
 builder.Services.AddScoped<IBranchEnrollmentClient, BranchEnrollmentClient>();
 builder.Services.AddScoped<IStockFoundationClient, StockFoundationClient>();
+builder.Services.AddScoped<LP.UI.Blazor.Features.Accounting.Ledger.Contracts.Interfaces.IAccountingLedgerClient, LP.UI.Blazor.Features.Accounting.Ledger.Services.AccountingLedgerClient>();
 builder.Services.AddScoped<IProfessionalAccessClient, ProfessionalAccessClient>();
 builder.Services.AddScoped<ClinicalIntakeClient>();
 builder.Services.AddScoped<PresentationPreferences>();

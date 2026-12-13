@@ -1,6 +1,7 @@
 using LP.Domain.Features.Operations.Contracts;
 using LP.Persistence.Common.Interceptors;
 using LP.Persistence.Features.Operations.DataContext;
+using LP.Persistence.Features.Operations.Directory;
 using LP.Persistence.Features.Shared.Migrations.Generators;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -25,6 +26,7 @@ public static class OperationsPersistenceDI
             .AddInterceptors(provider.GetRequiredService<TenantConnectionInterceptor>()));
 
         services.AddScoped<IOperationsUnitOfWork, OperationsUnitOfWork>();
+        services.AddScoped<IOperationsDirectory, OperationsDirectory>();
         return services;
     }
 }
