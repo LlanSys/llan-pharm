@@ -1,0 +1,630 @@
+@page "/accounting"
+@attribute [Authorize(Policy = "Page:/accounting")]
+@using LP.SharedKernel.Features.Accounting.Ledger.Dtos
+@using LP.UI.Blazor.Features.Accounting.Ledger.Models
+
+<PageTitle>Accounting | LlanPharm</PageTitle>
+@if (!Ready)
+{
+    <MudAlert Severity="Severity.Warning">Sign in with an enrolled authenticator before using the books of account. <MudLink Href="/iam/security">Account Security</MudLink></MudAlert>
+}
+else
+{
+    <MudPaper Class="poc-panel"
+              Elevation="0">
+        <div class="panel-heading">
+            <h2>Accounting</h2>
+            <div class="d-flex gap-2 align-center">
+                @if (_books.Count > 0)
+                {
+                    <MudSelect T="Guid"
+                               Value="_bookId"
+                               ValueChanged="SelectBookAsync"
+                               Label="Set of Books"
+                               Dense="true"
+                               Margin="Margin.Dense"
+                               Variant="Variant.Outlined"
+                               Style="min-width: 260px">
+                        @foreach (var book in _books)
+                        {
+                            <MudSelectItem Value="@book.Id">@book.Name (@book.Code, @book.Currency)</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+                <MudButton OnClick="LoadAsync"
+                           Disabled="_busy"
+                           StartIcon="@Icons.Material.Filled.Refresh"
+                           Size="Size.Small">Refresh</MudButton>
+            </div>
+        </div>
+        <MudText Typo="Typo.body2"
+                 Class="mb-3">One set of books per legal owner, in its own currency, with calendar-month periods and period 13 for year-end adjustments. Manual journals need a second person to post them; subledgers post through their own documents.</MudText>
+        @if (_message is not null)
+        {
+            <MudAlert Severity="Severity.Info"
+                      Dense="true"
+                      Class="mb-3"
+                      ShowCloseIcon="true"
+                      CloseIconClicked="@(() => _message = null)"
+                      role="status">@_message</MudAlert>
+        }
+
+        @if (Can("accounting.configure") && _owners.Any(owner => owner.BookId is null))
+        {
+            <MudPaper Outlined="true"
+                      Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle2"
+                         Class="mb-2">Open Books for a Legal Owner</MudText>
+                <div class="d-flex flex-wrap gap-3 align-center">
+                    <MudSelect T="Guid"
+                               @bind-Value="_newBookOwnerId"
+                               Label="Legal Owner"
+                               Dense="true"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Style="min-width: 260px">
+                        @foreach (var owner in _owners.Where(owner => owner.BookId is null))
+                        {
+                            <MudSelectItem Value="@owner.Id">@owner.Name (@owner.Code)</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudTextField @bind-Value="_newBookCode"
+                                  Label="Book Code"
+                                  MaxLength="20"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                    <MudNumericField @bind-Value="_newBookYear"
+                                     Label="First Fiscal Year"
+                                     Min="2000"
+                                     Max="2100"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense" />
+                    <MudButton Color="Color.Success"
+                               Variant="Variant.Filled"
+                               StartIcon="@Icons.Material.Filled.Save"
+                               Disabled="@(_busy || _newBookOwnerId == Guid.Empty || string.IsNullOrWhiteSpace(_newBookCode))"
+                               OnClick="CreateBookAsync">Save</MudButton>
+                </div>
+                <MudText Typo="Typo.caption">The pharmacy chart of accounts, posting roles and the first year's 13 periods are created with the books.</MudText>
+            </MudPaper>
+        }
+
+        @if (_books.Count == 0)
+        {
+            <MudText Class="mt-2">No set of books yet. A legal owner with branches is set up under Catalog &amp; Stock.</MudText>
+        }
+        else
+        {
+            @if (_action is not null)
+        {
+            <MudPaper Outlined="true"
+                      Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle2"
+                         Class="mb-2">@_action.Title</MudText>
+                <div class="d-flex flex-wrap gap-3 align-center">
+                    @if (_action.NeedsDate)
+                    {
+                        <MudDatePicker @bind-Date="_actionDate"
+                                       Label="Reversal Date"
+                                       DateFormat="yyyy-MM-dd"
+                                       Margin="Margin.Dense"
+                                       Variant="Variant.Outlined"
+                                       Style="max-width: 180px" />
+                    }
+                    <MudTextField @bind-Value="_actionReason"
+                                  Label="Reason"
+                                  MaxLength="240"
+                                  Margin="Margin.Dense"
+                                  Variant="Variant.Outlined"
+                                  Style="min-width: 360px" />
+                    <CancelButton OnClick="@(() => _action = null)" />
+                    <MudButton Color="Color.Primary"
+                               Variant="Variant.Filled"
+                               Disabled="@(_busy || string.IsNullOrWhiteSpace(_actionReason))"
+                               OnClick="ConfirmActionAsync">@_action.Confirm</MudButton>
+                </div>
+            </MudPaper>
+        }
+
+            <MudTabs Elevation="0"
+                     KeepPanelsAlive="false"
+                     @bind-ActivePanelIndex="_tab">
+                <MudTabPanel Text="Journals">
+                    <div class="d-flex justify-space-between align-center mb-2 flex-wrap gap-2">
+                        <MudSelect T="string"
+                                   Value="_status"
+                                   ValueChanged="StatusAsync"
+                                   Label="Status"
+                                   Dense="true"
+                                   Margin="Margin.Dense"
+                                   Variant="Variant.Outlined"
+                                   Style="max-width: 200px">
+                            <MudSelectItem Value="@("")">All</MudSelectItem>
+                            <MudSelectItem Value="@("Draft")">Draft</MudSelectItem>
+                            <MudSelectItem Value="@("Posted")">Posted</MudSelectItem>
+                            <MudSelectItem Value="@("Discarded")">Discarded</MudSelectItem>
+                        </MudSelect>
+                        @if (Can("accounting.prepare_journals") && !_drafting)
+                        {
+                            <MudButton Color="Color.Primary"
+                                       Variant="Variant.Filled"
+                                       StartIcon="@Icons.Material.Filled.Add"
+                                       Size="Size.Small"
+                                       OnClick="StartJournal">Add Journal</MudButton>
+                        }
+                    </div>
+
+                    @if (_drafting)
+                    {
+                        <MudPaper Outlined="true"
+                                  Class="pa-3 mb-3">
+                            <div class="d-flex flex-wrap gap-3">
+                                <MudSelect T="string"
+                                           @bind-Value="_kind"
+                                           Label="Kind"
+                                           Dense="true"
+                                           Margin="Margin.Dense"
+                                           Variant="Variant.Outlined"
+                                           Style="max-width: 180px">
+                                    <MudSelectItem Value="@("Manual")">Manual</MudSelectItem>
+                                    <MudSelectItem Value="@("Opening")">Opening Balances</MudSelectItem>
+                                </MudSelect>
+                                <MudDatePicker @bind-Date="_journalDate"
+                                               Label="Transaction Date"
+                                               Margin="Margin.Dense"
+                                               Variant="Variant.Outlined"
+                                               DateFormat="yyyy-MM-dd"
+                                               Style="max-width: 180px" />
+                                <MudCheckBox @bind-Value="_adjustment"
+                                             Label="Year-End Adjustment (Period 13)" />
+                                <MudTextField @bind-Value="_narration"
+                                              Label="Narration"
+                                              MaxLength="240"
+                                              Margin="Margin.Dense"
+                                              Variant="Variant.Outlined"
+                                              Style="min-width: 320px" />
+                            </div>
+                            <div class="st-table-scroll mt-2">
+                                <MudSimpleTable Dense="true"
+                                                Bordered="true"
+                                                Style="--st-table-min-width: 900px">
+                                    <thead>
+                                        <tr><th>Account</th><th>Branch</th><th>Debit</th><th>Credit</th><th>Line Narration</th><th></th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var line in _lines)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <MudSelect T="Guid"
+                                                               @bind-Value="line.AccountId"
+                                                               Dense="true"
+                                                               Margin="Margin.Dense"
+                                                               AnchorOrigin="Origin.BottomCenter">
+                                                        @foreach (var account in PostableManual)
+                                                        {
+                                                            <MudSelectItem Value="@account.Id">@account.Code @account.Name</MudSelectItem>
+                                                        }
+                                                    </MudSelect>
+                                                </td>
+                                                <td>
+                                                    <MudSelect T="Guid?"
+                                                               @bind-Value="line.BranchId"
+                                                               Dense="true"
+                                                               Margin="Margin.Dense"
+                                                               Clearable="true">
+                                                        @foreach (var branch in _branches.Where(branch => branch.IsActive))
+                                                        {
+                                                            <MudSelectItem T="Guid?"
+                                                                           Value="@branch.Id">@branch.Name</MudSelectItem>
+                                                        }
+                                                    </MudSelect>
+                                                </td>
+                                                <td><MudNumericField @bind-Value="line.Debit" Min="0m" Format="N2" Margin="Margin.Dense" HideSpinButtons="true" /></td>
+                                                <td><MudNumericField @bind-Value="line.Credit" Min="0m" Format="N2" Margin="Margin.Dense" HideSpinButtons="true" /></td>
+                                                <td><MudTextField @bind-Value="line.Narration" MaxLength="240" Margin="Margin.Dense" /></td>
+                                                <td>
+                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                                   Color="Color.Error"
+                                                                   Size="Size.Small"
+                                                                   aria-label="Remove Line"
+                                                                   Disabled="@(_lines.Count <= 2)"
+                                                                   OnClick="@(() => _lines.Remove(line))" />
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <td colspan="2"><strong>Totals</strong>@if (DraftDifference != 0m)
+                                                {
+                                                    <MudText Typo="Typo.caption"
+                                                             Color="Color.Error">Out of balance by @Money(Math.Abs(DraftDifference))</MudText>
+                                                }
+                                            </td>
+                                            <td><strong>@Money(_lines.Sum(line => line.Debit))</strong></td>
+                                            <td><strong>@Money(_lines.Sum(line => line.Credit))</strong></td>
+                                            <td colspan="2"></td>
+                                        </tr>
+                                    </tfoot>
+                                </MudSimpleTable>
+                            </div>
+                            <div class="d-flex gap-2 mt-2">
+                                <MudButton StartIcon="@Icons.Material.Filled.Add"
+                                           Size="Size.Small"
+                                           OnClick="@(() => _lines.Add(new JournalLineDraft()))">Add Line</MudButton>
+                                <MudSpacer />
+                                <CancelButton OnClick="@(() => _drafting = false)" />
+                                <MudButton Color="Color.Success"
+                                           Variant="Variant.Filled"
+                                           StartIcon="@Icons.Material.Filled.Save"
+                                           Disabled="@(_busy || DraftDifference != 0m || string.IsNullOrWhiteSpace(_narration))"
+                                           OnClick="SaveJournalAsync">Save Draft</MudButton>
+                            </div>
+                            <MudText Typo="Typo.caption">Control accounts (receivables, payables, inventory, VAT) are kept by their subledgers and are not offered here.</MudText>
+                        </MudPaper>
+                    }
+
+                    <div class="st-table-scroll">
+                        <MudTable Items="_journals"
+                                  Loading="_busy"
+                                  Dense="true"
+                                  Hover="true"
+                                  Bordered="true"
+                                  Elevation="0"
+                                  Breakpoint="Breakpoint.None"
+                                  Style="--st-table-min-width: 1000px">
+                            <HeaderContent>
+                                <MudTh>No.</MudTh>
+                                <MudTh>Date</MudTh>
+                                <MudTh>Posted In</MudTh>
+                                <MudTh>Source</MudTh>
+                                <MudTh>Narration</MudTh>
+                                <MudTh Style="text-align: right">Amount</MudTh>
+                                <MudTh>Status</MudTh>
+                                <MudTh Class="table-actions-heading">Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="No.">@(context.Number?.ToString(Culture) ?? "—")</MudTd>
+                                <MudTd DataLabel="Date">@context.TransactionDate.ToString("yyyy-MM-dd", Culture)</MudTd>
+                                <MudTd DataLabel="Posted In">@(context.PostingDate?.ToString("yyyy-MM-dd", Culture) ?? "—")@if (context.IsLate)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">Late</MudChip>
+                                    }@if (context.IsAdjustment)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Info">P13</MudChip>
+                                    }
+                                </MudTd>
+                                <MudTd DataLabel="Source">@context.SourceKind</MudTd>
+                                <MudTd DataLabel="Narration">@context.Narration</MudTd>
+                                <MudTd DataLabel="Amount"
+                                       Style="text-align: right">@Money(context.Total)</MudTd>
+                                <MudTd DataLabel="Status">
+                                    <MudChip T="string"
+                                             Size="Size.Small"
+                                             Variant="Variant.Text"
+                                             Color="@StatusColor(context)">@StatusText(context)</MudChip>
+                                </MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <TableRowActions CanView="true"
+                                                     OnView="@(() => ViewJournalAsync(context.Id))"
+                                                     CanEdit="false"
+                                                     CanDelete="@(context.Status == "Draft" && Can("accounting.prepare_journals"))"
+                                                     OnDelete="@(() => DiscardAsync(context))"
+                                                     ExtraActions="@JournalActions(context)"
+                                                     OnExtraAction="@(action => JournalActionAsync(context, action))" />
+                                </MudTd>
+                            </RowTemplate>
+                            <ChildRowContent>
+                                @if (_openJournal?.Summary.Id == context.Id)
+                                {
+                                    <MudTr>
+                                        <td colspan="8"
+                                            class="pa-2">
+                                            <MudSimpleTable Dense="true"
+                                                            Bordered="true">
+                                                <thead><tr><th>#</th><th>Account</th><th>Branch</th><th style="text-align: right">Debit</th><th style="text-align: right">Credit</th><th>Narration</th></tr></thead>
+                                                <tbody>
+                                                    @foreach (var line in _openJournal.Lines)
+                                                    {
+                                                        <tr>
+                                                            <td>@line.LineNumber</td>
+                                                            <td>@line.AccountCode @line.AccountName</td>
+                                                            <td>@BranchName(line.BranchId)</td>
+                                                            <td style="text-align: right">@(line.Debit == 0m ? "" : Money(line.Debit))</td>
+                                                            <td style="text-align: right">@(line.Credit == 0m ? "" : Money(line.Credit))</td>
+                                                            <td>@line.Narration</td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </MudSimpleTable>
+                                            <MudText Typo="Typo.caption">Prepared by @_openJournal.Summary.CreatedBy@(_openJournal.Summary.PostedBy is null ? "" : $"; posted by {_openJournal.Summary.PostedBy}")</MudText>
+                                        </td>
+                                    </MudTr>
+                                }
+                            </ChildRowContent>
+                            <NoRecordsContent>
+                                <MudText>No journals match this filter.</MudText>
+                            </NoRecordsContent>
+                            <PagerContent>
+                                <div class="d-flex justify-space-between align-center pa-3">
+                                    <MudText Typo="Typo.caption">Page @(_journalPage + 1)</MudText>
+                                    <div>
+                                        <MudButton Size="Size.Small"
+                                                   Disabled="@(_busy || _journalPage == 0)"
+                                                   OnClick="@(() => JournalPageAsync(-1))">Previous</MudButton>
+                                        <MudButton Size="Size.Small"
+                                                   Disabled="@(_busy || !_moreJournals)"
+                                                   OnClick="@(() => JournalPageAsync(1))">Next</MudButton>
+                                    </div>
+                                </div>
+                            </PagerContent>
+                        </MudTable>
+                    </div>
+                </MudTabPanel>
+
+                <MudTabPanel Text="Trial Balance">
+                    <div class="d-flex flex-wrap gap-3 align-center mb-2">
+                        <MudDatePicker @bind-Date="_from" Label="From" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 170px" />
+                        <MudDatePicker @bind-Date="_to" Label="To" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 170px" />
+                        <MudSelect T="Guid?" @bind-Value="_reportBranchId" Label="Branch" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 240px">
+                            @foreach (var branch in _branches)
+                            {
+                                <MudSelectItem T="Guid?" Value="@branch.Id">@branch.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="_busy" OnClick="TrialBalanceAsync">Run</MudButton>
+                    </div>
+                    @if (_reportBranchId is not null)
+                    {
+                        <MudText Typo="Typo.caption"
+                                 Class="mb-2">A branch view shows only branch-tagged lines, so it need not balance. Balance-sheet accounts kept for the whole legal owner are left out.</MudText>
+                    }
+                    @if (_trialBalance is not null)
+                    {
+                        <div class="st-table-scroll">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 900px">
+                                <thead>
+                                    <tr>
+                                        <th>Account</th><th>Type</th>
+                                        <th style="text-align: right">Opening Dr</th><th style="text-align: right">Opening Cr</th>
+                                        <th style="text-align: right">Period Dr</th><th style="text-align: right">Period Cr</th>
+                                        <th style="text-align: right">Closing Dr</th><th style="text-align: right">Closing Cr</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in _trialBalance.Rows)
+                                    {
+                                        <tr>
+                                            <td><MudLink OnClick="@(() => EnquireAsync(row.AccountId))">@row.Code @row.Name</MudLink></td>
+                                            <td>@row.Type</td>
+                                            <td style="text-align: right">@Blank(row.OpeningDebit)</td><td style="text-align: right">@Blank(row.OpeningCredit)</td>
+                                            <td style="text-align: right">@Blank(row.MovementDebit)</td><td style="text-align: right">@Blank(row.MovementCredit)</td>
+                                            <td style="text-align: right">@Blank(row.ClosingDebit)</td><td style="text-align: right">@Blank(row.ClosingCredit)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="6"><strong>Totals</strong>@if (_trialBalance.BranchId is null && _trialBalance.TotalClosingDebit != _trialBalance.TotalClosingCredit)
+                                            {
+                                                <MudText Typo="Typo.caption" Color="Color.Error">The books do not balance. Report this to support.</MudText>
+                                            }
+                                        </td>
+                                        <td style="text-align: right"><strong>@Money(_trialBalance.TotalClosingDebit)</strong></td>
+                                        <td style="text-align: right"><strong>@Money(_trialBalance.TotalClosingCredit)</strong></td>
+                                    </tr>
+                                </tfoot>
+                            </MudSimpleTable>
+                        </div>
+                    }
+                </MudTabPanel>
+
+                <MudTabPanel Text="Account Enquiry">
+                    <div class="d-flex flex-wrap gap-3 align-center mb-2">
+                        <MudSelect T="Guid" @bind-Value="_enquiryAccountId" Label="Account" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 300px">
+                            @foreach (var account in _accounts.Where(account => !account.IsHeader))
+                            {
+                                <MudSelectItem Value="@account.Id">@account.Code @account.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudDatePicker @bind-Date="_from" Label="From" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 170px" />
+                        <MudDatePicker @bind-Date="_to" Label="To" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 170px" />
+                        <MudSelect T="Guid?" @bind-Value="_reportBranchId" Label="Branch" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 240px">
+                            @foreach (var branch in _branches)
+                            {
+                                <MudSelectItem T="Guid?" Value="@branch.Id">@branch.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="@(_busy || _enquiryAccountId == Guid.Empty)" OnClick="LedgerAsync">Run</MudButton>
+                    </div>
+                    @if (_ledger is not null)
+                    {
+                        <MudText Typo="Typo.body2" Class="mb-2">@_ledger.Code @_ledger.Name: opening balance @Signed(_ledger.OpeningBalance), closing balance @Signed(_ledger.ClosingBalance) (debit positive).</MudText>
+                        @if (_ledger.Truncated)
+                        {
+                            <MudText Typo="Typo.caption" Class="mb-2">Only the first 500 lines are shown. Narrow the dates to see the rest; the closing balance covers the whole range.</MudText>
+                        }
+                        <div class="st-table-scroll">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 900px">
+                                <thead>
+                                    <tr><th>Posted</th><th>Date</th><th>No.</th><th>Narration</th><th>Branch</th><th style="text-align: right">Debit</th><th style="text-align: right">Credit</th><th style="text-align: right">Balance</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in _ledger.Rows)
+                                    {
+                                        <tr>
+                                            <td>@row.PostingDate.ToString("yyyy-MM-dd", Culture)</td>
+                                            <td>@row.TransactionDate.ToString("yyyy-MM-dd", Culture)</td>
+                                            <td>@row.Number</td>
+                                            <td>@row.Narration</td>
+                                            <td>@BranchName(row.BranchId)</td>
+                                            <td style="text-align: right">@Blank(row.Debit)</td>
+                                            <td style="text-align: right">@Blank(row.Credit)</td>
+                                            <td style="text-align: right">@Signed(row.Balance)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    }
+                </MudTabPanel>
+
+                <MudTabPanel Text="Chart Of Accounts">
+                    @if (Can("accounting.configure"))
+                    {
+                        <MudPaper Outlined="true" Class="pa-3 mb-3">
+                            <MudText Typo="Typo.subtitle2" Class="mb-2">@(_editAccountId is null ? "Add Account" : "Edit Account")</MudText>
+                            <div class="d-flex flex-wrap gap-3 align-center">
+                                @if (_editAccountId is null)
+                                {
+                                    <MudTextField @bind-Value="_accountCode" Label="Code" MaxLength="20" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 120px" />
+                                    <MudSelect T="string" @bind-Value="_accountType" Label="Type" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px">
+                                        @foreach (var type in AccountTypes)
+                                        {
+                                            <MudSelectItem Value="@type">@type</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                    <MudSelect T="Guid?" @bind-Value="_accountParentId" Label="Parent Header" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 220px">
+                                        @foreach (var header in _accounts.Where(account => account.IsHeader && account.Type == _accountType))
+                                        {
+                                            <MudSelectItem T="Guid?" Value="@header.Id">@header.Code @header.Name</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                    <MudCheckBox @bind-Value="_accountIsHeader" Label="Header" />
+                                }
+                                <MudTextField @bind-Value="_accountName" Label="Name" MaxLength="120" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 260px" />
+                                <MudCheckBox @bind-Value="_accountRequiresBranch" Label="Branch Required" Disabled="_accountIsHeader" />
+                                @if (_editAccountId is not null)
+                                {
+                                    <MudCheckBox @bind-Value="_accountActive" Label="Active" />
+                                    <CancelButton OnClick="ClearAccountForm" />
+                                }
+                                <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save"
+                                           Disabled="@(_busy || string.IsNullOrWhiteSpace(_accountName) || (_editAccountId is null && string.IsNullOrWhiteSpace(_accountCode)))"
+                                           OnClick="SaveAccountAsync">Save</MudButton>
+                            </div>
+                        </MudPaper>
+                    }
+                    <div class="st-table-scroll">
+                        <MudTable Items="_accounts" Dense="true" Hover="true" Bordered="true" Elevation="0" Breakpoint="Breakpoint.None" Style="--st-table-min-width: 900px">
+                            <HeaderContent>
+                                <MudTh>Code</MudTh><MudTh>Name</MudTh><MudTh>Type</MudTh><MudTh>Kind</MudTh><MudTh>Branch</MudTh><MudTh>Status</MudTh>
+                                <MudTh Class="table-actions-heading">Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Code">@context.Code</MudTd>
+                                <MudTd DataLabel="Name">@if (context.IsHeader)
+                                    {
+                                        <strong>@context.Name</strong>
+                                    }
+                                    else
+                                    {
+                                        <span class="pl-4">@context.Name</span>
+                                    }
+                                </MudTd>
+                                <MudTd DataLabel="Type">@context.Type</MudTd>
+                                <MudTd DataLabel="Kind">@(context.IsHeader ? "Header" : context.IsControl ? "Control" : context.SystemKey is not null ? "System" : "Posting")</MudTd>
+                                <MudTd DataLabel="Branch">@(context.RequiresBranch ? "Required" : "")</MudTd>
+                                <MudTd DataLabel="Status">
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@(context.IsActive ? Color.Success : Color.Default)">@(context.IsActive ? "Active" : "Inactive")</MudChip>
+                                </MudTd>
+                                <MudTd DataLabel="Actions">
+                                    <TableRowActions CanView="true"
+                                                     OnView="@(() => EnquireAsync(context.Id))"
+                                                     CanEdit="@Can("accounting.configure")"
+                                                     OnEdit="@(() => EditAccount(context))"
+                                                     CanDelete="false" />
+                                </MudTd>
+                            </RowTemplate>
+                            <PagerContent>
+                                <div class="pa-3"><MudText Typo="Typo.caption">@_accounts.Count Accounts</MudText></div>
+                            </PagerContent>
+                        </MudTable>
+                    </div>
+
+                    <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Posting Roles</MudText>
+                    <MudText Typo="Typo.caption" Class="mb-2">Subledgers post to roles, never to account codes. Change which account a role uses here.</MudText>
+                    <div class="st-table-scroll">
+                        <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 600px">
+                            <thead><tr><th>Role</th><th>Account</th></tr></thead>
+                            <tbody>
+                                @foreach (var role in _roles)
+                                {
+                                    <tr>
+                                        <td>@role.Role</td>
+                                        <td>
+                                            @if (Can("accounting.configure"))
+                                            {
+                                                <MudSelect T="Guid" Value="role.AccountId" ValueChanged="@(id => SetRoleAsync(role.Role, id))" Dense="true" Margin="Margin.Dense">
+                                                    @foreach (var account in _accounts.Where(account => !account.IsHeader && account.IsActive))
+                                                    {
+                                                        <MudSelectItem Value="@account.Id">@account.Code @account.Name</MudSelectItem>
+                                                    }
+                                                </MudSelect>
+                                            }
+                                            else
+                                            {
+                                                @($"{role.AccountCode} {role.AccountName}")
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </div>
+                </MudTabPanel>
+
+                <MudTabPanel Text="Periods">
+                    @if (Can("accounting.manage_periods"))
+                    {
+                        <div class="d-flex justify-end mb-2">
+                            <MudButton Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add"
+                                       Disabled="_busy" OnClick="OpenNextYearAsync">Open Fiscal Year @NextYear</MudButton>
+                        </div>
+                    }
+                    <div class="st-table-scroll">
+                        <MudTable Items="_periods" Dense="true" Hover="true" Bordered="true" Elevation="0" Breakpoint="Breakpoint.None" Style="--st-table-min-width: 800px">
+                            <HeaderContent>
+                                <MudTh>Year</MudTh><MudTh>Period</MudTh><MudTh>From</MudTh><MudTh>To</MudTh><MudTh>Status</MudTh><MudTh>History</MudTh>
+                                <MudTh Class="table-actions-heading">Actions</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Year">@context.Year</MudTd>
+                                <MudTd DataLabel="Period">@(context.Number == 13 ? "13 (Adjustments)" : context.Number.ToString(Culture))</MudTd>
+                                <MudTd DataLabel="From">@context.StartDate.ToString("yyyy-MM-dd", Culture)</MudTd>
+                                <MudTd DataLabel="To">@context.EndDate.ToString("yyyy-MM-dd", Culture)</MudTd>
+                                <MudTd DataLabel="Status">
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@(context.Status == "Open" ? Color.Success : Color.Default)">@context.Status</MudChip>
+                                </MudTd>
+                                <MudTd DataLabel="History">
+                                    @if (context.ReopenReason is not null)
+                                    {
+                                        <MudText Typo="Typo.caption">Reopened: @context.ReopenReason</MudText>
+                                    }
+                                    else if (context.ClosedBy is not null)
+                                    {
+                                        <MudText Typo="Typo.caption">Closed @context.ClosedAt?.ToString("yyyy-MM-dd", Culture)</MudText>
+                                    }
+                                </MudTd>
+                                <MudTd DataLabel="Actions">
+                                    @if (Can("accounting.manage_periods"))
+                                    {
+                                        @if (context.Status == "Open")
+                                        {
+                                            <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => ClosePeriodAsync(context))">Close</MudButton>
+                                        }
+                                        else if (context.Status == "Closed")
+                                        {
+                                            <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => AskReopen(context))">Reopen</MudButton>
+                                        }
+                                    }
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
+                </MudTabPanel>
+            </MudTabs>
+        }
+    </MudPaper>
+}

@@ -68,6 +68,11 @@ internal static class PermissionSeed
         Create("0194f707-0000-7000-8000-000000000001", "Operations", "clinical", "evidence", "Manage protected prescription attachments and download clean files within an assigned branch."),
         Create("0194f708-0000-7000-8000-000000000001", "Operations", "clinical", "safety", "Record and view private prescription safety information within a current branch duty."),
         Create("0194f709-0000-7000-8000-000000000001", "Operations", "clinical", "regimen", "Record and view structured prescription regimens and quantity explanations within a current branch duty."),
+        Create("0194f710-0000-7000-8000-000000000011", "Accounting", "accounting", "view", "View books, journals, periods and ledger reports."),
+        Create("0194f710-0000-7000-8000-000000000012", "Accounting", "accounting", "configure", "Set up books, the chart of accounts and posting roles."),
+        Create("0194f710-0000-7000-8000-000000000013", "Accounting", "accounting", "prepare_journals", "Prepare and discard draft manual and opening journals."),
+        Create("0194f710-0000-7000-8000-000000000014", "Accounting", "accounting", "post_journals", "Post and reverse journals that another person prepared."),
+        Create("0194f710-0000-7000-8000-000000000015", "Accounting", "accounting", "manage_periods", "Open fiscal years and close or reopen periods."),
         .. PlatformItems
     ];
 
@@ -109,7 +114,7 @@ internal static class PermissionSeed
     private static Permission Create(string id, string context, string resource, string action, string description)
     {
         var permission = Permission.Create(context, resource, action, description, context == "ControlPlane" ? "00000000-0000-0000-0000-000000000001" : "System");
-        permission.SetModule(context == "Operations" ? "core" : resource == "payments" ? "payments" : "iam");
+        permission.SetModule(context switch { "Operations" => "core", "Accounting" => "accounting", _ => resource == "payments" ? "payments" : "iam" });
         permission.Id = Guid.Parse(id);
         permission.TenantId = SeedTenantId;
         permission.CreatedAt = SeedCreatedAt;

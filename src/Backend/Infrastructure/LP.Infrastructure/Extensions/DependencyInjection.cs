@@ -195,6 +195,9 @@ public static class DependencyInjection
         services.AddScoped<WorkspaceTenantOverride>();
         services.AddScoped<IWorkspaceTenantOverride>(provider => provider.GetRequiredService<WorkspaceTenantOverride>());
         services.AddScoped<IDemoFixture, NavigationDemoFixture>();
+        // Order matters: the accounting demo books belong to the legal owner and branches the operations fixture ensures.
+        services.AddScoped<IDemoFixture, LP.Infrastructure.Features.Operations.Demo.OperationsDemoFixture>();
+        services.AddScoped<IDemoFixture, LP.Infrastructure.Features.Accounting.Demo.AccountingDemoFixture>();
         services.AddScoped<ISupportSessionGuard, SupportSessionGuard>();
         services.AddScoped<ITenantWorkspaceProvisioner, TenantWorkspaceProvisioner>();
         services.AddScoped<IWorkspaceAdministratorAccess, WorkspaceAdministratorAccess>();

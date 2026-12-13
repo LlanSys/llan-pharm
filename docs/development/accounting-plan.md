@@ -57,7 +57,8 @@ data design for SRS-FIN-06/07. Design source:
   to accounts through mappings, validates and posts. Every later phase and module uses this contract.
 - Ledger configuration (chart, mappings, tax, periods, bank accounts) lives in LlanPharm's own **Admin Center**; daily
   work (journals, payables, receivables, bank, reports) lives in a **Finance** navigation group. Nothing goes into
-  StarterTemplate.
+  StarterTemplate. *Phase 1 as built:* one `/accounting` page holds both, with configuration tabs gated by
+  `accounting.configure`; the split happens when payables and bank screens arrive.
 
 ### Ledger rules (all phases)
 
@@ -85,6 +86,8 @@ updated; a development record under `docs/development/`; fictional data in the D
 
 ### Phase 1: Ledger core
 
+Status: built on `feat/accounting-ledger-core`; see the [development record](accounting-ledger-core.md).
+
 - Account types Asset, Liability, Equity, Income, Expense with normal balances; code, name, optional parent (headers
   take no postings), active/inactive, control flag, branch-required flag.
 - A seeded **pharmacy chart template**, applied per legal owner on request and then editable:
@@ -108,8 +111,8 @@ updated; a development record under `docs/development/`; fictional data in the D
 - **Opening balances**: a reviewed opening journal against opening balance equity (SRS-PUR-07, ledger side).
 - Reports: trial balance (opening, movement, closing) for a legal owner or one branch; account enquiry with running
   balance.
-- Permissions: `accounting.view`, `accounting.configure`, `accounting.journal.prepare`, `accounting.journal.post`,
-  `accounting.period.manage`.
+- Permissions: `accounting.view`, `accounting.configure`, `accounting.prepare_journals`, `accounting.post_journals`,
+  `accounting.manage_periods` (permission keys take one action word, so the dotted names first proposed changed).
 - Demo: fictional legal owner with two branches, template chart, an opening journal and two manual journals.
 
 ### Phase 2: Stock valuation and postings

@@ -592,6 +592,26 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                     b.HasData(
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000030"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 7,
+                            Icon = "AccountBalance",
+                            IsActive = true,
+                            Key = "accounting",
+                            Kind = 0,
+                            ModuleKey = "accounting",
+                            Path = "/accounting",
+                            PermissionKeys = new[] { "accounting.view" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = true,
+                            Title = "Accounting",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("0194f706-0000-7000-8000-000000000012"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -1818,6 +1838,106 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000011"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.view",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "View books, journals, periods and ledger reports.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000012"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.configure",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Set up books, the chart of accounts and posting roles.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000013"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.prepare_journals",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Prepare and discard draft manual and opening journals.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000014"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.post_journals",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Post and reverse journals that another person prepared.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000015"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.manage_periods",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Open fiscal years and close or reopen periods.",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -2036,6 +2156,26 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             ShowInNavigation = false,
                             Title = "Pharmacy Professional",
                             Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000040"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accountant",
+                            Kind = 2,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new[] { "accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Accountant",
+                            Version = 1
                         });
                 });
 
@@ -2149,6 +2289,19 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             IsRetired = false,
                             Key = "Payments",
                             Name = "Payments",
+                            RowVersion = new byte[0]
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000041"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DependencyKeys = new[] { "core" },
+                            Description = "Books, general ledger, fiscal periods and ledger reports.",
+                            IsActive = true,
+                            IsRetired = false,
+                            Key = "Accounting",
+                            Name = "Accounting",
                             RowVersion = new byte[0]
                         });
                 });
