@@ -106,7 +106,8 @@ public sealed class AccountingTenantIsolationTests(LlanPharmWebApplicationFactor
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await data.Approver.PostAsync(Root + $"journals/{manual}/post", null)).StatusCode);
 
         var request = new PostingRequest(data.OwnerId, "TestSale", "SALE-1", Date(1, 15), "Late branch sale",
-            [new PostingLine("cash-on-hand", data.BranchA, 116m, 0m, null), new PostingLine("vat-output", null, 0m, 16m, null),
+            // No VAT line: since M13.3 a VAT line must carry the tax of a taxed line (AccountingVatTests covers taxed sales).
+            [new PostingLine("cash-on-hand", data.BranchA, 100m, 0m, null),
              new PostingLine("cost-of-sales", data.BranchA, 60m, 0m, null), new PostingLine("inventory", data.BranchA, 0m, 60m, null),
              new PostingLine("retained-earnings", null, 0m, 100m, "Fixture balancing line")]);
         var first = await Submit(data.Tenant, request);

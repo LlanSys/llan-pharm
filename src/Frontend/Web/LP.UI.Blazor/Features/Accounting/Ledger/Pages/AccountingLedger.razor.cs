@@ -169,6 +169,7 @@ public partial class AccountingLedger : IDisposable
         await LoadJournalsAsync();
         await LoadStockPostingsAsync();
         await LoadWriteDownsAsync();
+        await LoadTaxAsync();
     }
 
     private async Task LoadJournalsAsync()

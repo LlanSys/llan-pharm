@@ -4,6 +4,7 @@ using System.Text;
 using LP.Domain.Features.Accounting.Contracts;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
+using LP.Domain.Features.Accounting.Tax.Entities;
 using LP.Domain.Shared.Contracts.Repositories;
 using LP.Persistence.Common;
 using LP.Persistence.Common.Repositories;
@@ -31,6 +32,11 @@ public sealed class AccountingUnitOfWork(AccountingDBContext db, IPublisher publ
     public IRepository<StockTransitLot> TransitLots { get; } = new Repository<StockTransitLot>(db);
     public IRepository<StockWriteDown> WriteDowns { get; } = new Repository<StockWriteDown>(db);
     public IRepository<StockFeedCursor> StockFeedCursors { get; } = new Repository<StockFeedCursor>(db);
+    public IRepository<TaxCode> TaxCodes { get; } = new Repository<TaxCode>(db);
+    public IRepository<TaxRate> TaxRates { get; } = new Repository<TaxRate>(db);
+    public IRepository<ProductTaxClass> ProductTaxClasses { get; } = new Repository<ProductTaxClass>(db);
+    public IRepository<VatSettlement> VatSettlements { get; } = new Repository<VatSettlement>(db);
+    public IRepository<VatAdjustment> VatAdjustments { get; } = new Repository<VatAdjustment>(db);
 
     public Task LockStockValuationAsync(CancellationToken cancellationToken)
     {

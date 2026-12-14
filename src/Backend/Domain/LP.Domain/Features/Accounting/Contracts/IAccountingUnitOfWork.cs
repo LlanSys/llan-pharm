@@ -1,5 +1,6 @@
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
+using LP.Domain.Features.Accounting.Tax.Entities;
 using LP.Domain.Shared.Contracts;
 using LP.Domain.Shared.Contracts.Repositories;
 
@@ -68,6 +69,31 @@ public interface IAccountingUnitOfWork : ITransactionalUnitOfWork
     }
 
     IRepository<StockFeedCursor> StockFeedCursors
+    {
+        get;
+    }
+
+    IRepository<TaxCode> TaxCodes
+    {
+        get;
+    }
+
+    IRepository<TaxRate> TaxRates
+    {
+        get;
+    }
+
+    IRepository<ProductTaxClass> ProductTaxClasses
+    {
+        get;
+    }
+
+    IRepository<VatSettlement> VatSettlements
+    {
+        get;
+    }
+
+    IRepository<VatAdjustment> VatAdjustments
     {
         get;
     }

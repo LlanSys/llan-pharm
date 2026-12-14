@@ -19,6 +19,10 @@ public static class PostingRoles
     public const string VatInput = "vat-input";
     public const string VatOutput = "vat-output";
     public const string VatPayable = "vat-payable";
+    public const string SalesStandardRated = "sales-standard-rated";
+    public const string SalesZeroRated = "sales-zero-rated";
+    public const string SalesExempt = "sales-exempt";
+    public const string SalesNonMedicine = "sales-non-medicine";
     public const string TradeReceivables = "trade-receivables";
     public const string SchemeReceivables = "scheme-receivables";
     public const string CustomerDeposits = "customer-deposits";
@@ -31,7 +35,7 @@ public static class PostingRoles
     [
         OpeningBalanceEquity, RetainedEarnings, CurrentYearEarnings, Inventory, InventoryInTransit, CostOfSales, StockLossExpiry,
         StockLossDamage, StockLossTheft, StockWriteDown, StocktakeVariance, TradePayables, GoodsReceivedNotInvoiced,
-        VatInput, VatOutput, VatPayable, TradeReceivables, SchemeReceivables, CustomerDeposits, CashOnHand,
+        VatInput, VatOutput, VatPayable, SalesStandardRated, SalesZeroRated, SalesExempt, SalesNonMedicine, TradeReceivables, SchemeReceivables, CustomerDeposits, CashOnHand,
         MpesaTillClearing, CardClearing, BankCharges
     ];
 }
