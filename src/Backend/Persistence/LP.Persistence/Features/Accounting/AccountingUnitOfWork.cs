@@ -40,19 +40,29 @@ public sealed class AccountingUnitOfWork(AccountingDBContext db, IPublisher publ
 
     public Task LockStockValuationAsync(CancellationToken cancellationToken)
     {
-        return LockAsync($"LP:Accounting:{db.CurrentTenantId:D}:stock-valuation", cancellationToken);
+        return LockStockValuationAsync(db, cancellationToken);
+    }
+
+    /// <summary>
+    /// Takes the workspace's stock-valuation lock inside the context's open transaction. Anything that rewrites the stock queue
+    /// outside this unit of work (the demo reset) takes it too, so it never interleaves with a posting run.
+    /// </summary>
+    public static Task LockStockValuationAsync(AccountingDBContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return LockAsync(context, $"LP:Accounting:{context.CurrentTenantId:D}:stock-valuation", cancellationToken);
     }
 
     public Task LockBookAsync(Guid bookId, CancellationToken cancellationToken)
     {
         // A transaction-owned lock per tenant and book keeps journal numbers gapless and period changes serialized.
-        return LockAsync($"LP:Accounting:{db.CurrentTenantId:D}:{bookId:D}", cancellationToken);
+        return LockAsync(db, $"LP:Accounting:{db.CurrentTenantId:D}:{bookId:D}", cancellationToken);
     }
 
-    private async Task LockAsync(string name, CancellationToken cancellationToken)
+    private static async Task LockAsync(AccountingDBContext context, string name, CancellationToken cancellationToken)
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(name));
         var key = BinaryPrimitives.ReadInt64LittleEndian(bytes);
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken).ConfigureAwait(false);
+        await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken).ConfigureAwait(false);
     }
 }

@@ -10,6 +10,7 @@ using LP.Domain.Features.Accounting.Tax.Entities;
 using LP.Domain.Features.Operations.Contracts;
 using LP.Domain.Shared.Contracts.Common;
 using LP.Infrastructure.Features.Operations.Demo;
+using LP.Persistence.Features.Accounting;
 using LP.Persistence.Features.Accounting.DataContext;
 using LP.SharedKernel.Features.ControlPlane.Demo;
 using MediatR;
@@ -55,6 +56,8 @@ internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperat
         {
             // One transaction, so the deferred balance check sees whole journals removed rather than journals without lines.
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            // The stock posting worker runs every minute; holding its lock keeps a run from interleaving with the rebuild.
+            await AccountingUnitOfWork.LockStockValuationAsync(context, cancellationToken).ConfigureAwait(false);
             await context.Set<VatAdjustment>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<VatSettlement>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<ProductTaxClass>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
