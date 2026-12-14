@@ -30,6 +30,7 @@ using LP.Domain.Features.Accounting.Ledger.Enums;
 using LP.Domain.Features.Accounting.Stock.Entities;
 using LP.Domain.Features.Accounting.Stock.Enums;
 using LP.Persistence.Features.Accounting.DataContext;
+using LP.Persistence.Features.Operations.DataContext;
 using LP.SharedKernel.Features.IAM.Menus.Dtos;
 namespace LP.Tests.Integration.ControlPlane;
 
@@ -329,6 +330,9 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
             Assert.Single(await books.Set<StockWriteDown>().ToListAsync(), x => x.Status == WriteDownStatus.Draft);
             var posted = journals.Where(x => x.Status == JournalStatus.Posted).SelectMany(x => x.Lines).ToArray();
             Assert.Equal(posted.Sum(x => x.Debit), posted.Sum(x => x.Credit));
+            // The stock feed reads events by time; the demo documents must not share one, or their order is left to chance.
+            var events = await scope.ServiceProvider.GetRequiredService<OperationsDBContext>().InventoryEvents.Select(x => x.CreatedAt).ToListAsync();
+            Assert.Equal(events.Count, events.Distinct().Count());
         }
         var fresh = await Post<LoginResponse>(vendor, "/api/v1/control-plane/demo/enter", null); using var freshDemo = Bearer(fresh.Token);
         var restored = await freshDemo.GetFromJsonAsync<AppResponse<PagedResponse<MenuResponse, Guid>>>("/api/v1/iam/admin/menus?pageSize=100"); Assert.Equal("Dashboard", restored!.Data!.Items.Single(x => x.Key == "dashboard").Title);

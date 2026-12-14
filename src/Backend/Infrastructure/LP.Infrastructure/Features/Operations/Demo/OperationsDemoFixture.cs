@@ -84,12 +84,18 @@ internal sealed class OperationsDemoFixture(OperationsDBContext context, ICurren
         var sanitiserNew = Batch(owner, sanitiser, "HS-5620", today.AddMonths(18));
         var balances = new Dictionary<(Guid, Guid), StockBalance>();
 
+        // One save per document, as the posting handler does: the save stamps each inventory event's CreatedAt, and the
+        // Accounting stock feed reads events in that order. Saved together they would share one timestamp, and the feed's
+        // tie-break (event id, random within a millisecond) could queue the expiry before the openings it draws from.
         Post(owner, westShelf, "Opening", "DEMO-OPEN-WESTGATE", "Opening count from the prior system (fictional)", null, balances, now,
             (orsBatch, ors, 400, 18.50m), (thermometerBatch, thermometer, 40, 650m), (sanitiserBatch, sanitiser, 120, 240m));
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         Post(owner, riverShelf, "Opening", "DEMO-OPEN-RIVERSIDE", "Opening count from the prior system (fictional)", null, balances, now,
             (orsBatch, ors, 200, 18.50m), (thermometerBatch, thermometer, 15, 650m), (sanitiserBatch, sanitiser, 60, 240m));
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         Post(owner, riverShelf, "Receipt", "DEMO-GRN-0001", "Delivery note DN-7731 from a fictional supplier", null, balances, now,
             (sanitiserNew, sanitiser, 48, 255m));
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         Post(owner, westShelf, "Adjustment", "DEMO-ADJ-0001", "Sachets past their use-by date removed from the shelf",
             StockAdjustmentReasonCodes.Expiry, balances, now, (orsBatch, ors, -30, 0m));
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
