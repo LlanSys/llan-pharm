@@ -45,8 +45,11 @@ internal sealed class LiveAuthorityMiddleware(RequestDelegate next)
                         select role;
 
             var access = await modules.GetAsync(cancellationToken).ConfigureAwait(false);
-            var enabledModules = access.Modules.ToArray();
-            var availableRoles = roles.Where(role => role.ModuleKey == null || enabledModules.Contains(role.ModuleKey));
+            // Module keys are case-insensitive (tenant assignments use "Accounting", role templates "accounting"),
+            // but this filter runs in PostgreSQL, where = ANY is case-sensitive, so both sides are lower-cased
+            // (ToLower becomes SQL lower(); ToLowerInvariant has no translation).
+            var enabledModules = access.Modules.Select(module => module.ToLowerInvariant()).ToArray();
+            var availableRoles = roles.Where(role => role.ModuleKey == null || enabledModules.Contains(role.ModuleKey.ToLower()));
             var roleNames = await availableRoles.Select(role => role.Name!)
                 .ToArrayAsync(cancellationToken).ConfigureAwait(false);
             var rolePermissions = from role in availableRoles

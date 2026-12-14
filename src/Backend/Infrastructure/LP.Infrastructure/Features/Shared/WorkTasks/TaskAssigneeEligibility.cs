@@ -46,7 +46,8 @@ internal sealed class TaskAssigneeEligibility(IamDBContext iam, ICurrentTenantPr
             var access = await modules.GetAsync(cancellationToken).ConfigureAwait(false);
 
             if (definition.RequiredPermissions.Any(key => !access.PermissionRegistered(key) || !access.PermissionAvailable(key))) return [];
-            var enabled = access.Modules.ToArray();
+            // Lower-cased on both sides: module keys are case-insensitive, but this filter runs in PostgreSQL.
+            var enabled = access.Modules.Select(module => module.ToLowerInvariant()).ToArray();
 
             foreach (var permission in definition.RequiredPermissions)
             {
@@ -56,7 +57,7 @@ internal sealed class TaskAssigneeEligibility(IamDBContext iam, ICurrentTenantPr
                         join role in iam.Roles.IgnoreQueryFilters() on membership.RoleId equals role.Id
                         join claim in iam.RoleClaims on role.Id equals claim.RoleId
                         where membership.UserId == user.Id && role.TenantId == owner && !role.IsDeleted && role.Name != null
-                            && (role.ModuleKey == null || enabled.Contains(role.ModuleKey))
+                            && (role.ModuleKey == null || enabled.Contains(role.ModuleKey.ToLower()))
                             && claim.ClaimType == "permission" && claim.ClaimValue == permission
                         select claim.Id).Any());
             }

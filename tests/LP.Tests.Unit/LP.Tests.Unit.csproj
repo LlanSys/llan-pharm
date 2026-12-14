@@ -44,6 +44,7 @@
   <ItemGroup>
     <Compile Include="../../src/Frontend/Web/LP.UI.Blazor/Features/Shared/OrgSettings/PresentationPreferences.cs" Link="PresentationPreferences.cs" />
     <Compile Include="../../src/Frontend/Web/LP.UI.Blazor/Features/IAM/Users/Utilities/OrganizationBranding.cs" Link="OrganizationBranding.cs" />
+    <Compile Include="../../src/Frontend/Web/LP.UI.Blazor/Features/IAM/Permissions/Utilities/PermissionCatalogue.cs" Link="PermissionCatalogue.cs" />
     <Using Include="Xunit" />
   </ItemGroup>
 
