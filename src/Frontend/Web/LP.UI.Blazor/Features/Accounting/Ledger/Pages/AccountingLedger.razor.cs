@@ -437,10 +437,43 @@ public partial class AccountingLedger : IDisposable
         });
     }
 
-    private async Task SetRoleAsync(string role, Guid accountId)
+    private async Task SetRoleAsync(string role, Guid? chosen)
     {
+        if (chosen is not { } accountId)
+        {
+            return;
+        }
+
         await WriteAsync(() => Api.PutAsync($"books/{_bookId:D}/posting-roles", new SetPostingRoleRequest(role, accountId), _lifetime.Token),
             "The posting role now uses the chosen account for new postings.", _ => LoadBookAsync());
+    }
+
+    private async Task CompleteRolesAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var result = await Api.PostForAsync<PostingRoleTemplateResponse>($"books/{_bookId:D}/posting-roles/complete", null, _lifetime.Token);
+
+            if (!Accept(result) || result.Data is not { } done)
+            {
+                return;
+            }
+
+            var parts = new List<string> { $"Mapped {done.Mapped.Count} posting role(s) from the pharmacy chart." };
+
+            if (done.AccountsCreated.Count > 0)
+            {
+                parts.Add($"Added account(s): {string.Join(", ", done.AccountsCreated)}.");
+            }
+
+            if (done.Skipped.Count > 0)
+            {
+                parts.Add($"Left for you to map: {string.Join(" ", done.Skipped)}");
+            }
+
+            _message = string.Join(" ", parts);
+            await LoadBookAsync();
+        });
     }
 
     private bool Range(out DateOnly from, out DateOnly to)

@@ -89,6 +89,13 @@ public sealed class AccountingLedgerController(ISender sender) : BaseController
         return HandleResponse(await sender.Send(new SetPostingRoleCommand(bookId, request), ct).ConfigureAwait(false));
     }
 
+    [HttpPost("books/{bookId:guid}/posting-roles/complete")]
+    [RequirePermission("accounting.configure")]
+    public async Task<IActionResult> CompletePostingRoles(Guid bookId, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new CompletePostingRolesCommand(bookId), ct).ConfigureAwait(false));
+    }
+
     [HttpGet("books/{bookId:guid}/periods")]
     [RequirePermission("accounting.view")]
     public async Task<IActionResult> Periods(Guid bookId, CancellationToken ct)

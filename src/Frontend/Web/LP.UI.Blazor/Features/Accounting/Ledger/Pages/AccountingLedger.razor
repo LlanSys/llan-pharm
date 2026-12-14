@@ -205,7 +205,7 @@ else
                                                                AnchorOrigin="Origin.BottomCenter">
                                                         @foreach (var account in PostableManual)
                                                         {
-                                                            <MudSelectItem Value="@account.Id">@account.Code @account.Name</MudSelectItem>
+                                                            <MudSelectItem T="Guid?" Value="@account.Id">@account.Code @account.Name</MudSelectItem>
                                                         }
                                                     </MudSelect>
                                                 </td>
@@ -547,6 +547,18 @@ else
 
                     <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Posting Roles</MudText>
                     <MudText Typo="Typo.caption" Class="mb-2">Subledgers post to roles, never to account codes. Change which account a role uses here.</MudText>
+                    @if (_roles.Any(role => role.AccountId is null))
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">
+                            @_roles.Count(role => role.AccountId is null) posting role(s) have no account, so postings that use them fail.
+                            This happens to books opened before the role existed.
+                            @if (Can("accounting.configure"))
+                            {
+                                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Class="ml-2" Disabled="_busy"
+                                           OnClick="CompleteRolesAsync">Map Missing Roles From The Pharmacy Chart</MudButton>
+                            }
+                        </MudAlert>
+                    }
                     <div class="st-table-scroll">
                         <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 600px">
                             <thead><tr><th>Role</th><th>Account</th></tr></thead>
@@ -554,20 +566,27 @@ else
                                 @foreach (var role in _roles)
                                 {
                                     <tr>
-                                        <td>@role.Role</td>
+                                        <td>
+                                            @role.Role
+                                            @if (role.AccountId is null)
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-2">Not mapped</MudChip>
+                                            }
+                                        </td>
                                         <td>
                                             @if (Can("accounting.configure"))
                                             {
-                                                <MudSelect T="Guid" Value="role.AccountId" ValueChanged="@(id => SetRoleAsync(role.Role, id))" Dense="true" Margin="Margin.Dense">
+                                                <MudSelect T="Guid?" Value="role.AccountId" ValueChanged="@(id => SetRoleAsync(role.Role, id))" Dense="true" Margin="Margin.Dense"
+                                                           Placeholder="@(role.TemplateAccountCode is null ? "Choose an account" : $"Choose an account (chart uses {role.TemplateAccountCode})")">
                                                     @foreach (var account in _accounts.Where(account => !account.IsHeader && account.IsActive))
                                                     {
-                                                        <MudSelectItem Value="@account.Id">@account.Code @account.Name</MudSelectItem>
+                                                        <MudSelectItem T="Guid?" Value="@account.Id">@account.Code @account.Name</MudSelectItem>
                                                     }
                                                 </MudSelect>
                                             }
                                             else
                                             {
-                                                @($"{role.AccountCode} {role.AccountName}")
+                                                @(role.AccountId is null ? "Not mapped" : $"{role.AccountCode} {role.AccountName}")
                                             }
                                         </td>
                                     </tr>

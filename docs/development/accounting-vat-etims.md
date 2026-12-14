@@ -211,7 +211,9 @@ browser against the local stack.
   - supplier invoices carrying the supplier's eTIMS number (Phase 4 / M12);
   - sales invoices and credit notes with fiscal references, and live submission (M10, then the eTIMS integration);
   - a VAT return-filing format.
-- **Existing books:**
-  - they need the new sales roles mapped (the Chart of Accounts tab lists only mapped roles);
-  - from Phase 2, they also need the 1320 in-transit mapping.
+- **Existing books:** closed by the hardening change after this phase. The Chart of Accounts tab now lists every posting
+  role, flags the unmapped ones, and offers **Map Missing Roles From The Pharmacy Chart**
+  (`POST books/{id}/posting-roles/complete`, `accounting.configure`). It maps each unmapped role to the chart's account,
+  adds that account when the book lacks it (1320 for books opened before Phase 2), never changes a mapped role, and
+  leaves a role for a person when its chart account is inactive, a heading or of another type.
 - **Browser check:** the three tabs have not yet been exercised against the local stack.

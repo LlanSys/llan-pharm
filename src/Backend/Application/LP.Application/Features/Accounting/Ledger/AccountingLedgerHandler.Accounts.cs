@@ -95,14 +95,87 @@ internal sealed partial class AccountingLedgerHandler
 
     public async Task<AppResponse<IReadOnlyList<PostingRoleResponse>>> Handle(GetPostingRolesQuery request, CancellationToken ct)
     {
-        var mappings = await unit.PostingRoles.ListAsync(query => query.Where(mapping => mapping.BookId == request.BookId), ct).ConfigureAwait(false);
-        var accounts = await AccountsAsync(request.BookId, mappings.Select(mapping => mapping.AccountId), ct).ConfigureAwait(false);
-        IReadOnlyList<PostingRoleResponse> rows = mappings
-            .OrderBy(mapping => mapping.Role, StringComparer.Ordinal)
-            .Select(mapping => new PostingRoleResponse(mapping.Id, mapping.Role, mapping.AccountId, accounts[mapping.AccountId].Code,
-                accounts[mapping.AccountId].Name))
+        if (!await unit.Books.AnyAsync(book => book.Id == request.BookId, ct).ConfigureAwait(false))
+        {
+            return AppResponses.Failure<IReadOnlyList<PostingRoleResponse>>("Set of books not found.");
+        }
+
+        var mappings = (await unit.PostingRoles.ListAsync(query => query.Where(mapping => mapping.BookId == request.BookId), ct).ConfigureAwait(false))
+            .ToDictionary(mapping => mapping.Role, StringComparer.Ordinal);
+        var accounts = await AccountsAsync(request.BookId, mappings.Values.Select(mapping => mapping.AccountId), ct).ConfigureAwait(false);
+        // Every role is listed, mapped or not, so a book opened before a role existed shows the gap instead of hiding it.
+        IReadOnlyList<PostingRoleResponse> rows = PostingRoles.All.Union(mappings.Keys, StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .Select(role => mappings.TryGetValue(role, out var mapping)
+                ? new PostingRoleResponse(mapping.Id, role, mapping.AccountId, accounts[mapping.AccountId].Code, accounts[mapping.AccountId].Name,
+                    TemplateAccount(role)?.Code)
+                : new PostingRoleResponse(null, role, null, null, null, TemplateAccount(role)?.Code))
             .ToArray();
         return AppResponses.Success(rows);
+    }
+
+    public Task<AppResponse<PostingRoleTemplateResponse>> Handle(CompletePostingRolesCommand request, CancellationToken ct)
+    {
+        return unit.ExecuteInTransactionAsync(async () =>
+        {
+            await unit.LockBookAsync(request.BookId, ct).ConfigureAwait(false);
+
+            if (await BookAsync(request.BookId, ct).ConfigureAwait(false) is null)
+            {
+                return AppResponses.Failure<PostingRoleTemplateResponse>("Set of books not found.");
+            }
+
+            var mapped = (await unit.PostingRoles.ListAsync(query => query.Where(mapping => mapping.BookId == request.BookId), ct).ConfigureAwait(false))
+                .Select(mapping => mapping.Role).ToHashSet(StringComparer.Ordinal);
+            var accounts = (await unit.Accounts.ListAsync(query => query.Where(account => account.BookId == request.BookId), ct).ConfigureAwait(false))
+                .ToDictionary(account => account.Code, StringComparer.Ordinal);
+            List<string> done = [], created = [], skipped = [];
+
+            foreach (var role in PostingRoles.All.Where(role => !mapped.Contains(role)))
+            {
+                var template = TemplateAccount(role);
+
+                if (template is null)
+                {
+                    skipped.Add($"{role}: the pharmacy chart has no account for this role; map it yourself.");
+                    continue;
+                }
+
+                if (!accounts.TryGetValue(template.Code, out var account))
+                {
+                    if (template.ParentCode is not null && (!accounts.TryGetValue(template.ParentCode, out var parent) || !parent.IsHeader))
+                    {
+                        skipped.Add($"{role}: account {template.Code} is missing and its heading {template.ParentCode} is not in this chart.");
+                        continue;
+                    }
+
+                    account = new LedgerAccount(request.BookId, template.Code, template.Name, template.Type,
+                        template.ParentCode is null ? null : accounts[template.ParentCode].Id, template.IsHeader, template.IsControl,
+                        template.RequiresBranch, template.SystemKey, Actor) { TenantId = tenant.TenantId };
+                    await unit.Accounts.CreateAsync(account, ct).ConfigureAwait(false);
+                    accounts.Add(account.Code, account);
+                    created.Add($"{account.Code} {account.Name}");
+                }
+                else if (!account.AcceptsPostings || account.Type != template.Type)
+                {
+                    // An account the owner has changed is theirs: never repurpose it.
+                    skipped.Add($"{role}: account {account.Code} is inactive, a heading or of another type; map the role yourself.");
+                    continue;
+                }
+
+                await unit.PostingRoles.CreateAsync(new PostingRoleMapping(request.BookId, role, account.Id, Actor) { TenantId = tenant.TenantId }, ct)
+                    .ConfigureAwait(false);
+                done.Add(role);
+            }
+
+            await unit.CompleteAsync(ct).ConfigureAwait(false);
+            return AppResponses.Success(new PostingRoleTemplateResponse(done, created, skipped));
+        }, ct);
+    }
+
+    private static ChartTemplateAccount? TemplateAccount(string role)
+    {
+        return PharmacyChartTemplate.Accounts.FirstOrDefault(account => account.Role == role);
     }
 
     public Task<AppResponse<Guid>> Handle(SetPostingRoleCommand request, CancellationToken ct)
