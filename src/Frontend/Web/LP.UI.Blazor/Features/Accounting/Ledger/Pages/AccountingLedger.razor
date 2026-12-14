@@ -128,9 +128,20 @@ else
             </MudPaper>
         }
 
-            <MudTabs Elevation="0"
+            @* Areas keep each tab strip short enough to show whole; a later phase adds its own area (Payables, Cash and Bank). *@
+            <MudToggleGroup T="string" Value="_area" ValueChanged="SelectArea" SelectionMode="SelectionMode.SingleSelection"
+                            Color="Color.Primary" Size="Size.Small" Class="mb-2" Style="max-width: 420px" aria-label="Accounting area">
+                <MudToggleItem Value="@LedgerArea" Text="Ledger" />
+                <MudToggleItem Value="@StockArea" Text="Stock" />
+                <MudToggleItem Value="@TaxArea" Text="Tax and VAT" />
+            </MudToggleGroup>
+            <MudTabs @key="_area"
+                     Elevation="0"
+                     MinimumTabWidth="0px"
                      KeepPanelsAlive="false"
                      @bind-ActivePanelIndex="_tab">
+                @if (_area == LedgerArea)
+                {
                 <MudTabPanel Text="Journals">
                     <div class="d-flex justify-space-between align-center mb-2 flex-wrap gap-2">
                         <MudSelect T="string"
@@ -645,6 +656,9 @@ else
                         </MudTable>
                     </div>
                 </MudTabPanel>
+                }
+                @if (_area == StockArea)
+                {
                 <MudTabPanel Text="Stock Postings">
                     <MudText Typo="Typo.body2"
                              Class="mb-2">Committed stock work from Catalog &amp; Stock enters the ledger here, in the order it happened. Pending items wait their turn; a failed item says why and blocks later items for the same product until it is fixed. Offline consumption is valued now and posts its cost with the sale once sales are built.</MudText>
@@ -904,6 +918,9 @@ else
                     }
                 </MudTabPanel>
 
+                }
+                @if (_area == TaxArea)
+                {
                 <MudTabPanel Text="Tax Codes">
                     <MudText Typo="Typo.body2"
                              Class="mb-2">Each set of books keeps its own tax codes. A rate is never edited: a change is a new rate from a later date, so lines already posted keep the rate they were taxed at. The KRA eTIMS tax type of each code stays unconfirmed until the tax owner checks it against the eTIMS specification.</MudText>
@@ -1261,6 +1278,7 @@ else
                         </div>
                     }
                 </MudTabPanel>
+                }
             </MudTabs>
         }
     </MudPaper>
