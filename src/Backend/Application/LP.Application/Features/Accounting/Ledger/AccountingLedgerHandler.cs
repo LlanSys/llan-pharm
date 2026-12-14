@@ -30,6 +30,7 @@ internal sealed partial class AccountingLedgerHandler(
     IRequestHandler<CreateAccountCommand, AppResponse<Guid>>,
     IRequestHandler<UpdateAccountCommand, AppResponse<Guid>>,
     IRequestHandler<GetPostingRolesQuery, AppResponse<IReadOnlyList<PostingRoleResponse>>>,
+    IRequestHandler<CompletePostingRolesCommand, AppResponse<PostingRoleTemplateResponse>>,
     IRequestHandler<SetPostingRoleCommand, AppResponse<Guid>>,
     IRequestHandler<GetPeriodsQuery, AppResponse<IReadOnlyList<PeriodResponse>>>,
     IRequestHandler<OpenFiscalYearCommand, AppResponse<Guid>>,
