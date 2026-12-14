@@ -1210,3 +1210,23 @@ html.app-starting, html.app-starting * { cursor: progress !important; }
 .auth-brand-name-placeholder { display: block; width: 10rem; height: 1rem; border-radius: .25rem; }
 
 .sign-in-card .auth-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+
+/* Tabs that wrap onto a second row instead of scrolling: a scrolling strip cuts the tab at its edge.
+   Use with HideSlider="true"; the active tab is underlined here instead. */
+.st-wrapping-tabs .mud-tabs-scroll-button {
+    display: none;
+}
+
+.st-wrapping-tabs .mud-tabs-tabbar-content,
+.st-wrapping-tabs .mud-tabs-tabbar-wrapper {
+    width: 100%;
+}
+
+.st-wrapping-tabs .mud-tabs-tabbar-wrapper {
+    flex-wrap: wrap;
+    transform: none !important;
+}
+
+.st-wrapping-tabs .mud-tab.mud-tab-active {
+    box-shadow: inset 0 -2px 0 var(--mud-palette-primary);
+}
