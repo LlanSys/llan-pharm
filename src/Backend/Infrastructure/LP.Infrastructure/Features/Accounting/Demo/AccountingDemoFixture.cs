@@ -1,26 +1,30 @@
 using LP.Application.Features.Accounting.Ledger;
+using LP.Application.Features.Accounting.Stock;
 using LP.Application.Features.ControlPlane.Demo;
 using LP.Domain.Features.Accounting.Ledger;
 using LP.Domain.Features.Accounting.Ledger.Entities;
+using LP.Domain.Features.Accounting.Stock.Entities;
 using LP.Domain.Features.Operations.Contracts;
 using LP.Domain.Shared.Contracts.Common;
 using LP.Infrastructure.Features.Operations.Demo;
 using LP.Persistence.Features.Accounting.DataContext;
 using LP.SharedKernel.Features.ControlPlane.Demo;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace LP.Infrastructure.Features.Accounting.Demo;
 
 /// <summary>
 /// Rebuilds the demo workspace's books from nothing: the pharmacy chart, this year's periods, a posted opening balance, two posted
-/// branch journals and one draft waiting for a second person. Every figure is fictional. Runs after <see cref="OperationsDemoFixture"/>.
+/// branch journals and one draft waiting for a second person. The demo stock is then valued and posted through the real posting
+/// queue, and a draft write-down waits for a second person. Every figure is fictional. Runs after <see cref="OperationsDemoFixture"/>.
 /// </summary>
 internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperationsDirectory directory, ICurrentTenantProvider tenant,
-    TimeProvider clock) : IDemoFixture
+    TimeProvider clock, ISender sender) : IDemoFixture
 {
     private const string Poster = "demo-finance-manager";
 
-    public int Version => 1;
+    public int Version => 2;
 
     public async Task ResetAsync(CancellationToken cancellationToken)
     {
@@ -47,6 +51,12 @@ internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperat
         {
             // One transaction, so the deferred balance check sees whole journals removed rather than journals without lines.
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<StockWriteDown>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<StockPostingLine>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<StockPostingItem>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<ProductValuation>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<StockTransitLot>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<StockFeedCursor>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<JournalLine>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<Journal>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<PostingRoleMapping>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
@@ -85,6 +95,26 @@ internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperat
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }).ConfigureAwait(false);
+
+        // The demo stock enters the ledger the way every workspace's stock does: through the posting queue.
+        var run = await sender.Send(new ProcessStockPostingsCommand(), cancellationToken).ConfigureAwait(false);
+
+        if (!run.IsSuccess)
+        {
+            throw new InvalidOperationException("The demo stock postings could not run.");
+        }
+
+        var book = await context.Set<AccountingBook>().SingleAsync(item => item.LegalOwnerId == owner.Id, cancellationToken).ConfigureAwait(false);
+        var expiring = await context.Set<ProductValuation>()
+            .FirstOrDefaultAsync(item => item.LegalOwnerId == owner.Id && item.Product.StartsWith("DEMO-ORS") && item.Quantity > 0, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (expiring is not null)
+        {
+            context.Add(new StockWriteDown(book.Id, owner.Id, branches[1].Id, expiring.ProductId, expiring.Product, 450m, today,
+                "Sachets expiring within two months; supplier will not take them back (fictional)", "demo-accountant") { TenantId = tenant.TenantId });
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private Journal Draft(LedgerSetup setup, string kind, DateOnly date, string narration,

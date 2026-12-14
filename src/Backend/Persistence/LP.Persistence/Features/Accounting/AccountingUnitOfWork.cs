@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using LP.Domain.Features.Accounting.Contracts;
 using LP.Domain.Features.Accounting.Ledger.Entities;
+using LP.Domain.Features.Accounting.Stock.Entities;
 using LP.Domain.Shared.Contracts.Repositories;
 using LP.Persistence.Common;
 using LP.Persistence.Common.Repositories;
@@ -24,11 +25,27 @@ public sealed class AccountingUnitOfWork(AccountingDBContext db, IPublisher publ
     public IRepository<Journal> Journals { get; } = new Repository<Journal>(db);
     public IRepository<JournalLine> JournalLines { get; } = new Repository<JournalLine>(db);
     public IRepository<PostingRoleMapping> PostingRoles { get; } = new Repository<PostingRoleMapping>(db);
+    public IRepository<StockPostingItem> StockPostings { get; } = new Repository<StockPostingItem>(db);
+    public IRepository<StockPostingLine> StockPostingLines { get; } = new Repository<StockPostingLine>(db);
+    public IRepository<ProductValuation> ProductValuations { get; } = new Repository<ProductValuation>(db);
+    public IRepository<StockTransitLot> TransitLots { get; } = new Repository<StockTransitLot>(db);
+    public IRepository<StockWriteDown> WriteDowns { get; } = new Repository<StockWriteDown>(db);
+    public IRepository<StockFeedCursor> StockFeedCursors { get; } = new Repository<StockFeedCursor>(db);
 
-    public async Task LockBookAsync(Guid bookId, CancellationToken cancellationToken)
+    public Task LockStockValuationAsync(CancellationToken cancellationToken)
+    {
+        return LockAsync($"LP:Accounting:{db.CurrentTenantId:D}:stock-valuation", cancellationToken);
+    }
+
+    public Task LockBookAsync(Guid bookId, CancellationToken cancellationToken)
     {
         // A transaction-owned lock per tenant and book keeps journal numbers gapless and period changes serialized.
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes($"LP:Accounting:{db.CurrentTenantId:D}:{bookId:D}"));
+        return LockAsync($"LP:Accounting:{db.CurrentTenantId:D}:{bookId:D}", cancellationToken);
+    }
+
+    private async Task LockAsync(string name, CancellationToken cancellationToken)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(name));
         var key = BinaryPrimitives.ReadInt64LittleEndian(bytes);
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken).ConfigureAwait(false);
     }

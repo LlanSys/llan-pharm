@@ -29,6 +29,7 @@ internal static class PharmacyChartTemplate
         new("1220", "Insurance and scheme receivables", Asset, "1200", IsControl: true, Role: PostingRoles.SchemeReceivables),
         new("1300", "Inventory", Asset, "1000", IsHeader: true),
         new("1310", "Inventory", Asset, "1300", IsControl: true, RequiresBranch: true, Role: PostingRoles.Inventory),
+        new("1320", "Stock in transit", Asset, "1300", IsControl: true, Role: PostingRoles.InventoryInTransit),
         new("1400", "Tax and prepayments", Asset, "1000", IsHeader: true),
         new("1410", "VAT input", Asset, "1400", IsControl: true, Role: PostingRoles.VatInput),
         new("1420", "Prepayments", Asset, "1400"),

@@ -1,6 +1,6 @@
 # Accounting module plan (M13)
 
-Status: **plan approved by the owner on 12 December 2026; Phase 1 not started.** Scope is accounting only: no payroll
+Status: **plan approved by the owner on 12 December 2026; Phase 1 merged; Phase 2 built** (see the phase sections). Scope is accounting only: no payroll
 and no HR. Engineering verification is not accountant or tax certification; named accountant and tax-owner review
 remains a separate acceptance gate before live use or filing.
 
@@ -116,6 +116,11 @@ Status: built on `feat/accounting-ledger-core`; see the [development record](acc
 - Demo: fictional legal owner with two branches, template chart, an opening journal and two manual journals.
 
 ### Phase 2: Stock valuation and postings
+
+Status: built on `feat/accounting-stock-valuation`; see the [development record](accounting-stock-valuation.md). Decided
+while building: adjustments carry a required reason code that picks the loss account; NRV write-downs are maker-checker
+in Accounting; transfers post through a new stock-in-transit account (1320) because issue and receipt are separate
+events; offline consumption is valued and held, posting with the sale in M10; receipts credit GRNI until payables exist.
 
 - **Posting queue** with statuses Pending, Posted, Failed (sanitized reason), Ignored-by-policy, and retry. Finance →
   Posting Exceptions shows Pending and Failed items (AT-FIN-03). A missing mapping, a closed period or an unknown cost

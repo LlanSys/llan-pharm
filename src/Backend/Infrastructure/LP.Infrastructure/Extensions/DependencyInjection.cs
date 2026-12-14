@@ -177,6 +177,8 @@ public static class DependencyInjection
         services.AddScoped<WorkTaskSourceQuery>();
         services.AddScoped<TaskAssigneeEligibility>();
         services.AddHostedService<WorkTaskReconciliationWorker>();
+        services.AddScoped<LP.Application.Features.ControlPlane.Tenants.Contracts.IHostedWorkspaceDirectory, LP.Infrastructure.Features.ControlPlane.Provisioning.HostedWorkspaceDirectory>();
+        services.AddHostedService<LP.Infrastructure.Features.Accounting.Stock.StockPostingWorker>();
         services.AddScoped<IKycEvidenceService, KycEvidenceService>();
         services.AddScoped<IValidator<ReviewKycDocumentRequest>, ReviewKycDocumentRequestValidator>();
         services.AddScoped<IValidator<PublishKycRetentionPolicyRequest>, PublishKycRetentionPolicyRequestValidator>();

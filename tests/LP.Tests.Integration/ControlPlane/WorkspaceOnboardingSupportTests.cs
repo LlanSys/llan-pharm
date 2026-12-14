@@ -27,6 +27,8 @@ using LP.Domain.Features.IAM.Menus.Entities;
 using LP.SharedKernel.Features.ControlPlane.Demo;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Ledger.Enums;
+using LP.Domain.Features.Accounting.Stock.Entities;
+using LP.Domain.Features.Accounting.Stock.Enums;
 using LP.Persistence.Features.Accounting.DataContext;
 using LP.SharedKernel.Features.IAM.Menus.Dtos;
 namespace LP.Tests.Integration.ControlPlane;
@@ -319,8 +321,12 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
             var books = scope.ServiceProvider.GetRequiredService<AccountingDBContext>();
             Assert.Equal(1, await books.Set<AccountingBook>().CountAsync());
             var journals = await books.Set<Journal>().ToListAsync();
-            Assert.Equal(3, journals.Count(x => x.Status == JournalStatus.Posted));
+            // Three demo journals from the books, plus four stock journals: two openings, a receipt and an expiry.
+            string[] stock = ["OpeningStock", "StockReceipt", "StockAdjustment"];
+            Assert.Equal(3, journals.Count(x => x.Status == JournalStatus.Posted && !stock.Contains(x.SourceKind)));
+            Assert.Equal(4, journals.Count(x => x.Status == JournalStatus.Posted && stock.Contains(x.SourceKind)));
             Assert.Single(journals, x => x.Status == JournalStatus.Draft);
+            Assert.Single(await books.Set<StockWriteDown>().ToListAsync(), x => x.Status == WriteDownStatus.Draft);
             var posted = journals.Where(x => x.Status == JournalStatus.Posted).SelectMany(x => x.Lines).ToArray();
             Assert.Equal(posted.Sum(x => x.Debit), posted.Sum(x => x.Credit));
         }

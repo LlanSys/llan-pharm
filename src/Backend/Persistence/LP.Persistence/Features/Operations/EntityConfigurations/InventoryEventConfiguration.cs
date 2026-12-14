@@ -20,6 +20,8 @@ internal sealed class InventoryEventConfiguration : IEntityTypeConfiguration<Inv
         builder.Property(item => item.Reference).HasMaxLength(100);
         builder.HasIndex(item => new { item.TenantId, item.Kind, item.SourceId, item.Reference })
             .IsUnique().HasFilter("\"Reference\" IS NOT NULL");
+        // The ledger's stock feed reads events in recording order.
+        builder.HasIndex(item => new { item.TenantId, item.CreatedAt });
 
         builder.Property(item => item.Canonical).HasMaxLength(200000);
     }

@@ -21,6 +21,11 @@ internal sealed class AccountingLedgerClient(IBackendApiClient api, IOptions<Bac
         return api.SendAsync<Guid>(HttpMethod.Post, Root + resource, request, cancellationToken: ct, allowTransportRetries: false);
     }
 
+    public Task<AppResponse<T>> PostForAsync<T>(string resource, object? request, CancellationToken ct = default)
+    {
+        return api.SendAsync<T>(HttpMethod.Post, Root + resource, request, cancellationToken: ct, allowTransportRetries: false);
+    }
+
     public Task<AppResponse<Guid>> PutAsync(string resource, object request, CancellationToken ct = default)
     {
         return api.SendAsync<Guid>(HttpMethod.Put, Root + resource, request, cancellationToken: ct, allowTransportRetries: false);

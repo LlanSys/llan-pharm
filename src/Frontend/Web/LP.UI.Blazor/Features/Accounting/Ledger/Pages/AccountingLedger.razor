@@ -1,6 +1,7 @@
 @page "/accounting"
 @attribute [Authorize(Policy = "Page:/accounting")]
 @using LP.SharedKernel.Features.Accounting.Ledger.Dtos
+@using LP.SharedKernel.Features.Accounting.Stock.Dtos
 @using LP.UI.Blazor.Features.Accounting.Ledger.Models
 
 <PageTitle>Accounting | LlanPharm</PageTitle>
@@ -623,6 +624,264 @@ else
                             </RowTemplate>
                         </MudTable>
                     </div>
+                </MudTabPanel>
+                <MudTabPanel Text="Stock Postings">
+                    <MudText Typo="Typo.body2"
+                             Class="mb-2">Committed stock work from Catalog &amp; Stock enters the ledger here, in the order it happened. Pending items wait their turn; a failed item says why and blocks later items for the same product until it is fixed. Offline consumption is valued now and posts its cost with the sale once sales are built.</MudText>
+                    <div class="d-flex flex-wrap gap-2 align-center mb-2">
+                        @foreach (var status in StockPostingStatuses.Filters)
+                        {
+                            <MudButton Size="Size.Small"
+                                       Variant="@(_stockStatus == status ? Variant.Filled : Variant.Outlined)"
+                                       Color="Color.Primary"
+                                       Disabled="_busy"
+                                       OnClick="@(() => StockStatusAsync(status))">@status</MudButton>
+                        }
+                        @if (Can("accounting.post_journals"))
+                        {
+                            <MudButton Size="Size.Small"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       StartIcon="@Icons.Material.Filled.PlayArrow"
+                                       Disabled="_busy"
+                                       OnClick="ProcessStockAsync">Process Now</MudButton>
+                        }
+                    </div>
+                    @if (_costItemId is not null)
+                    {
+                        <MudPaper Outlined="true"
+                                  Class="pa-3 mb-3">
+                            <MudText Typo="Typo.subtitle2"
+                                     Class="mb-2">Enter Unit Cost</MudText>
+                            <MudText Typo="Typo.caption"
+                                     Class="mb-2">This product has never had a cost, so the ledger will not guess one. Enter the cost per base unit; it is recorded against your name on the posting.</MudText>
+                            <div class="d-flex flex-wrap gap-3 align-center">
+                                <MudNumericField @bind-Value="_unitCost"
+                                                 Label="Unit Cost"
+                                                 Min="0m"
+                                                 Format="N6"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense" />
+                                <CancelButton OnClick="@(() => _costItemId = null)" />
+                                <MudButton Color="Color.Primary"
+                                           Variant="Variant.Filled"
+                                           Disabled="_busy"
+                                           OnClick="SupplyCostAsync">Save</MudButton>
+                            </div>
+                        </MudPaper>
+                    }
+                    @if (_stockPostings.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2">Nothing to show for this filter.</MudText>
+                    }
+                    else
+                    {
+                        <div class="st-table-scroll">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 980px">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th><th>Source</th><th>Reference</th><th>Lines</th><th>Status</th>
+                                        <th style="text-align: right">Value</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in _stockPostings)
+                                    {
+                                        <tr>
+                                            <td>@item.TransactionDate.ToString("yyyy-MM-dd", Culture)</td>
+                                            <td>@KindLabel(item.SourceKind)@(item.ReasonCode is null ? "" : $" ({item.ReasonCode})")</td>
+                                            <td>@item.Reference</td>
+                                            <td>
+                                                @foreach (var line in item.Lines)
+                                                {
+                                                    <div>
+                                                        @line.Product, @BranchName(line.BranchId): @Quantity(line.Delta, line.BaseUnit)
+                                                        @if (line.UnitCost is not null || line.SuppliedUnitCost is not null)
+                                                        {
+                                                            <span> at @Cost(line.UnitCost ?? line.SuppliedUnitCost)@(line.SuppliedBy is null ? "" : $" (entered by {line.SuppliedBy})")</span>
+                                                        }
+                                                        @if (item.Status == StockPostingStatuses.Failed && item.StatusReason?.StartsWith("This product has no cost", StringComparison.Ordinal) == true
+                                                             && line.Delta > 0 && line.UnitCost is null && Can("accounting.post_journals"))
+                                                        {
+                                                            <MudButton Size="Size.Small"
+                                                                       Variant="Variant.Text"
+                                                                       Disabled="_busy"
+                                                                       OnClick="@(() => StartCost(item, line))">Enter Cost</MudButton>
+                                                        }
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <MudChip T="string"
+                                                         Size="Size.Small"
+                                                         Color="@(item.Status switch { "Posted" => Color.Success, "Failed" => Color.Error, "Ignored" => Color.Default, _ => Color.Warning })">@item.Status</MudChip>
+                                                @if (item.StatusReason is not null)
+                                                {
+                                                    <MudText Typo="Typo.caption">@item.StatusReason</MudText>
+                                                }
+                                                @if (item.Attempts > 1)
+                                                {
+                                                    <MudText Typo="Typo.caption">Tried @item.Attempts times</MudText>
+                                                }
+                                            </td>
+                                            <td style="text-align: right">@(item.Value is null ? "" : Money(item.Value.Value))</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                        <div class="d-flex gap-2 mt-2">
+                            <MudButton Size="Size.Small" Disabled="@(_busy || _stockPage == 0)" OnClick="@(() => StockPageAsync(-1))">Previous</MudButton>
+                            <MudButton Size="Size.Small" Disabled="@(_busy || !_moreStock)" OnClick="@(() => StockPageAsync(1))">Next</MudButton>
+                        </div>
+                    }
+                </MudTabPanel>
+
+                <MudTabPanel Text="Stock Valuation">
+                    <div class="d-flex flex-wrap gap-3 align-center mb-2">
+                        <MudSelect T="Guid?" @bind-Value="_valuationBranchId" Label="Branch" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 240px">
+                            @foreach (var branch in _branches)
+                            {
+                                <MudSelectItem T="Guid?" Value="@branch.Id">@branch.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="_busy" OnClick="@(() => RunAsync(LoadValuationAsync))">Run</MudButton>
+                    </div>
+                    <MudText Typo="Typo.caption"
+                             Class="mb-2">Moving average cost per legal owner and product. A branch is valued at its quantity times the owner's average, so every branch shows the same cost; its ledger balance can differ as the average moves.</MudText>
+                    @if (_valuation is not null)
+                    {
+                        @if (_valuation.OpenPostings > 0)
+                        {
+                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@_valuation.OpenPostings stock posting(s) are still open, so this valuation is not final.</MudAlert>
+                        }
+                        <div class="st-table-scroll">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 760px">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th style="text-align: right">On Hand</th>
+                                        @if (_valuation.BranchId is null)
+                                        {
+                                            <th style="text-align: right">In Transit</th>
+                                        }
+                                        <th style="text-align: right">Average Cost</th>
+                                        <th style="text-align: right">Value</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in _valuation.Rows)
+                                    {
+                                        <tr>
+                                            <td>@row.Product</td>
+                                            <td style="text-align: right">@row.Quantity.ToString("N0", Culture) @row.BaseUnit</td>
+                                            @if (_valuation.BranchId is null)
+                                            {
+                                                <td style="text-align: right">@(row.InTransitQuantity == 0 ? "" : row.InTransitQuantity.ToString("N0", Culture))</td>
+                                            }
+                                            <td style="text-align: right">@Cost(row.AverageCost)</td>
+                                            <td style="text-align: right">@Money(row.Value)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                        <MudSimpleTable Dense="true" Class="mt-3" Style="max-width: 520px">
+                            <tbody>
+                                <tr><td>Stock on hand</td><td style="text-align: right">@Money(_valuation.OnHandValue)</td></tr>
+                                @if (_valuation.BranchId is null)
+                                {
+                                    <tr><td>Stock in transit</td><td style="text-align: right">@Money(_valuation.InTransitValue)</td></tr>
+                                }
+                                <tr><td><strong>Valuation subledger</strong></td><td style="text-align: right"><strong>@Money(_valuation.SubledgerValue)</strong></td></tr>
+                                <tr><td>Consumption cost awaiting its sale</td><td style="text-align: right">@Money(_valuation.ConsumptionAwaitingSale)</td></tr>
+                                <tr><td>Inventory control @(_valuation.BranchId is null ? "accounts" : "account, this branch")</td><td style="text-align: right">@Money(_valuation.ControlBalance)</td></tr>
+                                <tr>
+                                    <td><strong>Difference</strong></td>
+                                    <td style="text-align: right"><strong>@Money(_valuation.Difference)</strong></td>
+                                </tr>
+                            </tbody>
+                        </MudSimpleTable>
+                        @if (_valuation.BranchId is null && _valuation.Difference != 0m)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Error">The inventory control accounts do not agree with the valuation subledger. Check for open stock postings before reporting this to support.</MudText>
+                        }
+                    }
+                </MudTabPanel>
+
+                <MudTabPanel Text="Write-Downs">
+                    <MudText Typo="Typo.body2"
+                             Class="mb-2">Write stock down to what it can still be sold for, such as near-expiry or damaged stock kept on hand. The quantity stays; the value and the average cost fall. A second person posts it.</MudText>
+                    @if (Can("accounting.prepare_journals") && !_writingDown)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Class="mb-2" Disabled="_busy" OnClick="StartWriteDown">Prepare Write-Down</MudButton>
+                    }
+                    @if (_writingDown)
+                    {
+                        <MudPaper Outlined="true" Class="pa-3 mb-3">
+                            <div class="d-flex flex-wrap gap-3 align-center">
+                                <MudSelect T="Guid" @bind-Value="_writeDownBranchId" Label="Branch" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 200px">
+                                    @foreach (var branch in _branches)
+                                    {
+                                        <MudSelectItem Value="@branch.Id">@branch.Name</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <MudSelect T="Guid" @bind-Value="_writeDownProductId" Label="Product" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 300px">
+                                    @foreach (var row in (_valuation?.BranchId is null ? _valuation?.Rows : null) ?? [])
+                                    {
+                                        <MudSelectItem Value="@row.ProductId">@row.Product (@Money(row.Value))</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <MudNumericField @bind-Value="_writeDownAmount" Label="Amount" Min="0m" Format="N2" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                                <MudDatePicker @bind-Date="_writeDownDate" Label="Date" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 170px" />
+                                <MudTextField @bind-Value="_writeDownReason" Label="Reason" MaxLength="500" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 320px" />
+                                <CancelButton OnClick="@(() => _writingDown = false)" />
+                                <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save"
+                                           Disabled="@(_busy || _writeDownProductId == Guid.Empty || _writeDownAmount <= 0m || string.IsNullOrWhiteSpace(_writeDownReason))"
+                                           OnClick="CreateWriteDownAsync">Save</MudButton>
+                            </div>
+                        </MudPaper>
+                    }
+                    @if (_writeDowns.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2">No write-downs yet.</MudText>
+                    }
+                    else
+                    {
+                        <div class="st-table-scroll">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 900px">
+                                <thead>
+                                    <tr><th>Date</th><th>Product</th><th>Branch</th><th style="text-align: right">Amount</th><th>Reason</th><th>Status</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in _writeDowns)
+                                    {
+                                        <tr>
+                                            <td>@row.TransactionDate.ToString("yyyy-MM-dd", Culture)</td>
+                                            <td>@row.Product</td>
+                                            <td>@BranchName(row.BranchId)</td>
+                                            <td style="text-align: right">@Money(row.Amount)</td>
+                                            <td>@row.Reason</td>
+                                            <td>@row.Status<MudText Typo="Typo.caption">Prepared by @row.CreatedBy@(row.PostedBy is null ? "" : $"; posted by {row.PostedBy}")</MudText></td>
+                                            <td>
+                                                @if (row.Status == "Draft")
+                                                {
+                                                    @if (Can("accounting.post_journals") && !IsMine(row))
+                                                    {
+                                                        <MudButton Size="Size.Small" Color="Color.Success" Disabled="_busy" OnClick="@(() => PostWriteDownAsync(row))">Post</MudButton>
+                                                    }
+                                                    @if (Can("accounting.prepare_journals"))
+                                                    {
+                                                        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => DiscardWriteDownAsync(row))">Discard</MudButton>
+                                                    }
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    }
                 </MudTabPanel>
             </MudTabs>
         }

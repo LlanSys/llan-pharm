@@ -18,6 +18,7 @@ internal sealed class StockDocumentConfiguration : IEntityTypeConfiguration<Stoc
         builder.Property(item => item.Kind).HasMaxLength(20);
         builder.Property(item => item.Reference).HasMaxLength(100);
         builder.Property(item => item.Reason).HasMaxLength(240);
+        builder.Property(item => item.ReasonCode).HasMaxLength(20);
         builder.Property(item => item.Canonical).HasMaxLength(200000);
         builder.Property(item => item.PostedBy).HasMaxLength(100);
         builder.Property(item => item.ApprovalEvidence).HasMaxLength(240);

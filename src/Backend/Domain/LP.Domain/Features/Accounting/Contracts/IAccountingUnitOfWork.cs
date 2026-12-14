@@ -1,4 +1,5 @@
 using LP.Domain.Features.Accounting.Ledger.Entities;
+using LP.Domain.Features.Accounting.Stock.Entities;
 using LP.Domain.Shared.Contracts;
 using LP.Domain.Shared.Contracts.Repositories;
 
@@ -40,6 +41,42 @@ public interface IAccountingUnitOfWork : ITransactionalUnitOfWork
     {
         get;
     }
+
+    IRepository<StockPostingItem> StockPostings
+    {
+        get;
+    }
+
+    IRepository<StockPostingLine> StockPostingLines
+    {
+        get;
+    }
+
+    IRepository<ProductValuation> ProductValuations
+    {
+        get;
+    }
+
+    IRepository<StockTransitLot> TransitLots
+    {
+        get;
+    }
+
+    IRepository<StockWriteDown> WriteDowns
+    {
+        get;
+    }
+
+    IRepository<StockFeedCursor> StockFeedCursors
+    {
+        get;
+    }
+
+    /// <summary>
+    /// Serializes stock valuation of the tenant inside the current transaction: queue intake and processing, and
+    /// write-downs. Take it before any book lock.
+    /// </summary>
+    Task LockStockValuationAsync(CancellationToken cancellationToken);
 
     /// <summary>Serializes ledger writes of one book (journal numbering, period changes) inside the current transaction.</summary>
     Task LockBookAsync(Guid bookId, CancellationToken cancellationToken);
