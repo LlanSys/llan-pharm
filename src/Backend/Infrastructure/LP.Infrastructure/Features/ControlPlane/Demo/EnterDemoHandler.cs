@@ -202,6 +202,13 @@ internal sealed class EnterDemoHandler(IControlPlaneUnitOfWork controlPlane, IHt
 
         var claimsService = scope.ServiceProvider.GetRequiredService<IClaimsService>();
         var claims = await claimsService.GetUserClaimsAsync(user, session.Data).ConfigureAwait(false);
+
+        // The demo identity has no authenticator of its own. It carries the entering administrator's MFA proof only when that
+        // administrator's current sign-in has it, and only for this session; refreshes keep it, a new entry re-checks it.
+        if (PlatformAccess.HasMfa(principal))
+        {
+            claims.Add(new Claim("amr", "mfa"));
+        }
         var jwt = scope.ServiceProvider.GetRequiredService<IJwtService>();
         var token = await jwt.CreateTokenAsync(claims).ConfigureAwait(false);
         var refresh = jwt.CreateRefreshToken();
