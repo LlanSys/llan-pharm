@@ -1,12 +1,16 @@
 using LP.Application.Features.Accounting.Ledger;
 using LP.Application.Features.Accounting.Stock;
+using LP.Application.Features.Accounting.Tax;
 using LP.Application.Features.ControlPlane.Demo;
 using LP.Domain.Features.Accounting.Ledger;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
+using LP.Domain.Features.Accounting.Tax;
+using LP.Domain.Features.Accounting.Tax.Entities;
 using LP.Domain.Features.Operations.Contracts;
 using LP.Domain.Shared.Contracts.Common;
 using LP.Infrastructure.Features.Operations.Demo;
+using LP.Persistence.Features.Accounting;
 using LP.Persistence.Features.Accounting.DataContext;
 using LP.SharedKernel.Features.ControlPlane.Demo;
 using MediatR;
@@ -17,14 +21,15 @@ namespace LP.Infrastructure.Features.Accounting.Demo;
 /// <summary>
 /// Rebuilds the demo workspace's books from nothing: the pharmacy chart, this year's periods, a posted opening balance, two posted
 /// branch journals and one draft waiting for a second person. The demo stock is then valued and posted through the real posting
-/// queue, and a draft write-down waits for a second person. Every figure is fictional. Runs after <see cref="OperationsDemoFixture"/>.
+/// queue, and a draft write-down waits for a second person. The Kenya VAT codes are applied and every demo product is classified
+/// (medicines exempt, other goods standard-rated; illustrative only). Every figure is fictional. Runs after <see cref="OperationsDemoFixture"/>.
 /// </summary>
 internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperationsDirectory directory, ICurrentTenantProvider tenant,
     TimeProvider clock, ISender sender) : IDemoFixture
 {
     private const string Poster = "demo-finance-manager";
 
-    public int Version => 2;
+    public int Version => 3;
 
     public async Task ResetAsync(CancellationToken cancellationToken)
     {
@@ -51,6 +56,13 @@ internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperat
         {
             // One transaction, so the deferred balance check sees whole journals removed rather than journals without lines.
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            // The stock posting worker runs every minute; holding its lock keeps a run from interleaving with the rebuild.
+            await AccountingUnitOfWork.LockStockValuationAsync(context, cancellationToken).ConfigureAwait(false);
+            await context.Set<VatAdjustment>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<VatSettlement>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<ProductTaxClass>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<TaxRate>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<TaxCode>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<StockWriteDown>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<StockPostingLine>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<StockPostingItem>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
@@ -105,6 +117,7 @@ internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperat
         }
 
         var book = await context.Set<AccountingBook>().SingleAsync(item => item.LegalOwnerId == owner.Id, cancellationToken).ConfigureAwait(false);
+        await ClassifyProductsAsync(book, cancellationToken).ConfigureAwait(false);
         var expiring = await context.Set<ProductValuation>()
             .FirstOrDefaultAsync(item => item.LegalOwnerId == owner.Id && item.Product.StartsWith("DEMO-ORS") && item.Quantity > 0, cancellationToken)
             .ConfigureAwait(false);
@@ -115,6 +128,32 @@ internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperat
                 "Sachets expiring within two months; supplier will not take them back (fictional)", "demo-accountant") { TenantId = tenant.TenantId });
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    private async Task ClassifyProductsAsync(AccountingBook book, CancellationToken cancellationToken)
+    {
+        var template = await sender.Send(new ApplyKenyaTaxTemplateCommand(book.Id), cancellationToken).ConfigureAwait(false);
+
+        if (!template.IsSuccess)
+        {
+            throw new InvalidOperationException("The demo tax codes could not be applied.");
+        }
+
+        var codes = await context.Set<TaxCode>().Where(code => code.BookId == book.Id).ToDictionaryAsync(code => code.Code, code => code.Id,
+            cancellationToken).ConfigureAwait(false);
+        var products = await directory.ListProductsAsync(cancellationToken).ConfigureAwait(false);
+
+        foreach (var product in products)
+        {
+            var medicine = product.Category == "Medicine";
+            context.Add(new ProductTaxClass(book.Id, product.Id, $"{product.Sku} {product.Name}", codes[medicine ? "EXEMPT" : "VAT16"],
+                KenyaTaxTemplate.EffectiveFrom, new EtimsItemFields(null, null, null, null, null), "demo-accountant")
+            {
+                TenantId = tenant.TenantId
+            });
+        }
+
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private Journal Draft(LedgerSetup setup, string kind, DateOnly date, string narration,

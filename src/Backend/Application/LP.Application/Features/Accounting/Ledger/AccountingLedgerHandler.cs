@@ -1,5 +1,6 @@
 using LP.Application.Features.Accounting.Posting;
 using LP.Application.Features.Accounting.Stock;
+using LP.Application.Features.Accounting.Tax;
 using LP.Domain.Features.Accounting.Contracts;
 using LP.Domain.Features.Accounting.Ledger;
 using LP.Domain.Features.Accounting.Ledger.Entities;
@@ -9,6 +10,7 @@ using LP.Domain.Shared.Contracts.Common;
 using LP.SharedKernel.Dtos.Common;
 using LP.SharedKernel.Features.Accounting.Ledger.Dtos;
 using LP.SharedKernel.Features.Accounting.Stock.Dtos;
+using LP.SharedKernel.Features.Accounting.Tax.Dtos;
 using MediatR;
 
 namespace LP.Application.Features.Accounting.Ledger;
@@ -49,7 +51,25 @@ internal sealed partial class AccountingLedgerHandler(
     IRequestHandler<GetWriteDownsQuery, AppResponse<IReadOnlyList<WriteDownResponse>>>,
     IRequestHandler<CreateWriteDownCommand, AppResponse<Guid>>,
     IRequestHandler<PostWriteDownCommand, AppResponse<Guid>>,
-    IRequestHandler<DiscardWriteDownCommand, AppResponse<Guid>>
+    IRequestHandler<DiscardWriteDownCommand, AppResponse<Guid>>,
+    IRequestHandler<GetTaxCodesQuery, AppResponse<IReadOnlyList<TaxCodeResponse>>>,
+    IRequestHandler<ApplyKenyaTaxTemplateCommand, AppResponse<int>>,
+    IRequestHandler<CreateTaxCodeCommand, AppResponse<Guid>>,
+    IRequestHandler<UpdateTaxCodeCommand, AppResponse<Guid>>,
+    IRequestHandler<AddTaxRateCommand, AppResponse<Guid>>,
+    IRequestHandler<ConfirmKraMappingCommand, AppResponse<Guid>>,
+    IRequestHandler<GetProductTaxQuery, AppResponse<IReadOnlyList<ProductTaxResponse>>>,
+    IRequestHandler<SetProductTaxCommand, AppResponse<Guid>>,
+    IRequestHandler<GetTaxQuoteQuery, AppResponse<TaxQuoteResponse>>,
+    IRequestHandler<GetVatSummaryQuery, AppResponse<VatSummaryResponse>>,
+    IRequestHandler<GetVatSettlementsQuery, AppResponse<IReadOnlyList<VatSettlementResponse>>>,
+    IRequestHandler<PrepareVatSettlementCommand, AppResponse<Guid>>,
+    IRequestHandler<PostVatSettlementCommand, AppResponse<Guid>>,
+    IRequestHandler<DiscardVatSettlementCommand, AppResponse<Guid>>,
+    IRequestHandler<GetVatAdjustmentsQuery, AppResponse<IReadOnlyList<VatAdjustmentResponse>>>,
+    IRequestHandler<CreateVatAdjustmentCommand, AppResponse<Guid>>,
+    IRequestHandler<PostVatAdjustmentCommand, AppResponse<Guid>>,
+    IRequestHandler<DiscardVatAdjustmentCommand, AppResponse<Guid>>
 {
     private const int PageSize = 50;
     private const int LedgerRowLimit = 500;

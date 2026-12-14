@@ -33,4 +33,14 @@ internal sealed class OperationsDirectory(OperationsDBContext db) : IOperationsD
             .ToListAsync(ct)
             .ConfigureAwait(false);
     }
+
+    public async Task<IReadOnlyList<ProductReference>> ListProductsAsync(CancellationToken ct)
+    {
+        return await db.CatalogProducts.AsNoTracking()
+            .Where(product => product.ApprovedAt != null)
+            .OrderBy(product => product.Sku)
+            .Select(product => new ProductReference(product.Id, product.Sku, product.Name, product.Category, product.RetiredAt == null))
+            .ToListAsync(ct)
+            .ConfigureAwait(false);
+    }
 }

@@ -1,5 +1,6 @@
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
+using LP.Domain.Features.Accounting.Tax.Entities;
 using LP.Domain.Shared.Contracts.Common;
 using LP.Persistence.Common;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,11 @@ public class AccountingDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<StockTransitLot> TransitLots => Set<StockTransitLot>();
     public DbSet<StockWriteDown> WriteDowns => Set<StockWriteDown>();
     public DbSet<StockFeedCursor> StockFeedCursors => Set<StockFeedCursor>();
+    public DbSet<TaxCode> TaxCodes => Set<TaxCode>();
+    public DbSet<TaxRate> TaxRates => Set<TaxRate>();
+    public DbSet<ProductTaxClass> ProductTaxClasses => Set<ProductTaxClass>();
+    public DbSet<VatSettlement> VatSettlements => Set<VatSettlement>();
+    public DbSet<VatAdjustment> VatAdjustments => Set<VatAdjustment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

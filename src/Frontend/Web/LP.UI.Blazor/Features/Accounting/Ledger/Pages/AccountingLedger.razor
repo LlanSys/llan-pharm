@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = "Page:/accounting")]
 @using LP.SharedKernel.Features.Accounting.Ledger.Dtos
 @using LP.SharedKernel.Features.Accounting.Stock.Dtos
+@using LP.SharedKernel.Features.Accounting.Tax.Dtos
 @using LP.UI.Blazor.Features.Accounting.Ledger.Models
 
 <PageTitle>Accounting | LlanPharm</PageTitle>
@@ -873,6 +874,364 @@ else
                                                     @if (Can("accounting.prepare_journals"))
                                                     {
                                                         <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => DiscardWriteDownAsync(row))">Discard</MudButton>
+                                                    }
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    }
+                </MudTabPanel>
+
+                <MudTabPanel Text="Tax Codes">
+                    <MudText Typo="Typo.body2"
+                             Class="mb-2">Each set of books keeps its own tax codes. A rate is never edited: a change is a new rate from a later date, so lines already posted keep the rate they were taxed at. The KRA eTIMS tax type of each code stays unconfirmed until the tax owner checks it against the eTIMS specification.</MudText>
+                    @if (Can("accounting.configure"))
+                    {
+                        <div class="d-flex gap-2 mb-2">
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Flag" Disabled="_busy" OnClick="ApplyKenyaTemplateAsync">Apply Kenya VAT Codes</MudButton>
+                            @if (!_addingTaxCode)
+                            {
+                                <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" Disabled="_busy" OnClick="StartTaxCode">Add Tax Code</MudButton>
+                            }
+                        </div>
+                    }
+                    @if (_addingTaxCode)
+                    {
+                        <MudPaper Outlined="true" Class="pa-3 mb-3">
+                            <div class="d-flex flex-wrap gap-3 align-center">
+                                <MudTextField @bind-Value="_taxCodeCode" Label="Code" MaxLength="20" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 120px" />
+                                <MudTextField @bind-Value="_taxCodeName" Label="Name" MaxLength="160" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 220px" />
+                                <MudSelect T="string" @bind-Value="_taxCodeTreatment" Label="Treatment" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 170px">
+                                    @foreach (var treatment in TaxValues.Treatments)
+                                    {
+                                        <MudSelectItem Value="@treatment">@TreatmentLabel(treatment)</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <MudNumericField @bind-Value="_taxCodeRate" Label="Rate %" Min="0m" Max="100m" Format="0.####" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 110px" />
+                                <MudDatePicker @bind-Date="_taxCodeFrom" Label="From" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+                                <MudTextField @bind-Value="_taxCodeKra" Label="KRA Tax Type" MaxLength="4" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 120px" />
+                                <MudCheckBox @bind-Value="_taxCodeRecoverable" Label="Input VAT Recoverable" />
+                                <CancelButton OnClick="@(() => _addingTaxCode = false)" />
+                                <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save"
+                                           Disabled="@(_busy || string.IsNullOrWhiteSpace(_taxCodeCode) || string.IsNullOrWhiteSpace(_taxCodeName))"
+                                           OnClick="CreateTaxCodeAsync">Save</MudButton>
+                            </div>
+                        </MudPaper>
+                    }
+                    @if (_rateCodeId is not null)
+                    {
+                        <MudPaper Outlined="true" Class="pa-3 mb-3">
+                            <MudText Typo="Typo.subtitle2" Class="mb-2">New rate for @(_taxCodes.FirstOrDefault(item => item.Id == _rateCodeId)?.Code)</MudText>
+                            <div class="d-flex flex-wrap gap-3 align-center">
+                                <MudNumericField @bind-Value="_newRate" Label="Rate %" Min="0m" Max="100m" Format="0.####" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 110px" />
+                                <MudDatePicker @bind-Date="_newRateFrom" Label="From" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+                                <MudSelect T="string" @bind-Value="_newRateRounding" Label="Rounding" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 150px">
+                                    @foreach (var rounding in TaxValues.Roundings)
+                                    {
+                                        <MudSelectItem Value="@rounding">@rounding</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <CancelButton OnClick="@(() => _rateCodeId = null)" />
+                                <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Disabled="_busy" OnClick="AddRateAsync">Save</MudButton>
+                            </div>
+                        </MudPaper>
+                    }
+                    @if (_taxCodes.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2">This set of books has no tax codes yet. Apply the Kenya VAT codes or add your own.</MudText>
+                    }
+                    else
+                    {
+                        <div class="st-table-scroll">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 1000px">
+                                <thead>
+                                    <tr><th>Code</th><th>Name</th><th>Treatment</th><th style="text-align: right">Rate Today</th><th>Rates</th><th>Input VAT</th><th>KRA Tax Type</th><th>Status</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var taxCode in _taxCodes)
+                                    {
+                                        <tr>
+                                            <td>@taxCode.Code</td>
+                                            <td>@taxCode.Name</td>
+                                            <td>@TreatmentLabel(taxCode.Treatment)</td>
+                                            <td style="text-align: right">@(taxCode.CurrentRate is { } current ? current.ToString("0.####", Culture) + "%" : "None")</td>
+                                            <td>
+                                                @foreach (var rate in taxCode.Rates)
+                                                {
+                                                    <MudText Typo="Typo.caption">@rate.RatePercent.ToString("0.####", Culture)% from @rate.EffectiveFrom.ToString("yyyy-MM-dd", Culture) (@rate.Rounding)</MudText>
+                                                }
+                                            </td>
+                                            <td>@(taxCode.InputRecoverable ? "Recoverable" : "Not recoverable")</td>
+                                            <td>
+                                                @(taxCode.KraTaxType ?? "None")
+                                                <MudText Typo="Typo.caption">@(taxCode.KraConfirmed ? $"Confirmed by {taxCode.KraConfirmedBy}" : "KRA mapping not confirmed")</MudText>
+                                            </td>
+                                            <td><MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@(taxCode.IsActive ? Color.Success : Color.Default)">@(taxCode.IsActive ? "Active" : "Inactive")</MudChip></td>
+                                            <td>
+                                                @if (Can("accounting.configure"))
+                                                {
+                                                    <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => StartRate(taxCode))">New Rate</MudButton>
+                                                    @if (!taxCode.KraConfirmed && taxCode.KraTaxType is not null)
+                                                    {
+                                                        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => ConfirmKraAsync(taxCode))">Confirm KRA</MudButton>
+                                                    }
+                                                    <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => ToggleTaxCodeAsync(taxCode))">@(taxCode.IsActive ? "Deactivate" : "Activate")</MudButton>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    }
+                </MudTabPanel>
+
+                <MudTabPanel Text="Product Tax">
+                    <MudText Typo="Typo.body2"
+                             Class="mb-2">Every product needs an explicit tax code in this set of books; nothing is assumed from its category. A product with no code in force cannot be taxed on a sale or purchase. A change is a new classification from a later date. The eTIMS item fields are kept for the fiscal integration.</MudText>
+                    <MudCheckBox @bind-Value="_onlyUnclassified" Label="Only unclassified products" Class="mb-2" />
+                    @if (_classifyProductId is { } classifying)
+                    {
+                        <MudPaper Outlined="true" Class="pa-3 mb-3">
+                            <MudText Typo="Typo.subtitle2" Class="mb-2">Classify @(_productTax.FirstOrDefault(row => row.ProductId == classifying) is { } item ? $"{item.Sku} {item.Name}" : "")</MudText>
+                            <div class="d-flex flex-wrap gap-3 align-center">
+                                <MudSelect T="Guid" @bind-Value="_classifyCodeId" Label="Tax Code" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 220px">
+                                    @foreach (var taxCode in _taxCodes.Where(item => item.IsActive))
+                                    {
+                                        <MudSelectItem Value="@taxCode.Id">@taxCode.Code @taxCode.Name</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <MudDatePicker @bind-Date="_classifyFrom" Label="From" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+                                <MudTextField @bind-Value="_itemClass" Label="eTIMS Item Class" MaxLength="20" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+                                <MudTextField @bind-Value="_itemType" Label="Item Type" MaxLength="4" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 110px" />
+                                <MudTextField @bind-Value="_packagingUnit" Label="Packaging Unit" MaxLength="10" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 130px" />
+                                <MudTextField @bind-Value="_quantityUnit" Label="Quantity Unit" MaxLength="10" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 130px" />
+                                <MudTextField @bind-Value="_originCountry" Label="Origin Country" MaxLength="2" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 120px" />
+                                <CancelButton OnClick="@(() => _classifyProductId = null)" />
+                                <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Disabled="@(_busy || _classifyCodeId == Guid.Empty)" OnClick="ClassifyAsync">Save</MudButton>
+                            </div>
+                        </MudPaper>
+                    }
+                    <div class="st-table-scroll">
+                        <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 1000px">
+                            <thead>
+                                <tr><th>SKU</th><th>Product</th><th>Category</th><th>Tax Code</th><th>From</th><th>eTIMS Item Fields</th><th>History</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in VisibleProductTax)
+                                {
+                                    <tr>
+                                        <td>@row.Sku</td>
+                                        <td>@row.Name@(row.IsActive ? "" : " (retired)")</td>
+                                        <td>@row.Category</td>
+                                        <td>
+                                            @if (row.TaxCode is null)
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Warning">Unclassified</MudChip>
+                                            }
+                                            else
+                                            {
+                                                @row.TaxCode
+                                            }
+                                        </td>
+                                        <td>@row.EffectiveFrom?.ToString("yyyy-MM-dd", Culture)</td>
+                                        <td><MudText Typo="Typo.caption">@ItemFields(row)</MudText></td>
+                                        <td>
+                                            <MudText Typo="Typo.caption">@row.Versions version(s)@(row.NextChange is { } next ? "; changes " + next.ToString("yyyy-MM-dd", Culture) : "")</MudText>
+                                        </td>
+                                        <td>
+                                            @if (Can("accounting.configure") && _taxCodes.Count > 0)
+                                            {
+                                                <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => StartClassify(row))">@(row.TaxCode is null ? "Classify" : "Reclassify")</MudButton>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </div>
+                </MudTabPanel>
+
+                <MudTabPanel Text="VAT">
+                    <MudText Typo="Typo.body2"
+                             Class="mb-2">The VAT of a period from its taxed lines, reconciled to the VAT control accounts. A settlement moves the period-end balances to VAT payable; an adjustment records a reviewed correction such as input VAT apportioned to exempt supplies. A second person posts both. The return-filing format is not built.</MudText>
+                    <div class="d-flex flex-wrap gap-3 align-center mb-3">
+                        <MudSelect T="Guid" Value="_vatPeriodId" ValueChanged="VatPeriodAsync" Label="Period" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 180px">
+                            @foreach (var period in _periods.Where(period => period.Number != 13).OrderByDescending(period => period.StartDate))
+                            {
+                                <MudSelectItem Value="@period.Id">@period.Year-@period.Number.ToString("00", Culture) (@period.Status)</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Refresh" Disabled="@(_busy || _vatPeriodId == Guid.Empty)" OnClick="@(() => RunAsync(LoadVatSummaryAsync))">Show Summary</MudButton>
+                        @if (Can("accounting.prepare_journals") && _vatSummary is not null && _vatSummary.Settlement is null)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="PrepareSettlementAsync">Prepare Settlement</MudButton>
+                        }
+                    </div>
+                    @if (_vatSummary is { } vat)
+                    {
+                        <div class="st-table-scroll mb-3">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 800px">
+                                <thead>
+                                    <tr><th>Direction</th><th>Tax Code</th><th style="text-align: right">Rate</th><th>Input VAT</th><th style="text-align: right">Taxable</th><th style="text-align: right">Tax</th><th style="text-align: right">Lines</th></tr>
+                                </thead>
+                                <tbody>
+                                    @if (vat.Rows.Count == 0)
+                                    {
+                                        <tr><td colspan="7">No taxed lines posted in this period.</td></tr>
+                                    }
+                                    @foreach (var row in vat.Rows)
+                                    {
+                                        <tr>
+                                            <td>@row.Direction</td>
+                                            <td>@row.TaxCode</td>
+                                            <td style="text-align: right">@row.RatePercent.ToString("0.####", Culture)%</td>
+                                            <td>@(row.Direction == TaxValues.Input ? (row.Recoverable ? "Recoverable" : "Not recoverable") : "")</td>
+                                            <td style="text-align: right">@Money(row.TaxableAmount)</td>
+                                            <td style="text-align: right">@Money(row.TaxAmount)</td>
+                                            <td style="text-align: right">@row.Lines</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                        <div class="st-table-scroll mb-3">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 700px">
+                                <thead>
+                                    <tr><th></th><th style="text-align: right">Output VAT</th><th style="text-align: right">Input VAT</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Tax on posted lines</td><td style="text-align: right">@Money(vat.OutputTax)</td><td style="text-align: right">@Money(vat.InputTaxRecoverable)</td></tr>
+                                    <tr><td>Adjustments</td><td style="text-align: right">@Money(vat.OutputAdjustments)</td><td style="text-align: right">@Money(vat.InputAdjustments)</td></tr>
+                                    <tr><td>Control account movement</td><td style="text-align: right">@Money(vat.OutputMovement)</td><td style="text-align: right">@Money(vat.InputMovement)</td></tr>
+                                    <tr><td><strong>Difference</strong></td><td style="text-align: right"><strong>@Money(vat.OutputDifference)</strong></td><td style="text-align: right"><strong>@Money(vat.InputDifference)</strong></td></tr>
+                                    <tr><td>Balance at period end</td><td style="text-align: right">@Money(vat.OutputBalance)</td><td style="text-align: right">@Money(vat.InputBalance)</td></tr>
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                        <MudText Typo="Typo.body2" Class="mb-1">Net VAT @(vat.NetPayable >= 0 ? "payable" : "credit"): <strong>@Money(Math.Abs(vat.NetPayable))</strong>. Input VAT not recoverable, kept in cost: @Money(vat.InputTaxNotRecoverable).</MudText>
+                        @if (vat.OutputDifference != 0 || vat.InputDifference != 0)
+                        {
+                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">The VAT control accounts do not agree with the taxed lines and adjustments for this period. Investigate before settling.</MudAlert>
+                        }
+                    }
+
+                    <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Settlements</MudText>
+                    @if (_vatSettlements.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2">No VAT settlements yet.</MudText>
+                    }
+                    else
+                    {
+                        <div class="st-table-scroll">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 850px">
+                                <thead>
+                                    <tr><th>Period</th><th style="text-align: right">Output</th><th style="text-align: right">Input</th><th style="text-align: right">Net Payable</th><th>Status</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in _vatSettlements)
+                                    {
+                                        <tr>
+                                            <td>@row.Year-@row.PeriodNumber.ToString("00", Culture)</td>
+                                            <td style="text-align: right">@Money(row.OutputBalance)</td>
+                                            <td style="text-align: right">@Money(row.InputBalance)</td>
+                                            <td style="text-align: right">@Money(row.NetPayable)</td>
+                                            <td>@row.Status<MudText Typo="Typo.caption">Prepared by @row.CreatedBy@(row.PostedBy is null ? "" : "; posted by " + row.PostedBy)</MudText></td>
+                                            <td>
+                                                @if (row.Status == "Draft")
+                                                {
+                                                    @if (Can("accounting.post_journals") && !Mine(row.CreatedBy))
+                                                    {
+                                                        <MudButton Size="Size.Small" Color="Color.Success" Disabled="_busy" OnClick="@(() => PostSettlementAsync(row))">Post</MudButton>
+                                                    }
+                                                    @if (Can("accounting.prepare_journals"))
+                                                    {
+                                                        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => DiscardSettlementAsync(row))">Discard</MudButton>
+                                                    }
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    }
+
+                    <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Adjustments</MudText>
+                    @if (Can("accounting.prepare_journals") && !_adjustingVat)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Class="mb-2" Disabled="_busy" OnClick="StartVatAdjustment">Prepare Adjustment</MudButton>
+                    }
+                    @if (_adjustingVat)
+                    {
+                        <MudPaper Outlined="true" Class="pa-3 mb-3">
+                            <div class="d-flex flex-wrap gap-3 align-center">
+                                <MudSelect T="string" @bind-Value="_adjustSide" Label="VAT Account" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 150px">
+                                    @foreach (var side in TaxValues.Directions)
+                                    {
+                                        <MudSelectItem Value="@side">@side VAT</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <MudSelect T="bool" @bind-Value="_adjustIncrease" Label="Change" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 140px">
+                                    <MudSelectItem Value="false">Decrease</MudSelectItem>
+                                    <MudSelectItem Value="true">Increase</MudSelectItem>
+                                </MudSelect>
+                                <MudNumericField @bind-Value="_adjustAmount" Label="Amount" Min="0m" Format="N2" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 150px" />
+                                <MudSelect T="Guid" @bind-Value="_adjustAccountId" Label="Counter Account" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 260px">
+                                    @foreach (var account in _accounts.Where(account => !account.IsHeader && !account.IsControl && account.IsActive))
+                                    {
+                                        <MudSelectItem Value="@account.Id">@account.Code @account.Name</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <MudSelect T="Guid?" @bind-Value="_adjustBranchId" Label="Branch" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 180px">
+                                    @foreach (var branch in _branches)
+                                    {
+                                        <MudSelectItem T="Guid?" Value="@branch.Id">@branch.Name</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <MudDatePicker @bind-Date="_adjustDate" Label="Date" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+                                <MudTextField @bind-Value="_adjustReason" Label="Reason" MaxLength="500" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 320px" />
+                                <CancelButton OnClick="@(() => _adjustingVat = false)" />
+                                <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save"
+                                           Disabled="@(_busy || _adjustAmount <= 0m || _adjustAccountId == Guid.Empty || string.IsNullOrWhiteSpace(_adjustReason))"
+                                           OnClick="CreateVatAdjustmentAsync">Save</MudButton>
+                            </div>
+                        </MudPaper>
+                    }
+                    @if (_vatAdjustments.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2">No VAT adjustments yet.</MudText>
+                    }
+                    else
+                    {
+                        <div class="st-table-scroll">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 950px">
+                                <thead>
+                                    <tr><th>Date</th><th>VAT Account</th><th style="text-align: right">Change</th><th>Counter Account</th><th>Reason</th><th>Status</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in _vatAdjustments)
+                                    {
+                                        <tr>
+                                            <td>@row.TransactionDate.ToString("yyyy-MM-dd", Culture)</td>
+                                            <td>@row.Side</td>
+                                            <td style="text-align: right">@(row.Increase ? "+" : "-")@Money(row.Amount)</td>
+                                            <td>@row.CounterAccount@(row.BranchId is null ? "" : " (" + BranchName(row.BranchId) + ")")</td>
+                                            <td>@row.Reason</td>
+                                            <td>@row.Status<MudText Typo="Typo.caption">Prepared by @row.CreatedBy@(row.PostedBy is null ? "" : "; posted by " + row.PostedBy)</MudText></td>
+                                            <td>
+                                                @if (row.Status == "Draft")
+                                                {
+                                                    @if (Can("accounting.post_journals") && !Mine(row.CreatedBy))
+                                                    {
+                                                        <MudButton Size="Size.Small" Color="Color.Success" Disabled="_busy" OnClick="@(() => PostVatAdjustmentAsync(row))">Post</MudButton>
+                                                    }
+                                                    @if (Can("accounting.prepare_journals"))
+                                                    {
+                                                        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => DiscardVatAdjustmentAsync(row))">Discard</MudButton>
                                                     }
                                                 }
                                             </td>

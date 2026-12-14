@@ -95,7 +95,8 @@ public sealed class PersistenceLayerTests
                             or "PharmacyBranch" or "TillRegistration" or "EnrollmentAudit"
                             or "StockBalance" or "StockDocument" or "StockDocumentLine" or "StockTransfer" or "StockTransferLine" or "Stocktake" or "StocktakeLine" or "TransferDiscrepancy" or "InventoryEvent" or "StockMovement" or "StockAuthorityWindow" or "StockAllocation" or "StockBudgetReturn" or "OfflineStaffAssignment" or "OfflineStaffAuthority" or "StockConsumptionEntry" or "StockWindowSettlement" or "ProfessionalIdentity" or "ProfessionalCredential" or "BranchDutyAssignment" or "BranchPracticePermit" or "ProfessionalPolicy" or "ProfessionalAccessAudit" or "PatientRecord" or "PatientMerge" or "PrescriptionIntake" or "PrescriptionEvidence" or "PrescriptionSafetyRevision" or "PrescriptionRegimenRevision" or "PrescriptionSupplyRule" or "PrescriptionReleaseDecision" or "ProductPackChange" or "CatalogProductChange"
                             or "AccountingBook" or "LedgerAccount" or "FiscalYear" or "FiscalPeriod" or "Journal" or "JournalLine" or "PostingRoleMapping"
-                            or "StockPostingItem" or "StockPostingLine" or "ProductValuation" or "StockTransitLot" or "StockWriteDown" or "StockFeedCursor") &&
+                            or "StockPostingItem" or "StockPostingLine" or "ProductValuation" or "StockTransitLot" or "StockWriteDown" or "StockFeedCursor"
+                            or "TaxCode" or "TaxRate" or "ProductTaxClass" or "VatSettlement" or "VatAdjustment") &&
                         !(t.Namespace?.Contains(".ControlPlane.") ?? false) &&
                         !(t.Namespace?.Contains(".Shared.") ?? false))
             .Select(t => t.FullName)

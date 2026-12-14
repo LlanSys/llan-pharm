@@ -4,6 +4,7 @@ using System.Text;
 using LP.Domain.Features.Accounting.Contracts;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
+using LP.Domain.Features.Accounting.Tax.Entities;
 using LP.Domain.Shared.Contracts.Repositories;
 using LP.Persistence.Common;
 using LP.Persistence.Common.Repositories;
@@ -31,22 +32,37 @@ public sealed class AccountingUnitOfWork(AccountingDBContext db, IPublisher publ
     public IRepository<StockTransitLot> TransitLots { get; } = new Repository<StockTransitLot>(db);
     public IRepository<StockWriteDown> WriteDowns { get; } = new Repository<StockWriteDown>(db);
     public IRepository<StockFeedCursor> StockFeedCursors { get; } = new Repository<StockFeedCursor>(db);
+    public IRepository<TaxCode> TaxCodes { get; } = new Repository<TaxCode>(db);
+    public IRepository<TaxRate> TaxRates { get; } = new Repository<TaxRate>(db);
+    public IRepository<ProductTaxClass> ProductTaxClasses { get; } = new Repository<ProductTaxClass>(db);
+    public IRepository<VatSettlement> VatSettlements { get; } = new Repository<VatSettlement>(db);
+    public IRepository<VatAdjustment> VatAdjustments { get; } = new Repository<VatAdjustment>(db);
 
     public Task LockStockValuationAsync(CancellationToken cancellationToken)
     {
-        return LockAsync($"LP:Accounting:{db.CurrentTenantId:D}:stock-valuation", cancellationToken);
+        return LockStockValuationAsync(db, cancellationToken);
+    }
+
+    /// <summary>
+    /// Takes the workspace's stock-valuation lock inside the context's open transaction. Anything that rewrites the stock queue
+    /// outside this unit of work (the demo reset) takes it too, so it never interleaves with a posting run.
+    /// </summary>
+    public static Task LockStockValuationAsync(AccountingDBContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return LockAsync(context, $"LP:Accounting:{context.CurrentTenantId:D}:stock-valuation", cancellationToken);
     }
 
     public Task LockBookAsync(Guid bookId, CancellationToken cancellationToken)
     {
         // A transaction-owned lock per tenant and book keeps journal numbers gapless and period changes serialized.
-        return LockAsync($"LP:Accounting:{db.CurrentTenantId:D}:{bookId:D}", cancellationToken);
+        return LockAsync(db, $"LP:Accounting:{db.CurrentTenantId:D}:{bookId:D}", cancellationToken);
     }
 
-    private async Task LockAsync(string name, CancellationToken cancellationToken)
+    private static async Task LockAsync(AccountingDBContext context, string name, CancellationToken cancellationToken)
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(name));
         var key = BinaryPrimitives.ReadInt64LittleEndian(bytes);
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken).ConfigureAwait(false);
+        await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken).ConfigureAwait(false);
     }
 }

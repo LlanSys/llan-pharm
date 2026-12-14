@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using LP.Domain.Features.Accounting.Ledger.Enums;
+using LP.Domain.Features.Accounting.Tax;
 using LP.Domain.Shared.Entities;
 
 namespace LP.Domain.Features.Accounting.Ledger.Entities;
@@ -66,14 +67,14 @@ public sealed class Journal : BaseEntity
     public decimal TotalDebit => _lines.Sum(line => line.Debit);
     public decimal TotalCredit => _lines.Sum(line => line.Credit);
 
-    public void AddLine(Guid accountId, Guid? branchId, decimal debit, decimal credit, string? narration)
+    public void AddLine(Guid accountId, Guid? branchId, decimal debit, decimal credit, string? narration, TaxSnapshot? tax = null)
     {
         if (Status != JournalStatus.Draft)
         {
             throw new InvalidOperationException("Only a draft journal can change.");
         }
 
-        _lines.Add(new JournalLine(Id, _lines.Count + 1, accountId, branchId, debit, credit, narration, CreatedBy)
+        _lines.Add(new JournalLine(Id, _lines.Count + 1, accountId, branchId, debit, credit, narration, CreatedBy, tax)
         {
             TenantId = TenantId
         });
@@ -155,7 +156,7 @@ public sealed class Journal : BaseEntity
 
         foreach (var line in _lines.OrderBy(line => line.LineNumber))
         {
-            reversal.AddLine(line.AccountId, line.BranchId, line.Credit, line.Debit, line.Narration);
+            reversal.AddLine(line.AccountId, line.BranchId, line.Credit, line.Debit, line.Narration, line.Tax);
         }
 
         return reversal;

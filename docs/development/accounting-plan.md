@@ -1,6 +1,6 @@
 # Accounting module plan (M13)
 
-Status: **plan approved by the owner on 12 December 2026; Phase 1 merged; Phase 2 built** (see the phase sections). Scope is accounting only: no payroll
+Status: **plan approved by the owner on 12 December 2026; Phases 1 and 2 merged; Phase 3 built** (see the phase sections). Scope is accounting only: no payroll
 and no HR. Engineering verification is not accountant or tax certification; named accountant and tax-owner review
 remains a separate acceptance gate before live use or filing.
 
@@ -117,7 +117,7 @@ Status: built on `feat/accounting-ledger-core`; see the [development record](acc
 
 ### Phase 2: Stock valuation and postings
 
-Status: built on `feat/accounting-stock-valuation`; see the [development record](accounting-stock-valuation.md). Decided
+Status: merged (PR #18); see the [development record](accounting-stock-valuation.md). Decided
 while building: adjustments carry a required reason code that picks the loss account; NRV write-downs are maker-checker
 in Accounting; transfers post through a new stock-in-transit account (1320) because issue and receipt are separate
 events; offline consumption is valued and held, posting with the sale in M10; receipts credit GRNI until payables exist.
@@ -146,6 +146,12 @@ events; offline consumption is valued and held, posting with the sale in M10; re
 - Reports: stock valuation by product, branch and legal owner, reconciled to the inventory control account.
 
 ### Phase 3: VAT and the eTIMS data design
+
+Status: built on `feat/accounting-vat-etims`; see the [development record](accounting-vat-etims.md). Decided on 14
+December 2026: product classification is kept in Accounting per set of books (the catalog is not changed); VAT
+settlement and VAT adjustments are maker-checker documents, and adjustments are the only manual route into the VAT
+control accounts; the template's KRA tax types are filled but marked unconfirmed until the tax owner confirms each one.
+Sales posting roles by tax class (4100/4110/4120/4200) were added for the sales contract.
 
 - **Tax codes** per book with effective-dated rates and rounding; Kenya template offered at setup. Each catalog product
   gets an explicit code; an unclassified product blocks posting (AT-FIN-05).
