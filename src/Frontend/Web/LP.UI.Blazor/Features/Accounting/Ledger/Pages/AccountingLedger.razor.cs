@@ -287,12 +287,13 @@ public partial class AccountingLedger : IDisposable
     {
         if (action == PostAction)
         {
-            await WriteAsync(() => Api.PostAsync($"journals/{journal.Id:D}/post", null, _lifetime.Token),
-                "The journal is posted.", _ => LoadBookAsync());
+            // Posting is final (only a reversing journal undoes it), so it is confirmed first.
+            _action = new PendingAction(journal.Id, "Post Journal", "Post", PendingKind.Post,
+                $"{journal.TransactionDate:yyyy-MM-dd} · {journal.Total:N2} · {journal.Narration}. Once posted, only a reversing journal can undo it.");
         }
         else if (action == ReverseAction)
         {
-            _action = new PendingAction(journal.Id, $"Reverse Journal {journal.Number}", "Reverse", true);
+            _action = new PendingAction(journal.Id, $"Reverse Journal {journal.Number}", "Reverse", PendingKind.Reverse);
             _actionDate = Today;
             _actionReason = "";
         }
@@ -306,13 +307,24 @@ public partial class AccountingLedger : IDisposable
 
     private void AskReopen(PeriodResponse period)
     {
-        _action = new PendingAction(period.Id, $"Reopen Period {period.Number} of {period.Year}", "Reopen", false);
+        _action = new PendingAction(period.Id, $"Reopen Period {period.Number} of {period.Year}", "Reopen", PendingKind.Reopen);
         _actionReason = "";
     }
 
     private async Task ConfirmActionAsync()
     {
         var action = _action!;
+
+        if (action.Kind == PendingKind.Post)
+        {
+            await WriteAsync(() => Api.PostAsync($"journals/{action.Id:D}/post", null, _lifetime.Token),
+                "The journal is posted.", async _ =>
+                {
+                    _action = null;
+                    await LoadBookAsync();
+                });
+            return;
+        }
 
         if (action.NeedsDate)
         {
@@ -589,5 +601,11 @@ public partial class AccountingLedger : IDisposable
         return value < 0m ? $"({Money(-value)})" : Money(value);
     }
 
-    private sealed record PendingAction(Guid Id, string Title, string Confirm, bool NeedsDate);
+    private enum PendingKind { Post, Reverse, Reopen }
+
+    private sealed record PendingAction(Guid Id, string Title, string Confirm, PendingKind Kind, string? Detail = null)
+    {
+        public bool NeedsDate => Kind == PendingKind.Reverse;
+        public bool NeedsReason => Kind != PendingKind.Post;
+    }
 }
