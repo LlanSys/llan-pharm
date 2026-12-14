@@ -349,13 +349,34 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
         using (var remove = await vendor.DeleteAsync($"/api/v1/control-plane/tenants/{created.Id}/modules/Payments")) Assert.True(remove.IsSuccessStatusCode);
         var removed = await vendor.GetFromJsonAsync<AppResponse<TenantResponse>>($"/api/v1/control-plane/tenants/{created.Id}"); Assert.DoesNotContain("Payments", removed!.Data!.EnabledModules);
     }
-    private async Task<(string Token, string UserId)> IdentityAsync(Guid tenant, bool staff)
+    [Fact]
+    public async Task DemoSessionsCarryTheEnteringAdministratorsMfaProofOnlyWhenItWasGiven()
+    {
+        // Entering with MFA proof: the demo opens MFA-gated screens (books of account) and the current user says so.
+        var verified = await IdentityAsync(Platform, true); using var vendor = Bearer(verified.Token);
+        var entry = await Post<LoginResponse>(vendor, "/api/v1/control-plane/demo/enter", null); using var demo = Bearer(entry.Token);
+        using (var books = await demo.GetAsync("/api/v1/accounting/books")) Assert.Equal(HttpStatusCode.OK, books.StatusCode);
+        var me = (await demo.GetFromJsonAsync<AppResponse<CurrentUserResponse>>("/api/v1/iam/auth/me"))!.Data!;
+        Assert.True(me.IsDemoWorkspace);
+        Assert.True(me.HasMfaProof);
+        Assert.True(me.TwoFactorEnabled);
+
+        // Entering from a sign-in without MFA proof: nothing is lent, so MFA-gated screens stay closed.
+        var unverified = await IdentityAsync(Platform, true, mfa: false); using var vendorWithoutProof = Bearer(unverified.Token);
+        var plain = await Post<LoginResponse>(vendorWithoutProof, "/api/v1/control-plane/demo/enter", null); using var plainDemo = Bearer(plain.Token);
+        using (var books = await plainDemo.GetAsync("/api/v1/accounting/books")) Assert.Equal(HttpStatusCode.Forbidden, books.StatusCode);
+        var plainMe = (await plainDemo.GetFromJsonAsync<AppResponse<CurrentUserResponse>>("/api/v1/iam/auth/me"))!.Data!;
+        Assert.False(plainMe.HasMfaProof);
+        Assert.False(plainMe.TwoFactorEnabled);
+    }
+
+    private async Task<(string Token, string UserId)> IdentityAsync(Guid tenant, bool staff, bool mfa = true)
     {
         await using var scope = factory.Services.CreateAsyncScope(); scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = tenant;
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(); var name = $"support-{Guid.CreateVersion7():N}"; var user = AppUser.CreateSystemUser(DateTimeOffset.UnixEpoch, tenant, name, name + "@example.test", "test"); user.IsActive = true; user.EmailConfirmed = true; user.TwoFactorEnabled = true; Assert.True((await users.CreateAsync(user)).Succeeded);
         Assert.True((await users.AddClaimsAsync(user, staff ? PlatformPermissions.All.Select(key => new Claim("permission", key)).Append(new Claim("platform_staff", "true")) : [new("permission", "support.approve")])).Succeeded);
         var sessions = scope.ServiceProvider.GetRequiredService<ISessionService>(); var session = await sessions.CreateSessionAsync(user.Id, Guid.CreateVersion7(), "127.0.0.1", "test"); Assert.True(session.IsSuccess);
-        var claims = await scope.ServiceProvider.GetRequiredService<IClaimsService>().GetUserClaimsAsync(user, session.Data); claims.Add(new Claim("amr", "mfa")); return (await scope.ServiceProvider.GetRequiredService<IJwtService>().CreateTokenAsync(claims), user.Id);
+        var claims = await scope.ServiceProvider.GetRequiredService<IClaimsService>().GetUserClaimsAsync(user, session.Data); if (mfa) claims.Add(new Claim("amr", "mfa")); return (await scope.ServiceProvider.GetRequiredService<IJwtService>().CreateTokenAsync(claims), user.Id);
     }
     private HttpClient Bearer(string token) { var c = factory.CreateClient(new() { HandleCookies = false }); c.DefaultRequestHeaders.Authorization = new("Bearer", token); return c; }
     private static async Task<T> Post<T>(HttpClient c, string path, object? request)

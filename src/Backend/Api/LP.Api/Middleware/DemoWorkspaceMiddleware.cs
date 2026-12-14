@@ -33,6 +33,16 @@ internal sealed class DemoWorkspaceMiddleware(RequestDelegate next, IOptions<Org
         if (!HttpMethods.IsGet(context.Request.Method) && (path.Contains("/payments", StringComparison.OrdinalIgnoreCase) || path.Contains("/invite", StringComparison.OrdinalIgnoreCase)))
         { context.Response.StatusCode = 403; await context.Response.WriteAsJsonAsync(new { message = "This demo does not initiate payments or send invitations." }, context.RequestAborted).ConfigureAwait(false); return; }
         context.Items["TrustedWorkspaceProxy"] = true;
+
+        if (PlatformAccess.HasMfa(context.User))
+        {
+            // The entering administrator was checked above on this request: active platform staff with an enrolled
+            // authenticator. A demo session that carries their MFA proof counts as enrolled, so MFA-gated screens can be shown
+            // on the demo's fictional data. Nothing is enrolled on the demo identity itself.
+            var claims = context.User.Claims.Where(claim => claim.Type != "mfa_enrolled").Append(new Claim("mfa_enrolled", "true"));
+            context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, context.User.Identity!.AuthenticationType, ClaimTypes.Name, ClaimTypes.Role));
+        }
+
         await next(context).ConfigureAwait(false);
     }
 }

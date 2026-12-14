@@ -44,6 +44,11 @@ internal sealed class GetCurrentUser(
             var rolesList = appUser.RequiresAdministratorSetup ? [] : roles.ToList();
 
             var twoFactorEnabled = await userManager.GetTwoFactorEnabledAsync(appUser).ConfigureAwait(false);
+            // A demo session covered by its entering administrator's authenticator (see DemoWorkspaceMiddleware) reports the
+            // same enrollment the API grants it, so the screens and the API agree.
+            twoFactorEnabled = twoFactorEnabled || (httpContextAccessor.HttpContext?.Items.ContainsKey("TrustedWorkspaceProxy") == true
+                && httpContextAccessor.HttpContext.User.HasClaim("demo_workspace", "true")
+                && httpContextAccessor.HttpContext.User.HasClaim("mfa_enrolled", "true"));
             var emailConfirmed = await userManager.IsEmailConfirmedAsync(appUser).ConfigureAwait(false);
             await userManager.IsPhoneNumberConfirmedAsync(appUser).ConfigureAwait(false);
 
