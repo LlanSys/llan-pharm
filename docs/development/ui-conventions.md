@@ -8,7 +8,7 @@ Pages opened from Admin Center include **Back to Admin Center** above their card
 
 1. Put the listing in one white, lightly bordered card.
 2. Place its neutral title and right-aligned primary Add action in the same header. Use the Add icon for entry actions.
-3. Put optional Title Case tabs immediately below that header. Changing tabs changes the header action where appropriate.
+3. Put optional Title Case tabs immediately below that header. Changing tabs changes the header action where appropriate. Every tab must show whole at a narrow width. When a page has more tabs than fit (about five), group them into areas with a single-selection toggle above the tabs, as Accounting does with Ledger, Stock and Tax and VAT, and let tabs size to their labels (`MinimumTabWidth="0px"`). Never rely on the scrolling tab strip, which cuts tabs at its edge.
 4. Put search and filters below tabs, above the table.
 5. Use compact white table rows, a subtle neutral header shade and horizontal overflow inside the data container. Set a wide data minimum using `--st-table-min-width` on MudTable; do not set a minimum width on the outer component, which would move paging controls off-screen.
 6. Show record counts and paging together below the table. Counts and empty results are informational, not warning-colored alerts.

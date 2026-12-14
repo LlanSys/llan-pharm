@@ -29,6 +29,10 @@ public partial class AccountingLedger : IDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private bool _busy;
     private string? _message;
+    private const string LedgerArea = "ledger";
+    private const string StockArea = "stock";
+    private const string TaxArea = "tax";
+    private string _area = LedgerArea;
     private int _tab;
 
     private IReadOnlyList<LegalOwnerOptionResponse> _owners = [];
@@ -371,8 +375,15 @@ public partial class AccountingLedger : IDisposable
     private async Task EnquireAsync(Guid accountId)
     {
         _enquiryAccountId = accountId;
+        _area = LedgerArea;
         _tab = 2;
         await LedgerAsync();
+    }
+
+    private void SelectArea(string area)
+    {
+        _area = area;
+        _tab = 0;
     }
 
     private async Task LedgerAsync()
