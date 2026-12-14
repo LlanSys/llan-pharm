@@ -130,6 +130,40 @@ public sealed class LiveIamBoundaryTests(LlanPharmWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"{Admin}/users")).StatusCode);
     }
 
+    [Fact]
+    public async Task ModuleTemplateRoleKeepsItsPermissionsWhenTheWorkspaceStoresTheModuleKeyInAnotherCase()
+    {
+        // The Control Panel assigns "Accounting"; roles made from the Accountant template carry the catalogue key "accounting".
+        var tenant = Guid.CreateVersion7();
+        await factory.RegisterTenantAsync(tenant, "Accounting");
+        await using var scope = factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        services.GetRequiredService<IWorkspaceTenantOverride>().TenantId = tenant;
+        var users = services.GetRequiredService<UserManager<AppUser>>();
+        var roles = services.GetRequiredService<RoleManager<AppRole>>();
+        var user = AppUser.CreateSystemUser(DateTimeOffset.UnixEpoch, tenant, "template-user", "template-user@example.test", "test");
+        user.IsActive = true;
+        user.EmailConfirmed = true;
+        Assert.True((await users.CreateAsync(user)).Succeeded);
+        var role = new AppRole { Name = "Accountant", TenantId = tenant, ModuleKey = "accounting", TemplateKey = "accounting-accountant" };
+        Assert.True((await roles.CreateAsync(role)).Succeeded);
+        Assert.True((await roles.AddClaimAsync(role, new Claim("permission", "accounting.view"))).Succeeded);
+        Assert.True((await users.AddToRoleAsync(user, role.Name)).Succeeded);
+
+        var session = await services.GetRequiredService<ISessionService>()
+            .CreateSessionAsync(user.Id, Guid.CreateVersion7(), "127.0.0.1", "integration");
+        Assert.True(session.IsSuccess);
+        var claims = await services.GetRequiredService<IClaimsService>().GetUserClaimsAsync(user, session.Data);
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            await services.GetRequiredService<IJwtService>().CreateTokenAsync(claims));
+
+        var me = await client.GetFromJsonAsync<AppResponse<CurrentUserResponse>>("/api/v1/iam/auth/me");
+        Assert.True(me!.IsSuccess, me.Message);
+        Assert.Contains("accounting.view", me.Data!.Permissions!);
+        Assert.Contains("/accounting", me.Data.AvailablePages);
+    }
+
     private static async Task<AdminRoleListResponse> CreateRole(HttpClient client, string name)
     {
         using var response = await client.PostAsJsonAsync($"{Admin}/roles", new CreateRoleRequest(name));

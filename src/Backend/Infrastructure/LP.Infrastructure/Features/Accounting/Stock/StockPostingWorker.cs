@@ -19,6 +19,10 @@ internal sealed partial class StockPostingWorker(
 {
     private const string Module = "accounting";
 
+    // Tenant module assignments are stored as "Accounting"; module keys compare case-insensitively everywhere.
+    internal static bool AccountingEnabled(IEnumerable<string> enabledModules)
+        => enabledModules.Contains(Module, StringComparer.OrdinalIgnoreCase);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1), clock);
@@ -62,7 +66,7 @@ internal sealed partial class StockPostingWorker(
                 var modules = await scope.ServiceProvider.GetRequiredService<ITenantModuleResolver>()
                     .GetEnabledModulesAsync(ct).ConfigureAwait(false);
 
-                if (!modules.Contains(Module, StringComparer.Ordinal))
+                if (!AccountingEnabled(modules))
                 {
                     continue;
                 }

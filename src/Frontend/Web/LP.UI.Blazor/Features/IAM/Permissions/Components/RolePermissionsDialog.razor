@@ -1,3 +1,4 @@
+@using LP.UI.Blazor.Features.IAM.Permissions.Utilities
 @inject IIamAdminService IamAdminService
 @inject ISnackbar Snackbar
 
@@ -81,7 +82,7 @@
 
     private async Task LoadAsync()
     {
-        var permissionsResponse = await IamAdminService.SearchPermissionsAsync(new PermissionSearchRequest(IsActive: true, PageSize: 50));
+        var permissionsResponse = await PermissionCatalogue.LoadAllActiveAsync(IamAdminService.SearchPermissionsAsync);
         var rolePermissionsResponse = await IamAdminService.GetRolePermissionsAsync(Role.Id);
 
         if (!permissionsResponse.IsSuccess || permissionsResponse.Data is null)
@@ -99,7 +100,7 @@
         }
 
         _permissions.Clear();
-        _permissions.AddRange(permissionsResponse.Data.Items);
+        _permissions.AddRange(permissionsResponse.Data);
         _selectedKeys.Clear();
         foreach (var key in rolePermissionsResponse.Data.PermissionKeys)
         {
