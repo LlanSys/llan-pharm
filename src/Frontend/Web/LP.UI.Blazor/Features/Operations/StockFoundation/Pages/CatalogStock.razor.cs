@@ -1,3 +1,4 @@
+using MudBlazor;
 using System.Globalization;
 using LP.SharedKernel.Dtos.Common;
 using LP.SharedKernel.Features.Operations.StockFoundation.Dtos;
@@ -88,7 +89,8 @@ public partial class CatalogStock
         }
         return result.Data?.Items ?? [];
     }
-    private async Task<bool> ChangeAsync<T>(string route, T request)
+    // Saved shows as a toast: most forms sit far below the page's message line, so success would otherwise go unseen.
+    private async Task<bool> ChangeAsync<T>(string route, T request, string? saved = null)
     {
         if (_busy)
         {
@@ -110,6 +112,10 @@ public partial class CatalogStock
                 return false;
             }
             await LoadCoreAsync();
+            if (saved is not null)
+            {
+                Snackbar.Add(saved, Severity.Success);
+            }
             return true;
         }
         finally { _busy = false; }
@@ -214,25 +220,25 @@ public partial class CatalogStock
     }
     private async Task OwnerAsync()
     {
-        await ChangeAsync("owners", new CreateLegalOwnerRequest(_ownerCode, _ownerName, _registration));
+        await ChangeAsync("owners", new CreateLegalOwnerRequest(_ownerCode, _ownerName, _registration), "Legal owner saved.");
     }
     private async Task BindAsync()
     {
-        await ChangeAsync($"branches/{_branchId:D}/owner", new BindBranchOwnerRequest(_ownerId, _zone));
+        await ChangeAsync($"branches/{_branchId:D}/owner", new BindBranchOwnerRequest(_ownerId, _zone), "Branch bound to its legal owner.");
     }
     private async Task IngredientAsync()
     {
-        await ChangeAsync("ingredients", new CreateIngredientRequest(_ingredientCode, _ingredientName));
+        await ChangeAsync("ingredients", new CreateIngredientRequest(_ingredientCode, _ingredientName), "Ingredient saved.");
     }
     private async Task FormulationAsync()
     {
         await ChangeAsync("formulations", new CreateFormulationRequest(_formName, _dosageForm, _route, _release, _source, _sourceVersion, _permittedUse,
-            _components.Select(item => new FormulationComponentRequest(item.IngredientId, item.Numerator, item.NumeratorUnit, item.Denominator, item.DenominatorUnit)).ToArray()));
+            _components.Select(item => new FormulationComponentRequest(item.IngredientId, item.Numerator, item.NumeratorUnit, item.Denominator, item.DenominatorUnit)).ToArray()), "Formulation saved. Another reviewer must verify it.");
     }
     private async Task ProductAsync()
     {
         await ChangeAsync("products", new CreateProductRequest(_sku, _productName, _category, _baseUnit, _category == "Medicine" ? _formulationId : null,
-            _manufacturer, _productRegistration, _wholeContainer, _source, _sourceVersion, _permittedUse));
+            _manufacturer, _productRegistration, _wholeContainer, _source, _sourceVersion, _permittedUse), "Product draft saved. Another reviewer must approve it.");
     }
     private async Task PackAsync()
     {
@@ -243,11 +249,14 @@ public partial class CatalogStock
             _message = "Select an approved product.";
             return;
         }
-        await ChangeAsync("packs", new CreatePackRequest(product.Id, _packName, _unitsPerPack, product.BaseUnit, _barcode));
+        await ChangeAsync("packs", new CreatePackRequest(product.Id, _packName, _unitsPerPack, product.BaseUnit, _barcode), "Pack saved.");
     }
     private async Task LocationAsync()
     {
-        await ChangeAsync("locations", new CreateLocationRequest(_branchId, _locationCode, _locationName, _locationKind));
+        if (await ChangeAsync("locations", new CreateLocationRequest(_branchId, _locationCode, _locationName, _locationKind), $"Location {_locationCode.Trim().ToUpperInvariant()} saved."))
+        {
+            _locationCode = _locationName = "";
+        }
     }
     private async Task BatchAsync()
     {
@@ -257,40 +266,40 @@ public partial class CatalogStock
             return;
         }
 
-        if (await ChangeAsync("batches", new CreateBatchRequest(_ownerId, _productId, _lot, BatchUndated ? null : _expiry, BatchUndated)))
+        if (await ChangeAsync("batches", new CreateBatchRequest(_ownerId, _productId, _lot, BatchUndated ? null : _expiry, BatchUndated), "Batch saved."))
         {
             BatchUndated = false;
         }
     }
     private async Task RestrictAsync(BatchResponse batch)
     {
-        await ChangeAsync($"batches/{batch.Id:D}/restriction", new BatchRestrictionRequest(Guid.CreateVersion7(), !batch.IsBlocked, _restrictionReason));
+        await ChangeAsync($"batches/{batch.Id:D}/restriction", new BatchRestrictionRequest(Guid.CreateVersion7(), !batch.IsBlocked, _restrictionReason), batch.IsBlocked ? "Batch released." : "Batch blocked.");
     }
     private async Task ApproveAsync(string resource, Guid id)
     {
-        await ChangeAsync($"{resource}/{id:D}/" + (resource == "formulations" ? "verify" : "approve"), new ApprovalRequest(_evidence));
+        await ChangeAsync($"{resource}/{id:D}/" + (resource == "formulations" ? "verify" : "approve"), new ApprovalRequest(_evidence), resource == "formulations" ? "Formulation verified." : "Approved.");
     }
     private async Task StageAsync()
     {
         if (await ChangeAsync("documents", new CreateStockDocumentRequest(_documentOperation, _locationId, _kind, _reference, _reason,
             _lines.Select(item => new StockInputLine(item.BatchId, item.Quantity, item.PackId, item.BaseUnitCost)).ToArray(),
-            _kind == "Adjustment" && !string.IsNullOrEmpty(_reasonCode) ? _reasonCode : null)))
+            _kind == "Adjustment" && !string.IsNullOrEmpty(_reasonCode) ? _reasonCode : null), "Stock document saved. Another approver must post it."))
         {
             _documentOperation = Guid.CreateVersion7();
         }
     }
     private async Task PostAsync(Guid id)
     {
-        await ChangeAsync($"documents/{id:D}/post", new ApprovalRequest(_evidence));
+        await ChangeAsync($"documents/{id:D}/post", new ApprovalRequest(_evidence), "Stock document posted.");
     }
     private async Task RejectAsync(string resource, Guid id)
     {
-        await ChangeAsync($"{resource}/{id:D}/" + (resource == "documents" ? "reject" : "cancel"), new RejectStockWorkRequest(_reason));
+        await ChangeAsync($"{resource}/{id:D}/" + (resource == "documents" ? "reject" : "cancel"), new RejectStockWorkRequest(_reason), resource == "documents" ? "Stock document rejected." : "Cancelled.");
     }
     private async Task TransferAsync()
     {
         if (await ChangeAsync("transfers", new CreateStockTransferRequest(_transferOperation, _locationId, _destinationId, _reference,
-            _transferLines.Select(item => new TransferQuantityLine(item.BatchId, item.Quantity)).ToArray())))
+            _transferLines.Select(item => new TransferQuantityLine(item.BatchId, item.Quantity)).ToArray()), "Transfer saved."))
         {
             _transferOperation = Guid.CreateVersion7();
         }
@@ -321,7 +330,7 @@ public partial class CatalogStock
     private async Task ReceiveAsync()
     {
         if (await ChangeAsync($"transfers/{_receiveTransferId:D}/receive", new ReceiveStockTransferRequest(_receiveOperation, _receiveReference,
-            _receiveLines.Select(item => new TransferQuantityLine(item.BatchId, item.Quantity)).ToArray(), _quarantineId)))
+            _receiveLines.Select(item => new TransferQuantityLine(item.BatchId, item.Quantity)).ToArray(), _quarantineId), "Transfer received."))
         {
             _receiveOperation = Guid.CreateVersion7();
         }
@@ -345,7 +354,7 @@ public partial class CatalogStock
             var content = await reader.ReadToEndAsync();
             var rows = OpeningStockCsv.Read(new StringReader(content));
 
-            if (await ChangeAsync("opening-import/preview", new PreviewOpeningImportRequest(_importOperation, _locationId, _reference, _reason, rows)))
+            if (await ChangeAsync("opening-import/preview", new PreviewOpeningImportRequest(_importOperation, _locationId, _reference, _reason, rows), "Opening stock import staged for review."))
             {
                 _importOperation = Guid.CreateVersion7();
             }
