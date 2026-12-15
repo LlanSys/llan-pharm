@@ -8,6 +8,7 @@ using LP.Domain.Features.ControlPlane.Contracts;
 using LP.Domain.Features.ControlPlane.Tenants.Enums;
 using LP.Infrastructure.Configuration;
 using LP.Infrastructure.Security;
+using LP.SharedKernel.Features.ControlPlane.Tenants;
 using LP.SharedKernel.Features.Shared.Notifications.Dtos;
 
 namespace LP.Infrastructure.Features.ControlPlane.Tenants.Services;
@@ -69,7 +70,7 @@ internal sealed partial class AdministratorInvitationDelivery(
         var configuration = emailSettings.Value;
         if (string.IsNullOrWhiteSpace(configuration.Provider) || string.Equals(configuration.Provider, "NoOp", StringComparison.OrdinalIgnoreCase)
             || !Uri.TryCreate(configuration.ClientBaseUrl, UriKind.Absolute, out var origin)
-            || (origin.Scheme != Uri.UriSchemeHttps && !(origin.Scheme == Uri.UriSchemeHttp && origin.IsLoopback))
+            || !FrontendOrigin.TryNormalize(origin.GetLeftPart(UriPartial.Authority), out _)
             || !string.IsNullOrEmpty(origin.UserInfo) || !string.IsNullOrEmpty(origin.Query) || !string.IsNullOrEmpty(origin.Fragment))
         {
             return false;
