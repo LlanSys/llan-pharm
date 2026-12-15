@@ -158,9 +158,22 @@ Default app endpoints:
 | --- | --- |
 | API | `http://localhost:8180` |
 | Scalar | `http://localhost:8180/scalar/v1` |
-| Blazor UI | `http://localhost:8181` |
+| Blazor UI | `http://llanpharm.localhost:8181` (plain `http://localhost:8181` also works, without passkeys) |
 
 For Docker sign-in, configure the `APP_GOOGLE_SSO_*` and `APP_ENTRA_SSO_*` values in the ignored `ops/local/.env` and enable the providers you configured. The default API callbacks are `http://localhost:8180/signin-google` and `http://localhost:8180/signin-oidc`. Rerun the app deployment script to apply changes.
+
+### A web host name per local application
+
+Every local application has its own web host name under `.localhost`: its lowercase product name, `llanpharm.localhost` here. `APP_WEB_HOST` in `ops/local/.env` holds it. The app deployment script writes the default when the value is missing. Open the web app at `http://llanpharm.localhost:<web port>`. Browsers resolve every `*.localhost` name to this machine and treat it as a secure context, so no hosts-file change is needed. Set `APP_WEB_HOST` yourself only to choose a different name.
+
+- **Passkeys:** a passkey belongs to a domain, not a port. On plain `localhost`, every local application shares one domain, so each one offers the others' passkeys and refuses those it has never seen. With its own host name, the application's passkey domain (`Passkeys:ServerDomain`) is that name, and only its own passkeys appear.
+- **Workspace aliases** go under the application's host name, such as `alder.llanpharm.localhost`. A plain `alder.localhost` alias still routes, but it cannot use passkeys. `Passkeys:Origins` must also list an alias's origin before passkeys are accepted there.
+- **Cookies** are kept separate in the same way.
+- **The API stays on `localhost`.** Google and Microsoft accept plain-HTTP sign-in callbacks only on `localhost`, so register the callbacks above with `localhost`.
+- **Plain `localhost` still works** for password sign-in, but not for passkeys.
+- **Visual Studio** runs use the `Passkeys` values in `appsettings.Development.json`: the `localhost` domain and this repository's web ports. A passkey registered there does not work at `llanpharm.localhost`, and the other way round.
+- **Moving an existing checkout to its host name:** rerun `scripts/setup-local-app-deployment.ps1`, which adds `APP_WEB_HOST` and recreates the app containers. Then sign in at the new address and register a passkey from the Security page.
+- **Outside local development** there is no default: `Passkeys:ServerDomain` (the web app's host name) and `Passkeys:Origins` (its HTTPS origins) must be set, or the API refuses to start.
 
 Apply the Shared `Quartz46SchemaCompatibility` migration before starting the scheduler on an older database. It adds the required Quartz 4.6.2 tables and columns for SQL Server and PostgreSQL and keeps existing jobs, triggers and JSON job data. Rolling back the migration history retains the added schema to protect scheduler data. The Docker API enables background jobs by default. `APP_BACKGROUND_JOBS_ENABLED=false` remains available for local troubleshooting.
 
