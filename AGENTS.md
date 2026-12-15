@@ -99,6 +99,7 @@ This file is the canonical source of truth and working contract for AI coding to
 - PostgreSQL uses application-stamped byte concurrency tokens.
 - Accounting is a LlanPharm business context (`AccountingDBContext`, schema `accounting`, history `__EFMigrationsHistory_Accounting`, connection `AccountingConnection`). It reads Operations only through the Domain contract `IOperationsDirectory` and never writes Operations data. Other modules post only through `SubmitPostingCommand` (by posting role, idempotent per source occurrence). Database triggers refuse unbalanced or changed posted journals; keep them in any migration that touches the journal tables. See docs/development/accounting-ledger-core.md.
 - Passkey challenges and external sign-in authorization codes are temporary tenant-scoped records, deliberately hard-deleted on consumption or expiry. Credential ceremonies require user verification and persisted ownership/uniqueness checks.
+- Anonymous passkey sign-in must not tell a caller whether an account exists. Sign-in options take no user name, read no account and list no passkeys, so registration requires a discoverable passkey. The sign-in step looks up the passkey before the typed name and gives one message for every refused passkey.
 
 ## Validation, Logging, And Caching
 
