@@ -1938,6 +1938,46 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000016"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.prepare_payables",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Keep supplier accounts and prepare supplier invoices, credit notes, payments and allocations.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000017"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.post_payables",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Post supplier invoices, credit notes and payments that another person prepared.",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -2169,12 +2209,32 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Kind = 2,
                             ModuleKey = "accounting",
                             Path = "",
-                            PermissionKeys = new[] { "accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods" },
+                            PermissionKeys = new[] { "accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods", "accounting.prepare_payables", "accounting.post_payables" },
                             Placement = "Sidebar",
                             RoleNames = new string[0],
                             RowVersion = new byte[0],
                             ShowInNavigation = false,
                             Title = "Accountant",
+                            Version = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000042"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "payables-clerk",
+                            Kind = 2,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new[] { "accounting.view", "accounting.prepare_payables" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Payables clerk",
                             Version = 1
                         });
                 });

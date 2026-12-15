@@ -8,11 +8,15 @@ public static class JournalSources
     public const string Reversal = "Reversal";
     public const string VatSettlement = "VatSettlement";
     public const string VatAdjustment = "VatAdjustment";
+    public const string SupplierInvoice = "SupplierInvoice";
+    public const string SupplierCreditNote = "SupplierCreditNote";
+    public const string SupplierPayment = "SupplierPayment";
 
     /// <summary>Kinds the ledger posts itself; the posting contract refuses them from other contexts.</summary>
     public static bool IsLedgerOwned(string sourceKind)
     {
-        return sourceKind is Manual or Opening or Reversal or VatSettlement or VatAdjustment;
+        return sourceKind is Manual or Opening or Reversal or VatSettlement or VatAdjustment or SupplierInvoice or SupplierCreditNote
+            or SupplierPayment;
     }
 
     public static bool IsPreparedByPerson(string sourceKind)

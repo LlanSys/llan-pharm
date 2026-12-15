@@ -1522,6 +1522,38 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000016"),
+                            Action = "prepare_payables",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Keep supplier accounts and prepare supplier invoices, credit notes, payments and allocations.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.prepare_payables",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000017"),
+                            Action = "post_payables",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Post supplier invoices, credit notes and payments that another person prepared.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.post_payables",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             Action = "view",
                             Context = "IAM",
@@ -2985,6 +3017,32 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "manage_periods",
                             Label = "Manage periods",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000024"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Keep supplier accounts and prepare supplier documents for another person to post.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "prepare_payables",
+                            Label = "Prepare payables",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000025"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Post supplier invoices, credit notes and payments prepared by another person.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "post_payables",
+                            Label = "Post payables",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },

@@ -174,6 +174,10 @@ public partial class AccountingLedger : IDisposable
         await LoadStockPostingsAsync();
         await LoadWriteDownsAsync();
         await LoadTaxAsync();
+        _agedPayables = null;
+        _payablesReconciliation = null;
+        _statement = null;
+        await LoadPayablesAsync();
     }
 
     private async Task LoadJournalsAsync()
@@ -314,6 +318,11 @@ public partial class AccountingLedger : IDisposable
     private async Task ConfirmActionAsync()
     {
         var action = _action!;
+
+        if (await ConfirmPayablesAsync(action))
+        {
+            return;
+        }
 
         if (action.Kind == PendingKind.Post)
         {
@@ -601,11 +610,11 @@ public partial class AccountingLedger : IDisposable
         return value < 0m ? $"({Money(-value)})" : Money(value);
     }
 
-    private enum PendingKind { Post, Reverse, Reopen }
+    private enum PendingKind { Post, Reverse, Reopen, PostSupplierDocument, PostSupplierPayment }
 
     private sealed record PendingAction(Guid Id, string Title, string Confirm, PendingKind Kind, string? Detail = null)
     {
         public bool NeedsDate => Kind == PendingKind.Reverse;
-        public bool NeedsReason => Kind != PendingKind.Post;
+        public bool NeedsReason => Kind is PendingKind.Reverse or PendingKind.Reopen;
     }
 }

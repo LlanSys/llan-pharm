@@ -1,4 +1,5 @@
 using LP.Domain.Features.Accounting.Ledger.Entities;
+using LP.Domain.Features.Accounting.Payables.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
 using LP.Domain.Features.Accounting.Tax.Entities;
 using LP.Domain.Shared.Contracts.Common;
@@ -29,6 +30,11 @@ public class AccountingDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<ProductTaxClass> ProductTaxClasses => Set<ProductTaxClass>();
     public DbSet<VatSettlement> VatSettlements => Set<VatSettlement>();
     public DbSet<VatAdjustment> VatAdjustments => Set<VatAdjustment>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<SupplierDocument> SupplierDocuments => Set<SupplierDocument>();
+    public DbSet<SupplierDocumentLine> SupplierDocumentLines => Set<SupplierDocumentLine>();
+    public DbSet<SupplierPayment> SupplierPayments => Set<SupplierPayment>();
+    public DbSet<SupplierAllocation> SupplierAllocations => Set<SupplierAllocation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
