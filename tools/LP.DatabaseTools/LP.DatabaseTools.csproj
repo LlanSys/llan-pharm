@@ -8,4 +8,8 @@
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" />
     <ProjectReference Include="../../src/Backend/Persistence/LP.Persistence/LP.Persistence.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LP.Tests.Architecture" />
+    <InternalsVisibleTo Include="LP.Tests.Integration" />
+  </ItemGroup>
 </Project>

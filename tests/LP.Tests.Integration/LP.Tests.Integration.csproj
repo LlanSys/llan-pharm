@@ -44,6 +44,7 @@
     <ProjectReference Include="..\..\src\Backend\Infrastructure\LP.Infrastructure\LP.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Backend\Api\LP.Api\LP.Api.csproj" />
     <ProjectReference Include="..\..\src\Frontend\Web\LP.UI.Blazor\LP.UI.Blazor.csproj" Aliases="UiAssembly" />
+    <ProjectReference Include="..\..\tools\LP.DatabaseTools\LP.DatabaseTools.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -133,12 +133,8 @@ After deployment, existing roles gain the new permissions in this order:
    Access, Apply Template). Before step 1 this is refused, because an administrator cannot grant a permission they do
    not hold.
 
-On a local stack, `scripts/refresh-local-stack.ps1` migrates only the ControlPlane, IAM and Shared contexts. Apply this
-context's migration as well:
-
-```powershell
-dotnet ef database update -c AccountingPostgreSqlDBContext --project src/Backend/Persistence/LP.Persistence --startup-project src/Backend/Api/LP.Api
-```
+On a local stack, `scripts/refresh-local-stack.ps1` applies this migration with those of every other module context. No
+manual `dotnet ef` step is needed.
 
 ## Verification
 
