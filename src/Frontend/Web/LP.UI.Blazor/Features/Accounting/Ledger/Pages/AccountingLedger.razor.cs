@@ -574,6 +574,18 @@ public partial class AccountingLedger : IDisposable
         return actor == AuthSession.CurrentUser?.AppUserId;
     }
 
+    private string PreparedAndPosted(string createdBy, string createdByName, string? postedBy, string? postedByName)
+    {
+        var prepared = "Prepared by " + Person(createdBy, createdByName);
+        return postedBy is null ? prepared : $"{prepared}; posted by {Person(postedBy, postedByName)}";
+    }
+
+    /// <summary>The signed-in user is "you"; anyone else is named by the API, which never sends an id as a name.</summary>
+    private string Person(string? actor, string? name)
+    {
+        return actor is not null && Mine(actor) ? "you" : name ?? "Unknown user";
+    }
+
     private string BranchName(Guid? id)
     {
         return id is null ? "" : _branches.FirstOrDefault(branch => branch.Id == id)?.Name ?? "Other branch";

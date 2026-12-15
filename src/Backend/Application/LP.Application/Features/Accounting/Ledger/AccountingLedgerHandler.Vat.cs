@@ -66,10 +66,11 @@ internal sealed partial class AccountingLedgerHandler
         var (outputBalance, inputBalance) = await VatBalancesAsync(request.BookId, vat, period, ct).ConfigureAwait(false);
         var settlement = await unit.VatSettlements.FirstOrDefaultAsync(item => item.BookId == request.BookId && item.PeriodId == periodId
             && item.Status != VatDocumentStatus.Discarded, ct).ConfigureAwait(false);
+        var names = await NamesAsync([settlement?.CreatedBy, settlement?.PostedBy], ct).ConfigureAwait(false);
         return AppResponses.Success(new VatSummaryResponse(request.BookId, period.Id, period.Year, period.Number, period.StartDate, period.EndDate,
             rows, outputTax, recoverable, notRecoverable, outputAdjustments, inputAdjustments, outputMovement, inputMovement,
             outputMovement - outputTax - outputAdjustments, inputMovement - recoverable - inputAdjustments, outputBalance, inputBalance,
-            outputBalance - inputBalance, settlement is null ? null : Settlement(settlement)));
+            outputBalance - inputBalance, settlement is null ? null : Settlement(settlement, names)));
     }
 
     public async Task<AppResponse<IReadOnlyList<VatSettlementResponse>>> Handle(GetVatSettlementsQuery request, CancellationToken ct)
@@ -82,7 +83,8 @@ internal sealed partial class AccountingLedgerHandler
         var rows = await unit.VatSettlements.ListAsync(query => query.Where(item => item.BookId == request.BookId)
             .OrderByDescending(item => item.Year).ThenByDescending(item => item.PeriodNumber).ThenByDescending(item => item.CreatedAt).Take(200), ct)
             .ConfigureAwait(false);
-        return AppResponses.Success<IReadOnlyList<VatSettlementResponse>>(rows.Select(Settlement).ToArray());
+        var names = await NamesAsync(rows.SelectMany(item => new[] { item.CreatedBy, item.PostedBy }), ct).ConfigureAwait(false);
+        return AppResponses.Success<IReadOnlyList<VatSettlementResponse>>(rows.Select(item => Settlement(item, names)).ToArray());
     }
 
     public Task<AppResponse<Guid>> Handle(PrepareVatSettlementCommand request, CancellationToken ct)
@@ -219,11 +221,12 @@ internal sealed partial class AccountingLedgerHandler
         var rows = await unit.VatAdjustments.ListAsync(query => query.Where(item => item.BookId == request.BookId)
             .OrderByDescending(item => item.CreatedAt).Take(200), ct).ConfigureAwait(false);
         var accounts = await AccountsAsync(request.BookId, rows.Select(item => item.CounterAccountId), ct).ConfigureAwait(false);
+        var names = await NamesAsync(rows.SelectMany(item => new[] { item.CreatedBy, item.PostedBy }), ct).ConfigureAwait(false);
         return AppResponses.Success<IReadOnlyList<VatAdjustmentResponse>>(rows.Select(item => new VatAdjustmentResponse(item.Id, item.BookId,
             item.Side.ToString(), item.Increase, item.Amount, item.CounterAccountId,
             accounts.TryGetValue(item.CounterAccountId, out var account) ? $"{account.Code} {account.Name}" : "", item.BranchId,
-            item.TransactionDate, item.Reason, item.Status.ToString(), item.CreatedBy, item.CreatedAt, item.PostedBy, item.PostedAt,
-            item.JournalId)).ToArray());
+            item.TransactionDate, item.Reason, item.Status.ToString(), item.CreatedBy, names[item.CreatedBy], item.CreatedAt,
+            item.PostedBy, Name(names, item.PostedBy), item.PostedAt, item.JournalId)).ToArray());
     }
 
     public async Task<AppResponse<Guid>> Handle(CreateVatAdjustmentCommand request, CancellationToken ct)
@@ -357,10 +360,11 @@ internal sealed partial class AccountingLedgerHandler
             totals.Where(item => item.AccountId == vat.Input).Sum(item => item.Debit - item.Credit));
     }
 
-    private static VatSettlementResponse Settlement(VatSettlement item)
+    private static VatSettlementResponse Settlement(VatSettlement item, IReadOnlyDictionary<string, string> names)
     {
         return new VatSettlementResponse(item.Id, item.BookId, item.PeriodId, item.Year, item.PeriodNumber, item.PeriodEnd, item.OutputBalance,
-            item.InputBalance, item.NetPayable, item.Status.ToString(), item.CreatedBy, item.CreatedAt, item.PostedBy, item.PostedAt, item.JournalId);
+            item.InputBalance, item.NetPayable, item.Status.ToString(), item.CreatedBy, names[item.CreatedBy], item.CreatedAt, item.PostedBy,
+            Name(names, item.PostedBy), item.PostedAt, item.JournalId);
     }
 
     private sealed record VatAccounts(Guid Output, Guid Input, Guid Payable, string? Error);

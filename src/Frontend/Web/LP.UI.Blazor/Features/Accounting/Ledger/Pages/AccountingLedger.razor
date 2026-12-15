@@ -361,7 +361,7 @@ else
                                                     }
                                                 </tbody>
                                             </MudSimpleTable>
-                                            <MudText Typo="Typo.caption">Prepared by @_openJournal.Summary.CreatedBy@(_openJournal.Summary.PostedBy is null ? "" : $"; posted by {_openJournal.Summary.PostedBy}")</MudText>
+                                            <MudText Typo="Typo.caption">@PreparedAndPosted(_openJournal.Summary.CreatedBy, _openJournal.Summary.CreatedByName, _openJournal.Summary.PostedBy, _openJournal.Summary.PostedByName)</MudText>
                                         </td>
                                     </MudTr>
                                 }
@@ -906,7 +906,7 @@ else
                                             <td>@BranchName(row.BranchId)</td>
                                             <td style="text-align: right">@Money(row.Amount)</td>
                                             <td>@row.Reason</td>
-                                            <td>@row.Status<MudText Typo="Typo.caption">Prepared by @row.CreatedBy@(row.PostedBy is null ? "" : $"; posted by {row.PostedBy}")</MudText></td>
+                                            <td>@row.Status<MudText Typo="Typo.caption">@PreparedAndPosted(row.CreatedBy, row.CreatedByName, row.PostedBy, row.PostedByName)</MudText></td>
                                             <td>
                                                 @if (row.Status == "Draft")
                                                 {
@@ -1013,7 +1013,7 @@ else
                                             <td>@(taxCode.InputRecoverable ? "Recoverable" : "Not recoverable")</td>
                                             <td>
                                                 @(taxCode.KraTaxType ?? "None")
-                                                <MudText Typo="Typo.caption">@(taxCode.KraConfirmed ? $"Confirmed by {taxCode.KraConfirmedBy}" : "KRA mapping not confirmed")</MudText>
+                                                <MudText Typo="Typo.caption">@(taxCode.KraConfirmed ? $"Confirmed by {Person(taxCode.KraConfirmedBy, taxCode.KraConfirmedByName)}" : "KRA mapping not confirmed")</MudText>
                                             </td>
                                             <td><MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@(taxCode.IsActive ? Color.Success : Color.Default)">@(taxCode.IsActive ? "Active" : "Inactive")</MudChip></td>
                                             <td>
@@ -1185,7 +1185,7 @@ else
                                             <td style="text-align: right">@Money(row.OutputBalance)</td>
                                             <td style="text-align: right">@Money(row.InputBalance)</td>
                                             <td style="text-align: right">@Money(row.NetPayable)</td>
-                                            <td>@row.Status<MudText Typo="Typo.caption">Prepared by @row.CreatedBy@(row.PostedBy is null ? "" : "; posted by " + row.PostedBy)</MudText></td>
+                                            <td>@row.Status<MudText Typo="Typo.caption">@PreparedAndPosted(row.CreatedBy, row.CreatedByName, row.PostedBy, row.PostedByName)</MudText></td>
                                             <td>
                                                 @if (row.Status == "Draft")
                                                 {
@@ -1267,7 +1267,7 @@ else
                                             <td style="text-align: right">@(row.Increase ? "+" : "-")@Money(row.Amount)</td>
                                             <td>@row.CounterAccount@(row.BranchId is null ? "" : " (" + BranchName(row.BranchId) + ")")</td>
                                             <td>@row.Reason</td>
-                                            <td>@row.Status<MudText Typo="Typo.caption">Prepared by @row.CreatedBy@(row.PostedBy is null ? "" : "; posted by " + row.PostedBy)</MudText></td>
+                                            <td>@row.Status<MudText Typo="Typo.caption">@PreparedAndPosted(row.CreatedBy, row.CreatedByName, row.PostedBy, row.PostedByName)</MudText></td>
                                             <td>
                                                 @if (row.Status == "Draft")
                                                 {
@@ -1492,7 +1492,7 @@ else
                                             <td style="text-align: right">@(row.Status == "Posted" ? Money(row.Open) : "")</td>
                                             <td>
                                                 <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@PayablesStatusColor(row.Status)">@row.Status</MudChip>
-                                                <MudText Typo="Typo.caption" Class="d-block">@PreparedAndPosted(row.CreatedBy, row.PostedBy)</MudText>
+                                                <MudText Typo="Typo.caption" Class="d-block">@PreparedAndPosted(row.CreatedBy, row.CreatedByName, row.PostedBy, row.PostedByName)</MudText>
                                             </td>
                                             <td>
                                                 <MudButton Size="Size.Small" OnClick="@(() => _openDocumentId = _openDocumentId == row.Id ? null : row.Id)">@(_openDocumentId == row.Id ? "Hide" : "Lines")</MudButton>
@@ -1649,7 +1649,7 @@ else
                                             <td style="text-align: right">@(row.Status == "Discarded" ? "" : Money(row.Unallocated))</td>
                                             <td>
                                                 <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@PayablesStatusColor(row.Status)">@row.Status</MudChip>
-                                                <MudText Typo="Typo.caption" Class="d-block">@PreparedAndPosted(row.CreatedBy, row.PostedBy)</MudText>
+                                                <MudText Typo="Typo.caption" Class="d-block">@PreparedAndPosted(row.CreatedBy, row.CreatedByName, row.PostedBy, row.PostedByName)</MudText>
                                             </td>
                                             <td>
                                                 @if (row.Status == "Draft")

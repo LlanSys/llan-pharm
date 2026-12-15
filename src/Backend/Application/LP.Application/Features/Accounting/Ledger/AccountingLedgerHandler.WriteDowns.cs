@@ -20,9 +20,10 @@ internal sealed partial class AccountingLedgerHandler
 
         var rows = await unit.WriteDowns.ListAsync(query => query.Where(item => item.BookId == request.BookId)
             .OrderByDescending(item => item.CreatedAt).Take(200), ct).ConfigureAwait(false);
+        var names = await NamesAsync(rows.SelectMany(item => new[] { item.CreatedBy, item.PostedBy }), ct).ConfigureAwait(false);
         return AppResponses.Success<IReadOnlyList<WriteDownResponse>>(rows.Select(item => new WriteDownResponse(item.Id, item.BookId,
             item.BranchId, item.ProductId, item.Product, item.Amount, item.TransactionDate, item.Reason, item.Status.ToString(),
-            item.CreatedBy, item.CreatedAt, item.PostedBy, item.PostedAt, item.JournalId)).ToArray());
+            item.CreatedBy, names[item.CreatedBy], item.CreatedAt, item.PostedBy, Name(names, item.PostedBy), item.PostedAt, item.JournalId)).ToArray());
     }
 
     public async Task<AppResponse<Guid>> Handle(CreateWriteDownCommand request, CancellationToken ct)

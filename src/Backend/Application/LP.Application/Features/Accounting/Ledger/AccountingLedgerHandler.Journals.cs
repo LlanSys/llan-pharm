@@ -18,9 +18,13 @@ internal sealed partial class AccountingLedgerHandler
             .Take(PageSize + 1)
             .Select(journal => new JournalSummaryResponse(journal.Id, journal.Number, journal.SourceKind, journal.SourceKey,
                 journal.TransactionDate, journal.PostingDate, journal.Status.ToString(), journal.Narration,
-                journal.Lines.Sum(line => line.Debit), journal.IsLate, journal.IsAdjustment, journal.CreatedBy, journal.PostedBy,
-                journal.ReversalOfId, journal.ReversedById)), ct).ConfigureAwait(false);
-        return AppResponses.Success(new LedgerPage<JournalSummaryResponse>(rows.Take(PageSize).ToArray(), rows.Count > PageSize));
+                journal.Lines.Sum(line => line.Debit), journal.IsLate, journal.IsAdjustment, journal.CreatedBy, "", journal.PostedBy,
+                null, journal.ReversalOfId, journal.ReversedById)), ct).ConfigureAwait(false);
+        var page = rows.Take(PageSize).ToArray();
+        var names = await NamesAsync(page.SelectMany(row => new[] { row.CreatedBy, row.PostedBy }), ct).ConfigureAwait(false);
+        return AppResponses.Success(new LedgerPage<JournalSummaryResponse>(
+            page.Select(row => row with { CreatedByName = names[row.CreatedBy], PostedByName = Name(names, row.PostedBy) }).ToArray(),
+            rows.Count > PageSize));
     }
 
     public async Task<AppResponse<JournalResponse>> Handle(GetJournalQuery request, CancellationToken ct)
@@ -38,7 +42,8 @@ internal sealed partial class AccountingLedgerHandler
                 accounts[line.AccountId].Name, line.BranchId, line.Debit, line.Credit, line.Narration, line.TaxCode,
                 line.TaxDirection?.ToString(), line.TaxRatePercent, line.TaxableAmount, line.TaxAmount))
             .ToArray();
-        return AppResponses.Success(new JournalResponse(Summary(journal), lines));
+        var names = await NamesAsync([journal.CreatedBy, journal.PostedBy], ct).ConfigureAwait(false);
+        return AppResponses.Success(new JournalResponse(Summary(journal, names), lines));
     }
 
     public Task<AppResponse<Guid>> Handle(CreateJournalCommand request, CancellationToken ct)
@@ -183,10 +188,11 @@ internal sealed partial class AccountingLedgerHandler
         }, ct).ConfigureAwait(false);
     }
 
-    private static JournalSummaryResponse Summary(Journal journal)
+    private static JournalSummaryResponse Summary(Journal journal, IReadOnlyDictionary<string, string> names)
     {
         return new JournalSummaryResponse(journal.Id, journal.Number, journal.SourceKind, journal.SourceKey, journal.TransactionDate,
             journal.PostingDate, journal.Status.ToString(), journal.Narration, journal.TotalDebit, journal.IsLate, journal.IsAdjustment,
-            journal.CreatedBy, journal.PostedBy, journal.ReversalOfId, journal.ReversedById);
+            journal.CreatedBy, names[journal.CreatedBy], journal.PostedBy, Name(names, journal.PostedBy), journal.ReversalOfId,
+            journal.ReversedById);
     }
 }

@@ -477,6 +477,7 @@ internal sealed partial class AccountingLedgerHandler :
             null, ct).ConfigureAwait(false);
         var fromCredits = await AppliedFromSourcesAsync(bookId, posted.Where(item => item.Kind == SupplierDocumentKind.CreditNote).Select(item => item.Id).ToArray(),
             null, ct).ConfigureAwait(false);
+        var names = await NamesAsync(rows.SelectMany(item => new[] { item.CreatedBy, item.PostedBy }), ct).ConfigureAwait(false);
 
         return rows.Select(item =>
         {
@@ -486,7 +487,8 @@ internal sealed partial class AccountingLedgerHandler :
                 item.Kind.ToString(), item.SupplierReference, item.EtimsInvoiceNumber, item.DocumentDate, item.DueDate, item.Narration,
                 item.OriginalDocumentId, item.OriginalDocumentId is { } original ? originals.GetValueOrDefault(original) : null, item.NetAmount,
                 item.TaxAmount, item.RecoverableTax, item.Total, allocated, item.Status == PayablesStatus.Posted ? item.Total - allocated : 0m,
-                item.Status.ToString(), item.CreatedBy, item.CreatedAt, item.PostedBy, item.PostedAt, item.JournalId,
+                item.Status.ToString(), item.CreatedBy, names[item.CreatedBy], item.CreatedAt, item.PostedBy, Name(names, item.PostedBy),
+                item.PostedAt, item.JournalId,
                 item.Lines.OrderBy(line => line.LineNumber).Select(line => new SupplierDocumentLineResponse(line.LineNumber, line.AccountId,
                     Label(accounts, line.AccountId), line.BranchId, line.Description, line.NetAmount, line.TaxCodeId, line.TaxCode,
                     line.TaxRatePercent, line.TaxAmount, line.TaxRecoverable)).ToArray());

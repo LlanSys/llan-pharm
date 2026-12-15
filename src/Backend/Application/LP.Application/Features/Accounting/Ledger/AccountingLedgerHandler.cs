@@ -1,6 +1,7 @@
 using LP.Application.Features.Accounting.Posting;
 using LP.Application.Features.Accounting.Stock;
 using LP.Application.Features.Accounting.Tax;
+using LP.Application.Features.IAM.Users.Contracts.Interfaces;
 using LP.Domain.Features.Accounting.Contracts;
 using LP.Domain.Features.Accounting.Ledger;
 using LP.Domain.Features.Accounting.Ledger.Entities;
@@ -21,6 +22,7 @@ internal sealed partial class AccountingLedgerHandler(
     IStockLedgerFeed stockFeed,
     ICurrentTenantProvider tenant,
     ICurrentActorProvider actor,
+    IAccountDisplayNames accountNames,
     TimeProvider clock) :
     IRequestHandler<GetLegalOwnerOptionsQuery, AppResponse<IReadOnlyList<LegalOwnerOptionResponse>>>,
     IRequestHandler<GetBooksQuery, AppResponse<IReadOnlyList<BookResponse>>>,
@@ -96,6 +98,17 @@ internal sealed partial class AccountingLedgerHandler(
     {
         await unit.CompleteAsync(ct).ConfigureAwait(false);
         return AppResponses.Success(id);
+    }
+
+    /// <summary>Names for the people who prepared, posted or confirmed the rows about to be returned.</summary>
+    private Task<IReadOnlyDictionary<string, string>> NamesAsync(IEnumerable<string?> actorIds, CancellationToken ct)
+    {
+        return accountNames.FindAsync(actorIds.OfType<string>(), ct);
+    }
+
+    private static string? Name(IReadOnlyDictionary<string, string> names, string? actorId)
+    {
+        return actorId is null ? null : names[actorId];
     }
 
     private Task<AccountingBook?> BookAsync(Guid bookId, CancellationToken ct)

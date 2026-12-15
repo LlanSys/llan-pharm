@@ -114,6 +114,8 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IActiveHumanAccount,
             ActiveHumanAccount>();
+        services.AddScoped<IAccountDisplayNames,
+            AccountDisplayNames>();
 
         services.AddOptions<StockAuthoritySettings>()
             .Bind(configuration.GetSection("StockAuthority"))
