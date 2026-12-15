@@ -47,9 +47,7 @@ internal sealed partial class StockFoundationHandler
 
     public async Task<AppResponse<PageResponse<ProductResponse>>> Handle(GetProductsQuery command, CancellationToken ct)
     {
-        var search = command.Search.Trim();
-        var normalizedSku = search.ToUpperInvariant();
-        var rows = await unit.CatalogProducts.ListAsync(query => query.Where(item => search == "" || item.Sku.Contains(normalizedSku) || item.Name.Contains(search)).OrderByDescending(item => item.Id).Skip(command.Page * 50).Take(51).Select(item => new ProductResponse(item.Id, item.Sku, item.Name, item.Category, item.BaseUnit, item.FormulationId, item.Manufacturer, item.RegistrationReference, item.WholeContainerOnly, item.Source, item.SourceVersion, item.PermittedUse, item.ApprovedBy,
+        var rows = await unit.CatalogProducts.ListAsync(query => (string.IsNullOrWhiteSpace(command.Search) ? query : unit.CatalogProducts.WhereAnyContains(query, command.Search, item => item.Sku, item => item.Name)).OrderByDescending(item => item.Id).Skip(command.Page * 50).Take(51).Select(item => new ProductResponse(item.Id, item.Sku, item.Name, item.Category, item.BaseUnit, item.FormulationId, item.Manufacturer, item.RegistrationReference, item.WholeContainerOnly, item.Source, item.SourceVersion, item.PermittedUse, item.ApprovedBy,
             item.Version, item.RetiredAt, item.AllowsUndatedLots, item.SealedContainerUnits, item.SupplyPackUnits, item.AllowsOpenedContainerReview)), ct).ConfigureAwait(false);
 
         return AppResponses.Success(Page(rows));

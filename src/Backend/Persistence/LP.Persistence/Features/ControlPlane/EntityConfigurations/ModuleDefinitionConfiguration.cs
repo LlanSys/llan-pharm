@@ -20,15 +20,15 @@ internal sealed class ModuleDefinitionConfiguration : IEntityTypeConfiguration<M
         builder.Ignore(module => module.IsEssential);
         builder.PrimitiveCollection(module => module.DependencyKeys).IsRequired();
         builder.HasData(
-            Seed("0194f700-0000-7000-8000-000000000011", "Core", "Core workspace", "Dashboard and workspace navigation."),
-            Seed("0194f700-0000-7000-8000-000000000012", "IAM", "Identity and access", "Users, roles, permissions and navigation."),
-            Seed("0194f700-0000-7000-8000-000000000013", "Showcase", "Feature showcase", "Implemented example capabilities for the demo workspace."),
-            Seed("0194f700-0000-7000-8000-000000000014", "Payments", "Payments", "Payment history, checkout and provider administration."),
-            Seed("0194f710-0000-7000-8000-000000000041", "Accounting", "Accounting", "Books, general ledger, fiscal periods and ledger reports."));
+            Seed("0194f700-0000-7000-8000-000000000011", "core", "Core workspace", "Dashboard and workspace navigation."),
+            Seed("0194f700-0000-7000-8000-000000000012", "iam", "Identity and access", "Users, roles, permissions and navigation."),
+            Seed("0194f700-0000-7000-8000-000000000013", "showcase", "Feature showcase", "Implemented example capabilities for the demo workspace."),
+            Seed("0194f700-0000-7000-8000-000000000014", "payments", "Payments", "Payment history, checkout and provider administration."),
+            Seed("0194f710-0000-7000-8000-000000000041", "accounting", "Accounting", "Books, general ledger, fiscal periods and ledger reports."));
     }
     private static ModuleDefinition Seed(string id, string key, string name, string description) => new()
     {
-        Id = Guid.Parse(id), Key = key, Name = name, Description = description, DependencyKeys = key == "Core" ? [] : ["core"],
+        Id = Guid.Parse(id), Key = key, Name = name, Description = description, DependencyKeys = key == "core" ? [] : ["core"],
         CreatedBy = ICurrentActorProvider.SystemActor, CreatedAt = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero)
     };
 }

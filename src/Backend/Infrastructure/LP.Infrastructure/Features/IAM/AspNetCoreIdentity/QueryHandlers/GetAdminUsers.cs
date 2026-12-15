@@ -1,3 +1,4 @@
+using LP.Persistence.Common;
 using LP.Domain.Features.IAM.Users.Enums;
 using LP.Application.Features.IAM.Users.Queries;
 using LP.Domain.Features.IAM.Users.Entities;
@@ -29,13 +30,8 @@ internal sealed class GetAdminUsers(UserManager<AppUser> userManager, IamDBConte
 
         if (!string.IsNullOrWhiteSpace(req.GlobalSearch))
         {
-            var search = req.GlobalSearch.Trim();
-            query = query.Where(user =>
-                user.UserName!.Contains(search)
-                || user.Email!.Contains(search)
-                || user.FirstName.Contains(search)
-                || user.LastName.Contains(search)
-                || user.PhoneNumber!.Contains(search));
+            query = query.WhereAnyContains(context, req.GlobalSearch,
+                user => user.UserName, user => user.Email, user => user.FirstName + " " + user.LastName, user => user.PhoneNumber);
         }
 
         if (req.Status?.Equals("Active", StringComparison.OrdinalIgnoreCase) == true)
