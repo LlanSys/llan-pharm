@@ -118,7 +118,7 @@ For a private-endpoint-only production architecture, replace the GitHub-hosted m
 
 The workflow:
 
-- Builds self-contained Linux migration bundles for ControlPlane, IAM and Shared, using the configured provider's DbContexts.
+- Builds self-contained Linux migration bundles for every module context (ControlPlane, IAM, Shared, Operations and Accounting), using the configured provider's DbContexts. The workflow names each module by hand; `DeploymentMigrationCoverageTests` fails and lists the missing places when a new module is left out.
 - Passes the provider's connection string explicitly to each bundle.
 - Exposes that same secret through the context-specific `ConnectionStrings__*` environment keys. EF constructs each design-time `DbContext` before processing the bundle's `--connection` override, so both forms are required.
 - Retries bundle execution while a serverless Azure SQL database resumes.
