@@ -93,6 +93,13 @@ Riverside. The second rebuilds the books from nothing: chart, current-year perio
 (KES 2,827,000 each side), posted branch rent and licence journals, and one accrual draft waiting for a second person.
 Entering the demo now also enables the Accounting module. All names and figures are invented.
 
+## Who prepared and posted
+
+Accounting rows store actor ids. Responses keep them (`CreatedBy`, `PostedBy`), because the page uses them to stop someone
+posting their own draft, and add the display name beside each (`CreatedByName`, `PostedByName`, and `KraConfirmedByName` on
+tax codes). The names come from IAM's `IAccountDisplayNames`, so `accounting.view` is enough to see them. The page shows
+"you" for the signed-in user and "Unknown user" for an id the workspace does not know, never the id.
+
 ## Operations and deployment
 
 - Connection string `AccountingConnection` (falls back like the other contexts); migration bundle `efbundle-accounting`

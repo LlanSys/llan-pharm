@@ -31,6 +31,7 @@ internal sealed partial class AccountingLedgerHandler
         var suppliers = (await unit.Suppliers.ListAsync(query => query.Where(item => supplierIds.Contains(item.Id)), ct).ConfigureAwait(false))
             .ToDictionary(item => item.Id);
         var accounts = await AccountsAsync(request.BookId, rows.Select(item => item.PaymentAccountId), ct).ConfigureAwait(false);
+        var names = await NamesAsync(rows.SelectMany(item => new[] { item.CreatedBy, item.PostedBy }), ct).ConfigureAwait(false);
 
         return AppResponses.Success<IReadOnlyList<SupplierPaymentResponse>>(rows.Select(item =>
         {
@@ -41,7 +42,7 @@ internal sealed partial class AccountingLedgerHandler
             return new SupplierPaymentResponse(item.Id, item.BookId, item.SupplierId, supplier is null ? "" : $"{supplier.Code} {supplier.Name}",
                 item.PaymentAccountId, Label(accounts, item.PaymentAccountId), item.BranchId, item.PaymentDate, item.Reference, item.Amount,
                 allocated, item.Status == PayablesStatus.Discarded ? 0m : item.Amount - allocated, item.Status.ToString(), item.CreatedBy,
-                item.CreatedAt, item.PostedBy, item.PostedAt, item.JournalId,
+                names[item.CreatedBy], item.CreatedAt, item.PostedBy, Name(names, item.PostedBy), item.PostedAt, item.JournalId,
                 own.Select(allocation => new SupplierAllocationResponse(allocation.Id, allocation.InvoiceId, invoices.GetValueOrDefault(allocation.InvoiceId, ""),
                     allocation.Source.ToString(), allocation.SourceId, item.Reference, allocation.Amount, allocation.EffectiveDate, applied,
                     allocation.CreatedBy, allocation.CreatedAt)).ToArray());

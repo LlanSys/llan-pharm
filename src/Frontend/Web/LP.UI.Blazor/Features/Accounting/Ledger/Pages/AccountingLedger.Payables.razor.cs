@@ -410,12 +410,6 @@ public partial class AccountingLedger
         return true;
     }
 
-    private string PreparedAndPosted(string createdBy, string? postedBy)
-    {
-        var prepared = "Prepared by " + (Mine(createdBy) ? "you" : createdBy);
-        return postedBy is null ? prepared : $"{prepared}; posted by {(Mine(postedBy) ? "you" : postedBy)}";
-    }
-
     private static Color PayablesStatusColor(string status)
     {
         return status switch

@@ -23,9 +23,10 @@ internal sealed partial class AccountingLedgerHandler
         var rates = (await unit.TaxRates.ListAsync(query => query.Where(rate => rate.BookId == request.BookId), ct).ConfigureAwait(false))
             .ToLookup(rate => rate.TaxCodeId);
         var today = Today;
+        var names = await NamesAsync(codes.Select(code => code.KraConfirmedBy), ct).ConfigureAwait(false);
         return AppResponses.Success<IReadOnlyList<TaxCodeResponse>>(codes.Select(code => new TaxCodeResponse(code.Id, code.BookId, code.Code,
             code.Name, code.Treatment.ToString(), code.InputRecoverable, code.IsActive, code.KraTaxType, code.IsKraConfirmed, code.KraConfirmedBy,
-            code.KraConfirmedAt, TaxRate.InForce(rates[code.Id], today)?.RatePercent,
+            Name(names, code.KraConfirmedBy), code.KraConfirmedAt, TaxRate.InForce(rates[code.Id], today)?.RatePercent,
             rates[code.Id].OrderByDescending(rate => rate.EffectiveFrom).Select(rate => new TaxRateResponse(rate.Id, rate.EffectiveFrom,
                 rate.RatePercent, rate.Rounding.ToString(), rate.CreatedBy, rate.CreatedAt)).ToArray())).ToArray());
     }
