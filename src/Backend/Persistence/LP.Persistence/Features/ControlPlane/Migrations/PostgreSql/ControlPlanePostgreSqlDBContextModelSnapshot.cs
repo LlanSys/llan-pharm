@@ -2308,7 +2308,7 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Description = "Dashboard and workspace navigation.",
                             IsActive = true,
                             IsRetired = false,
-                            Key = "Core",
+                            Key = "core",
                             Name = "Core workspace",
                             RowVersion = new byte[0]
                         },
@@ -2321,7 +2321,7 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Description = "Users, roles, permissions and navigation.",
                             IsActive = true,
                             IsRetired = false,
-                            Key = "IAM",
+                            Key = "iam",
                             Name = "Identity and access",
                             RowVersion = new byte[0]
                         },
@@ -2334,7 +2334,7 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Description = "Implemented example capabilities for the demo workspace.",
                             IsActive = true,
                             IsRetired = false,
-                            Key = "Showcase",
+                            Key = "showcase",
                             Name = "Feature showcase",
                             RowVersion = new byte[0]
                         },
@@ -2347,7 +2347,7 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Description = "Payment history, checkout and provider administration.",
                             IsActive = true,
                             IsRetired = false,
-                            Key = "Payments",
+                            Key = "payments",
                             Name = "Payments",
                             RowVersion = new byte[0]
                         },
@@ -2360,7 +2360,7 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Description = "Books, general ledger, fiscal periods and ledger reports.",
                             IsActive = true,
                             IsRetired = false,
-                            Key = "Accounting",
+                            Key = "accounting",
                             Name = "Accounting",
                             RowVersion = new byte[0]
                         });
@@ -2908,7 +2908,7 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
                             IsActive = true,
-                            ModuleKey = "Core",
+                            ModuleKey = "core",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -2918,7 +2918,7 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
                             IsActive = true,
-                            ModuleKey = "IAM",
+                            ModuleKey = "iam",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -2928,7 +2928,7 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
                             IsActive = true,
-                            ModuleKey = "Shared",
+                            ModuleKey = "shared",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -2938,7 +2938,7 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
                             IsActive = true,
-                            ModuleKey = "Showcase",
+                            ModuleKey = "showcase",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
@@ -2948,7 +2948,7 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             CreatedAt = new DateTimeOffset(new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
                             IsActive = true,
-                            ModuleKey = "Payments",
+                            ModuleKey = "payments",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         });

@@ -197,7 +197,7 @@ internal sealed class PrescriptionRegimenHandler(IOperationsUnitOfWork unit, ICu
         CancellationToken ct)
     {
         return UnderScope<IReadOnlyList<PrescriptionRegimenProduct>>(query.BranchId, query.IntakeId, async _ =>
-            AppResponses.Success(await FindProducts(null, query.Request.Query.Trim().ToUpperInvariant(), ct)
+            AppResponses.Success(await FindProducts(null, query.Request.Query, ct)
                 .ConfigureAwait(false)), ct);
     }
 
@@ -205,9 +205,10 @@ internal sealed class PrescriptionRegimenHandler(IOperationsUnitOfWork unit, ICu
     {
         var search = term ?? "";
         var exactId = id.GetValueOrDefault();
-        var products = await unit.CatalogProducts.ListAsync(q => q
+        var products = await unit.CatalogProducts.ListAsync(q => (id.HasValue
+                ? q.Where(x => x.Id == exactId)
+                : unit.CatalogProducts.WhereAnyContains(q, search, x => x.Sku, x => x.Name))
             .Where(x => x.Category == "Medicine" && x.ApprovedAt != null && x.RetiredAt == null && x.FormulationId != null && !x.IsDeleted)
-            .Where(id.HasValue ? x => x.Id == exactId : x => x.Sku.StartsWith(search) || x.Name.ToUpper().Contains(search))
             .OrderBy(x => x.Name).ThenBy(x => x.Id).Take(50)
             .Select(x => new { x.Id, x.FormulationId, x.Name, x.BaseUnit, x.SourceVersion, x.Version }), ct)
             .ConfigureAwait(false);

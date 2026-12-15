@@ -1,3 +1,4 @@
+using LP.Domain.Shared;
 using Microsoft.EntityFrameworkCore;
 using LP.Application.Features.ControlPlane.Modules;
 using LP.Domain.Features.ControlPlane.Tenants.Entities;
@@ -46,8 +47,8 @@ internal sealed class TaskAssigneeEligibility(IamDBContext iam, ICurrentTenantPr
             var access = await modules.GetAsync(cancellationToken).ConfigureAwait(false);
 
             if (definition.RequiredPermissions.Any(key => !access.PermissionRegistered(key) || !access.PermissionAvailable(key))) return [];
-            // Lower-cased on both sides: module keys are case-insensitive, but this filter runs in PostgreSQL.
-            var enabled = access.Modules.Select(module => module.ToLowerInvariant()).ToArray();
+            // Roles store their module key normalized, and this filter runs in PostgreSQL, which is case-sensitive.
+            var enabled = access.Modules.Select(ModuleKeys.Normalize).ToArray();
 
             foreach (var permission in definition.RequiredPermissions)
             {
@@ -57,7 +58,7 @@ internal sealed class TaskAssigneeEligibility(IamDBContext iam, ICurrentTenantPr
                         join role in iam.Roles.IgnoreQueryFilters() on membership.RoleId equals role.Id
                         join claim in iam.RoleClaims on role.Id equals claim.RoleId
                         where membership.UserId == user.Id && role.TenantId == owner && !role.IsDeleted && role.Name != null
-                            && (role.ModuleKey == null || enabled.Contains(role.ModuleKey.ToLower()))
+                            && (role.ModuleKey == null || enabled.Contains(role.ModuleKey))
                             && claim.ClaimType == "permission" && claim.ClaimValue == permission
                         select claim.Id).Any());
             }

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using LP.Domain.Shared;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -45,11 +46,9 @@ internal sealed class LiveAuthorityMiddleware(RequestDelegate next)
                         select role;
 
             var access = await modules.GetAsync(cancellationToken).ConfigureAwait(false);
-            // Module keys are case-insensitive (tenant assignments use "Accounting", role templates "accounting"),
-            // but this filter runs in PostgreSQL, where = ANY is case-sensitive, so both sides are lower-cased
-            // (ToLower becomes SQL lower(); ToLowerInvariant has no translation).
-            var enabledModules = access.Modules.Select(module => module.ToLowerInvariant()).ToArray();
-            var availableRoles = roles.Where(role => role.ModuleKey == null || enabledModules.Contains(role.ModuleKey.ToLower()));
+            // Roles store their module key normalized, and this filter runs in PostgreSQL, which is case-sensitive.
+            var enabledModules = access.Modules.Select(ModuleKeys.Normalize).ToArray();
+            var availableRoles = roles.Where(role => role.ModuleKey == null || enabledModules.Contains(role.ModuleKey));
             var roleNames = await availableRoles.Select(role => role.Name!)
                 .ToArrayAsync(cancellationToken).ConfigureAwait(false);
             var rolePermissions = from role in availableRoles

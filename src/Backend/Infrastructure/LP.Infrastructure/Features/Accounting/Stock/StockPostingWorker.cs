@@ -19,7 +19,7 @@ internal sealed partial class StockPostingWorker(
 {
     private const string Module = "accounting";
 
-    // Tenant module assignments are stored as "Accounting"; module keys compare case-insensitively everywhere.
+    // Module keys compare case-insensitively in memory, whatever form the resolver returns.
     internal static bool AccountingEnabled(IEnumerable<string> enabledModules)
         => enabledModules.Contains(Module, StringComparer.OrdinalIgnoreCase);
 

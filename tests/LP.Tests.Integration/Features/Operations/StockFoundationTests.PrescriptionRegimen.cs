@@ -201,12 +201,20 @@ public sealed partial class StockFoundationTests
             "Medicine", "tablet", formulation, "Fictional maker", "DEMO-REG", false, "Synthetic source", "1", "Test use only"));
 
         await Post(fixture.Data.Reviewer, $"products/{product}/approve", new ApprovalRequest("Synthetic product checked"));
-        using var search = await fixture.Reviewer.Client.PostAsJsonAsync(path + "/products/search",
-            new SearchRegimenProductsRequest("DEMO-REG"));
 
-        Assert.True(search.IsSuccessStatusCode, await search.Content.ReadAsStringAsync());
-        var result = await search.Content.ReadFromJsonAsync<AppResponse<IReadOnlyList<PrescriptionRegimenProduct>>>();
-        Assert.Equal(product, Assert.Single(result!.Data!).ProductId);
+        // Staff type names and SKUs in any case, and a typed wildcard is only text.
+        foreach (var (term, found) in new[] { ("DEMO-REG", true), ("demo-reg", true), (" REGIMEN product ", true), ("DEMO_REG", false) })
+        {
+            using var search = await fixture.Reviewer.Client.PostAsJsonAsync(path + "/products/search", new SearchRegimenProductsRequest(term));
+
+            Assert.True(search.IsSuccessStatusCode, await search.Content.ReadAsStringAsync());
+            var result = await search.Content.ReadFromJsonAsync<AppResponse<IReadOnlyList<PrescriptionRegimenProduct>>>();
+            Assert.Equal(found ? [product] : [], result!.Data!.Select(item => item.ProductId));
+
+            var catalogue = await Read<ProductResponse>(fixture.Data.Creator, "products?search=" + Uri.EscapeDataString(term));
+            Assert.Equal(found, catalogue.Items.Any(item => item.Id == product));
+        }
+
         return (path, product);
     }
 
