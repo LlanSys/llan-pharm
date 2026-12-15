@@ -1,6 +1,6 @@
 # Accounting module plan (M13)
 
-Status: **plan approved by the owner on 12 December 2026; Phases 1 and 2 merged; Phase 3 built** (see the phase sections). Scope is accounting only: no payroll
+Status: **plan approved by the owner on 12 December 2026; Phases 1 to 3 merged; Phase 4 built** (see the phase sections). Scope is accounting only: no payroll
 and no HR. Engineering verification is not accountant or tax certification; named accountant and tax-owner review
 remains a separate acceptance gate before live use or filing.
 
@@ -165,6 +165,12 @@ Sales posting roles by tax class (4100/4110/4120/4200) were added for the sales 
   the VAT control accounts. Return-filing format is not built.
 
 ### Phase 4: Payables
+
+Status: built on `feat/accounting-payables`; see the [development record](accounting-payables.md). Decided on 14
+December 2026: invoices, credit notes and payments are maker-checker documents with their own permissions
+(`accounting.prepare_payables`, `accounting.post_payables`); a supplier's payables control account is fixed when the
+supplier is created; allocations are separate rows that count once their source is posted; the Accountant template
+moves to version 2 and a Payables clerk template is added.
 
 - **Supplier accounts** (name, KRA PIN, terms, default expense account, payables control). M12 references them by
   identifier.

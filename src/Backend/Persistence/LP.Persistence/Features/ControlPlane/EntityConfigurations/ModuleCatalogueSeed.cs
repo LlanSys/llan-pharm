@@ -80,7 +80,23 @@ internal static class ModuleCatalogueSeed
                 Title = "Accountant",
                 Kind = ModuleCatalogueKind.RoleTemplate,
                 ShowInNavigation = false,
-                PermissionKeys = ["accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods"],
+                // Version 2 adds payables (M13.4); applying the template again gives existing Accountant roles the new keys.
+                Version = 2,
+                PermissionKeys = ["accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods",
+                    "accounting.prepare_payables", "accounting.post_payables"],
+                CreatedBy = "System",
+                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+            });
+
+            entries.Add(new ModuleCatalogueEntry
+            {
+                Id = Guid.Parse("0194f710-0000-7000-8000-000000000042"),
+                ModuleKey = "accounting",
+                Key = "payables-clerk",
+                Title = "Payables clerk",
+                Kind = ModuleCatalogueKind.RoleTemplate,
+                ShowInNavigation = false,
+                PermissionKeys = ["accounting.view", "accounting.prepare_payables"],
                 CreatedBy = "System",
                 CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
             });

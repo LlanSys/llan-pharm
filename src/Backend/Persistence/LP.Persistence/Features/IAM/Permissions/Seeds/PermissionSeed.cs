@@ -73,6 +73,8 @@ internal static class PermissionSeed
         Create("0194f710-0000-7000-8000-000000000013", "Accounting", "accounting", "prepare_journals", "Prepare and discard draft manual and opening journals."),
         Create("0194f710-0000-7000-8000-000000000014", "Accounting", "accounting", "post_journals", "Post and reverse journals that another person prepared."),
         Create("0194f710-0000-7000-8000-000000000015", "Accounting", "accounting", "manage_periods", "Open fiscal years and close or reopen periods."),
+        Create("0194f710-0000-7000-8000-000000000016", "Accounting", "accounting", "prepare_payables", "Keep supplier accounts and prepare supplier invoices, credit notes, payments and allocations."),
+        Create("0194f710-0000-7000-8000-000000000017", "Accounting", "accounting", "post_payables", "Post supplier invoices, credit notes and payments that another person prepared."),
         .. PlatformItems
     ];
 

@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using LP.Domain.Features.Accounting.Contracts;
 using LP.Domain.Features.Accounting.Ledger.Entities;
+using LP.Domain.Features.Accounting.Payables.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
 using LP.Domain.Features.Accounting.Tax.Entities;
 using LP.Domain.Shared.Contracts.Repositories;
@@ -37,6 +38,11 @@ public sealed class AccountingUnitOfWork(AccountingDBContext db, IPublisher publ
     public IRepository<ProductTaxClass> ProductTaxClasses { get; } = new Repository<ProductTaxClass>(db);
     public IRepository<VatSettlement> VatSettlements { get; } = new Repository<VatSettlement>(db);
     public IRepository<VatAdjustment> VatAdjustments { get; } = new Repository<VatAdjustment>(db);
+    public IRepository<Supplier> Suppliers { get; } = new Repository<Supplier>(db);
+    public IRepository<SupplierDocument> SupplierDocuments { get; } = new Repository<SupplierDocument>(db);
+    public IRepository<SupplierDocumentLine> SupplierDocumentLines { get; } = new Repository<SupplierDocumentLine>(db);
+    public IRepository<SupplierPayment> SupplierPayments { get; } = new Repository<SupplierPayment>(db);
+    public IRepository<SupplierAllocation> SupplierAllocations { get; } = new Repository<SupplierAllocation>(db);
 
     public Task LockStockValuationAsync(CancellationToken cancellationToken)
     {

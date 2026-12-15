@@ -1,4 +1,5 @@
 using LP.Domain.Features.Accounting.Ledger.Entities;
+using LP.Domain.Features.Accounting.Payables.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
 using LP.Domain.Features.Accounting.Tax.Entities;
 using LP.Domain.Shared.Contracts;
@@ -94,6 +95,31 @@ public interface IAccountingUnitOfWork : ITransactionalUnitOfWork
     }
 
     IRepository<VatAdjustment> VatAdjustments
+    {
+        get;
+    }
+
+    IRepository<Supplier> Suppliers
+    {
+        get;
+    }
+
+    IRepository<SupplierDocument> SupplierDocuments
+    {
+        get;
+    }
+
+    IRepository<SupplierDocumentLine> SupplierDocumentLines
+    {
+        get;
+    }
+
+    IRepository<SupplierPayment> SupplierPayments
+    {
+        get;
+    }
+
+    IRepository<SupplierAllocation> SupplierAllocations
     {
         get;
     }
