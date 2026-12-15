@@ -79,13 +79,17 @@ LlanPharm currently uses starter-azure-prod/starter-non-azure-prod environments 
 
 Set DatabaseSettings:Provider to the provider this clone kept (the rename script sets it) and configure matching ControlPlaneConnection, IamConnection, SharedConnection and DefaultConnection strings. DefaultConnection is also used by Quartz. Keep these connections on the same local database unless deliberately configuring deployment stamps.
 
-Restore the pinned tools with `dotnet tool restore`, then apply ControlPlane, IAM and Shared in that order:
+Restore the pinned tools with `dotnet tool restore`, then apply ControlPlane, IAM and Shared in that order, followed by the other modules:
 
 ```powershell
 dotnet ef database update --project src/Backend/Persistence/LP.Persistence/LP.Persistence.csproj --startup-project src/Backend/Api/LP.Api/LP.Api.csproj --context ControlPlanePostgreSqlDBContext
 dotnet ef database update --project src/Backend/Persistence/LP.Persistence/LP.Persistence.csproj --startup-project src/Backend/Api/LP.Api/LP.Api.csproj --context IamPostgreSqlDBContext
 dotnet ef database update --project src/Backend/Persistence/LP.Persistence/LP.Persistence.csproj --startup-project src/Backend/Api/LP.Api/LP.Api.csproj --context SharedPostgreSqlDBContext
+dotnet ef database update --project src/Backend/Persistence/LP.Persistence/LP.Persistence.csproj --startup-project src/Backend/Api/LP.Api/LP.Api.csproj --context OperationsPostgreSqlDBContext
+dotnet ef database update --project src/Backend/Persistence/LP.Persistence/LP.Persistence.csproj --startup-project src/Backend/Api/LP.Api/LP.Api.csproj --context AccountingPostgreSqlDBContext
 ```
+
+`scripts/update-local-database.ps1 -Apply -CreateMissing` does the same for a new local database without naming the contexts.
 
 Each context owns its migration history table. Shared creates Quartz tables along with platform payment, notification and outbox persistence. Run application hosts from Visual Studio after migrations.
 
@@ -98,9 +102,9 @@ From the LlanPharm root, run the check after pulling changes or scaffolding migr
 .\scripts\update-local-database.ps1 -Apply
 ```
 
-The default command lists pending migration IDs for ControlPlane, IAM and Shared. With `-Apply`, all three contexts are checked before any migration runs. A missing LlanPharm baseline, unknown migration, history gap, or model drift blocks the update. The command rechecks all three histories after applying migrations. Each context is upgraded separately. If a later context fails, correct the reported problem and rerun the check before applying again.
+The default command lists pending migration IDs for every module context. `LP.DatabaseTools` discovers the contexts from the persistence assembly (`Features/{Context}/DataContext/{Context}{Provider}DBContext`), so a new module needs no registration; `LocalMigrationCoverageTests` fails when one would be missed. With `-Apply`, all contexts are checked before any migration runs. A module with no history yet, added after the database was created, gets all its migrations. A missing platform (ControlPlane, IAM or Shared) baseline, unknown migration, history gap, or model drift blocks the update. The command rechecks every history after applying migrations. Each context is upgraded separately. If a later context fails, correct the reported problem and rerun the check before applying again.
 
-The command uses the API's Development configuration, user-secrets and process environment. The provider must match `DatabaseSettings:Provider`, and the three contexts must share `ConnectionStrings:DefaultConnection`. Set `ST_DATABASE_CONNECTION` in the current process to select an explicit local application database instead. Both paths reject remote and system databases. Keep database credentials out of arguments and logs.
+The command uses the API's Development configuration, user-secrets and process environment. The provider must match `DatabaseSettings:Provider`, and all contexts must share `ConnectionStrings:DefaultConnection`. Set `ST_DATABASE_CONNECTION` in the current process to select an explicit local application database instead. Both paths reject remote and system databases. Keep database credentials out of arguments and logs.
 
 Keep the database running and pause the API hosts before applying pending migrations. Back up local data you need to retain. Use the fresh setup above for a new database. The local command runs independently of GitHub Actions and the Azure deployment setting.
 

@@ -40,6 +40,7 @@
     <ProjectReference Include="..\..\src\Backend\Persistence\LP.Persistence\LP.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Shared\LP.SharedKernel.Validation\LP.SharedKernel.Validation.csproj" />
     <ProjectReference Include="..\..\src\Shared\LP.SharedKernel\LP.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\tools\LP.DatabaseTools\LP.DatabaseTools.csproj" />
   </ItemGroup>
 
   <ItemGroup>
