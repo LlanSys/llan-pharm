@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
+using LP.Domain.Features.Accounting.Cash.Entities;
 using LP.Domain.Features.Accounting.Contracts;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Payables.Entities;
@@ -43,6 +44,12 @@ public sealed class AccountingUnitOfWork(AccountingDBContext db, IPublisher publ
     public IRepository<SupplierDocumentLine> SupplierDocumentLines { get; } = new Repository<SupplierDocumentLine>(db);
     public IRepository<SupplierPayment> SupplierPayments { get; } = new Repository<SupplierPayment>(db);
     public IRepository<SupplierAllocation> SupplierAllocations { get; } = new Repository<SupplierAllocation>(db);
+    public IRepository<CashAccount> CashAccounts { get; } = new Repository<CashAccount>(db);
+    public IRepository<BankStatement> BankStatements { get; } = new Repository<BankStatement>(db);
+    public IRepository<BankStatementLine> BankStatementLines { get; } = new Repository<BankStatementLine>(db);
+    public IRepository<BankMatch> BankMatches { get; } = new Repository<BankMatch>(db);
+    public IRepository<BankMatchItem> BankMatchItems { get; } = new Repository<BankMatchItem>(db);
+    public IRepository<CashTransaction> CashTransactions { get; } = new Repository<CashTransaction>(db);
 
     public Task LockStockValuationAsync(CancellationToken cancellationToken)
     {

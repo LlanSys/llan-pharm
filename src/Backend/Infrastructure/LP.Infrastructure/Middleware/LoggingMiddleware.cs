@@ -25,6 +25,7 @@ internal sealed class LoggingMiddleware(RequestDelegate next, ILogger<LoggingMid
     private static readonly HashSet<string> SensitiveFieldNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "accessToken",
+        "accountNumber",
         "apiKey",
         "authorization",
         "code",

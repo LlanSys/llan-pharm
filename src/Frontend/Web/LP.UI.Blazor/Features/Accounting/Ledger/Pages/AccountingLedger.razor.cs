@@ -32,6 +32,7 @@ public partial class AccountingLedger : IDisposable
     private const string LedgerArea = "ledger";
     private const string StockArea = "stock";
     private const string TaxArea = "tax";
+    private const string CashArea = "cash";
     private string _area = LedgerArea;
     private int _tab;
 
@@ -239,6 +240,7 @@ public partial class AccountingLedger : IDisposable
             .Select(line => new JournalLineRequest(line.AccountId, line.BranchId, line.Debit, line.Credit,
                 string.IsNullOrWhiteSpace(line.Narration) ? null : line.Narration.Trim()))
             .ToArray();
+
         var request = new CreateJournalRequest(_bookId, _kind, DateOnly.FromDateTime(_journalDate.Value), _adjustment, _narration.Trim(), lines);
         await WriteAsync(() => Api.PostAsync("journals", request, _lifetime.Token),
             "The draft is saved. Another person with posting rights must post it.", async _ =>
@@ -332,6 +334,7 @@ public partial class AccountingLedger : IDisposable
                     _action = null;
                     await LoadBookAsync();
                 });
+
             return;
         }
 
@@ -350,6 +353,7 @@ public partial class AccountingLedger : IDisposable
                     _action = null;
                     await LoadBookAsync();
                 });
+
             return;
         }
 
@@ -457,11 +461,13 @@ public partial class AccountingLedger : IDisposable
                     ClearAccountForm();
                     await LoadBookAsync();
                 });
+
             return;
         }
 
         var request = new CreateAccountRequest(_bookId, _accountCode.Trim(), _accountName.Trim(), _accountType, _accountParentId, _accountIsHeader,
             false, _accountRequiresBranch && !_accountIsHeader);
+
         await WriteAsync(() => Api.PostAsync("accounts", request, _lifetime.Token), "The account is added.", async _ =>
         {
             ClearAccountForm();
@@ -622,7 +628,10 @@ public partial class AccountingLedger : IDisposable
         return value < 0m ? $"({Money(-value)})" : Money(value);
     }
 
-    private enum PendingKind { Post, Reverse, Reopen, PostSupplierDocument, PostSupplierPayment }
+    private enum PendingKind
+    {
+        Post, Reverse, Reopen, PostSupplierDocument, PostSupplierPayment
+    }
 
     private sealed record PendingAction(Guid Id, string Title, string Confirm, PendingKind Kind, string? Detail = null)
     {

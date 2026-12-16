@@ -3,6 +3,7 @@
 @using LP.SharedKernel.Features.Accounting.Ledger.Dtos
 @using LP.SharedKernel.Features.Accounting.Stock.Dtos
 @using LP.SharedKernel.Features.Accounting.Tax.Dtos
+@using LP.UI.Blazor.Features.Accounting.Ledger.Components
 @using LP.UI.Blazor.Features.Accounting.Ledger.Models
 
 <PageTitle>Accounting | LlanPharm</PageTitle>
@@ -135,14 +136,21 @@ else
             </MudPaper>
         }
 
-            @* Areas keep each tab strip short enough to show whole; Cash and Bank arrives as its own area in M13.5. *@
+            @* Areas keep each tab strip short enough to show whole. *@
             <MudToggleGroup T="string" Value="_area" ValueChanged="SelectArea" SelectionMode="SelectionMode.SingleSelection"
-                            Color="Color.Primary" Size="Size.Small" Class="mb-2" Style="max-width: 560px" aria-label="Accounting area">
+                            Color="Color.Primary" Size="Size.Small" Class="mb-2" Style="max-width: 720px" aria-label="Accounting area">
                 <MudToggleItem Value="@LedgerArea" Text="Ledger" />
                 <MudToggleItem Value="@StockArea" Text="Stock" />
                 <MudToggleItem Value="@TaxArea" Text="Tax and VAT" />
                 <MudToggleItem Value="@PayablesArea" Text="Payables" />
+                <MudToggleItem Value="@CashArea" Text="Cash and Bank" />
             </MudToggleGroup>
+            @if (_area == CashArea)
+            {
+                <CashAndBank BookId="_bookId" Accounts="_accounts" Branches="_branches" OnChanged="@(() => RunAsync(LoadBookAsync))" />
+            }
+            else
+            {
             <MudTabs @key="_area"
                      Elevation="0"
                      MinimumTabWidth="0px"
@@ -1795,6 +1803,7 @@ else
                 </MudTabPanel>
                 }
             </MudTabs>
+            }
         }
     </MudPaper>
 }

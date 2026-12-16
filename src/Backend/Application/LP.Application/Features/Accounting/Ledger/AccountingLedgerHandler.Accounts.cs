@@ -13,6 +13,7 @@ internal sealed partial class AccountingLedgerHandler
             .OrderBy(account => account.Code)
             .Select(account => new AccountResponse(account.Id, account.Code, account.Name, account.Type.ToString(), account.ParentId,
                 account.IsHeader, account.IsControl, account.RequiresBranch, account.IsActive, account.SystemKey)), ct).ConfigureAwait(false);
+
         return AppResponses.Success(rows);
     }
 
@@ -47,7 +48,11 @@ internal sealed partial class AccountingLedgerHandler
             }
 
             var row = new LedgerAccount(input.BookId, code, input.Name, type, input.ParentId, input.IsHeader, input.IsControl,
-                input.RequiresBranch, null, Actor) { TenantId = tenant.TenantId };
+                input.RequiresBranch, null, Actor)
+            {
+                TenantId = tenant.TenantId
+            };
+
             await unit.Accounts.CreateAsync(row, ct).ConfigureAwait(false);
             return await SaveAsync(row.Id, ct).ConfigureAwait(false);
         }, ct);
@@ -81,6 +86,12 @@ internal sealed partial class AccountingLedgerHandler
                 return Fail("A posting role uses this account. Map the role to another account first.");
             }
 
+            if ((!request.Request.IsActive || request.Request.RequiresBranch != row.RequiresBranch)
+                && await unit.CashAccounts.AnyAsync(item => item.AccountId == row.Id, ct).ConfigureAwait(false))
+            {
+                return Fail("This is a registered cash account. It stays active and keeps its branch rule.");
+            }
+
             if (request.Request.RequiresBranch && !row.RequiresBranch
                 && await unit.JournalLines.AnyAsync(line => line.AccountId == row.Id && line.BranchId == null, ct).ConfigureAwait(false))
             {
@@ -102,6 +113,7 @@ internal sealed partial class AccountingLedgerHandler
 
         var mappings = (await unit.PostingRoles.ListAsync(query => query.Where(mapping => mapping.BookId == request.BookId), ct).ConfigureAwait(false))
             .ToDictionary(mapping => mapping.Role, StringComparer.Ordinal);
+
         var accounts = await AccountsAsync(request.BookId, mappings.Values.Select(mapping => mapping.AccountId), ct).ConfigureAwait(false);
         // Every role is listed, mapped or not, so a book opened before a role existed shows the gap instead of hiding it.
         IReadOnlyList<PostingRoleResponse> rows = PostingRoles.All.Union(mappings.Keys, StringComparer.Ordinal)
@@ -111,6 +123,7 @@ internal sealed partial class AccountingLedgerHandler
                     TemplateAccount(role)?.Code)
                 : new PostingRoleResponse(null, role, null, null, null, TemplateAccount(role)?.Code))
             .ToArray();
+
         return AppResponses.Success(rows);
     }
 
@@ -127,8 +140,10 @@ internal sealed partial class AccountingLedgerHandler
 
             var mapped = (await unit.PostingRoles.ListAsync(query => query.Where(mapping => mapping.BookId == request.BookId), ct).ConfigureAwait(false))
                 .Select(mapping => mapping.Role).ToHashSet(StringComparer.Ordinal);
+
             var accounts = (await unit.Accounts.ListAsync(query => query.Where(account => account.BookId == request.BookId), ct).ConfigureAwait(false))
                 .ToDictionary(account => account.Code, StringComparer.Ordinal);
+
             List<string> done = [], created = [], skipped = [];
 
             foreach (var role in PostingRoles.All.Where(role => !mapped.Contains(role)))
@@ -151,7 +166,11 @@ internal sealed partial class AccountingLedgerHandler
 
                     account = new LedgerAccount(request.BookId, template.Code, template.Name, template.Type,
                         template.ParentCode is null ? null : accounts[template.ParentCode].Id, template.IsHeader, template.IsControl,
-                        template.RequiresBranch, template.SystemKey, Actor) { TenantId = tenant.TenantId };
+                        template.RequiresBranch, template.SystemKey, Actor)
+                    {
+                        TenantId = tenant.TenantId
+                    };
+
                     await unit.Accounts.CreateAsync(account, ct).ConfigureAwait(false);
                     accounts.Add(account.Code, account);
                     created.Add($"{account.Code} {account.Name}");
@@ -165,6 +184,7 @@ internal sealed partial class AccountingLedgerHandler
 
                 await unit.PostingRoles.CreateAsync(new PostingRoleMapping(request.BookId, role, account.Id, Actor) { TenantId = tenant.TenantId }, ct)
                     .ConfigureAwait(false);
+
                 done.Add(role);
             }
 

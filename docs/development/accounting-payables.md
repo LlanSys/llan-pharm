@@ -114,8 +114,8 @@ The accounting page has a **Payables** area with four tabs: Suppliers, Invoices 
 Payables Reports (aged payables, the reconciliation and the supplier statement). Post buttons show only to someone
 with `accounting.post_payables` who did not prepare the draft, and posting asks for confirmation first.
 
-"Pay From" lists every asset account that takes postings, because the chart does not yet mark which ones are cash or
-bank. Registered cash accounts in M13.5 will narrow it.
+"Pay From" lists the active registered [cash accounts](accounting-cash-bank.md). Until a book registers one, it lists
+every asset account that takes postings.
 
 ## Migrations
 

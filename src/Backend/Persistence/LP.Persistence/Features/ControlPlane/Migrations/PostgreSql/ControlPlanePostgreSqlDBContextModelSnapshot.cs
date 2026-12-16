@@ -1978,6 +1978,46 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000018"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.prepare_cash",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Import bank and M-Pesa statements, match them to the ledger, and prepare receipts, payments and transfers.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000019"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.post_cash",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Post receipts, payments and transfers that another person prepared.",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -2209,13 +2249,13 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Kind = 2,
                             ModuleKey = "accounting",
                             Path = "",
-                            PermissionKeys = new[] { "accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods", "accounting.prepare_payables", "accounting.post_payables" },
+                            PermissionKeys = new[] { "accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods", "accounting.prepare_payables", "accounting.post_payables", "accounting.prepare_cash", "accounting.post_cash" },
                             Placement = "Sidebar",
                             RoleNames = new string[0],
                             RowVersion = new byte[0],
                             ShowInNavigation = false,
                             Title = "Accountant",
-                            Version = 2
+                            Version = 3
                         },
                         new
                         {
@@ -2235,6 +2275,26 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             RowVersion = new byte[0],
                             ShowInNavigation = false,
                             Title = "Payables clerk",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000043"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "cash-clerk",
+                            Kind = 2,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new[] { "accounting.view", "accounting.prepare_cash" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Cash and bank clerk",
                             Version = 1
                         });
                 });

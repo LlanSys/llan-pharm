@@ -31,6 +31,8 @@ M13.3 adds tax codes per set of books with dated rates and a Kenya template whos
 
 M13.4 adds supplier accounts, maker-checker expense invoices and credit notes (recoverable input VAT needs the supplier's eTIMS invoice number; a credit note never exceeds its invoice and settles it when posted), supplier payments from bank, cash or M-Pesa accounts with allocations, partial payments and advances, and aged payables, supplier statements and a reconciliation to the trade payables control account. The [development record](docs/development/accounting-payables.md) covers the decisions. Existing Accountant roles need the role template re-applied for the new permissions. Test counts and the browser check are in the pull request.
 
+M13.5 adds registered bank, M-Pesa and branch cash accounts that take no manual journals, maker-checker receipts, payments and transfers, CSV statement import that must add up and follow on from earlier statements, suggested and manual matching, and a bank reconciliation report. The [development record](docs/development/accounting-cash-bank.md) covers the decisions. Existing Accountant roles need the role template re-applied for the new permissions.
+
 M9.3 adds commercial product revisions, independently approved retirement, explicit undated lots and signed whole-container and pack multiples. The [development record](docs/development/catalog-product-lifecycle.md) covers historical descriptions, review and current eligibility. The Release build, till publish, 345 unit tests, 72 architecture tests, 72 scoped integration tests and 5 browser scenarios passed.
 
 ## Batch recall and till stock selection — 2026-12-01

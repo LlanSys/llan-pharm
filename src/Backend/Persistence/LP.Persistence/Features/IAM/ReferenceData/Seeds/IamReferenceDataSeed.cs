@@ -47,6 +47,8 @@ internal static class IamReferenceDataSeed
         CreateAction("0194f710-0000-7000-8000-000000000023", "manage_periods", "Manage periods", "Open fiscal years and close or reopen periods."),
         CreateAction("0194f710-0000-7000-8000-000000000024", "prepare_payables", "Prepare payables", "Keep supplier accounts and prepare supplier documents for another person to post."),
         CreateAction("0194f710-0000-7000-8000-000000000025", "post_payables", "Post payables", "Post supplier invoices, credit notes and payments prepared by another person."),
+        CreateAction("0194f710-0000-7000-8000-000000000026", "prepare_cash", "Prepare cash", "Import and match statements, and prepare cash transactions for another person to post."),
+        CreateAction("0194f710-0000-7000-8000-000000000027", "post_cash", "Post cash", "Post receipts, payments and transfers prepared by another person."),
         CreateAction("0194f709-0000-7000-8000-000000000020", "regimen", "Regimen", "Record and view scoped prescription regimens."),
         CreateAction("0194f708-0000-7000-8000-000000000020", "safety", "Safety", "Record and view prescription safety information."),
         CreateAction("0194f707-0000-7000-8000-000000000020", "evidence", "Evidence", "Access protected prescription attachments within a current branch duty."),
