@@ -14,7 +14,10 @@ internal static class PharmacyChartTemplate
     private const AccountType Income = AccountType.Income;
     private const AccountType Expense = AccountType.Expense;
 
-    public static IReadOnlyList<ChartTemplateAccount> Accounts { get; } =
+    public static IReadOnlyList<ChartTemplateAccount> Accounts
+    {
+        get;
+    } =
     [
         new("1000", "Assets", Asset, null, IsHeader: true),
         new("1100", "Cash and bank", Asset, "1000", IsHeader: true),
@@ -43,7 +46,7 @@ internal static class PharmacyChartTemplate
         new("2110", "Goods received not invoiced", Liability, "2000", IsControl: true, Role: PostingRoles.GoodsReceivedNotInvoiced),
         new("2200", "VAT output", Liability, "2000", IsControl: true, Role: PostingRoles.VatOutput),
         new("2210", "VAT payable", Liability, "2000", Role: PostingRoles.VatPayable),
-        new("2300", "Customer deposits", Liability, "2000", Role: PostingRoles.CustomerDeposits),
+        new("2300", "Customer deposits", Liability, "2000", IsControl: true, Role: PostingRoles.CustomerDeposits),
         new("2400", "Accruals", Liability, "2000"),
         new("2500", "Payroll liabilities", Liability, "2000"),
         new("3000", "Equity", Equity, null, IsHeader: true),

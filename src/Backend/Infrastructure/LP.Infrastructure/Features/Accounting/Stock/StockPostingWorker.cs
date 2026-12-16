@@ -1,3 +1,4 @@
+using LP.Application.Features.Accounting.Receivables;
 using LP.Application.Features.Accounting.Stock;
 using LP.Application.Features.ControlPlane.Tenants.Contracts;
 using LP.Domain.Shared.Contracts.Common;
@@ -9,8 +10,8 @@ using Microsoft.Extensions.Logging;
 namespace LP.Infrastructure.Features.Accounting.Stock;
 
 /// <summary>
-/// Runs the stock posting queue for every active workspace on this stamp that has Accounting enabled: new stock
-/// occurrences enter the ledger without anyone pressing a button, and failed items retry once their cause is fixed.
+/// Runs the posting queues for every active workspace on this stamp that has Accounting enabled: sales, settlements and new
+/// stock occurrences enter the ledger without anyone pressing a button, and failed items retry once their cause is fixed.
 /// </summary>
 internal sealed partial class StockPostingWorker(
     IServiceScopeFactory scopes,
@@ -21,7 +22,9 @@ internal sealed partial class StockPostingWorker(
 
     // Module keys compare case-insensitively in memory, whatever form the resolver returns.
     internal static bool AccountingEnabled(IEnumerable<string> enabledModules)
-        => enabledModules.Contains(Module, StringComparer.OrdinalIgnoreCase);
+    {
+        return enabledModules.Contains(Module, StringComparer.OrdinalIgnoreCase);
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -71,8 +74,15 @@ internal sealed partial class StockPostingWorker(
                     continue;
                 }
 
-                var run = await scope.ServiceProvider.GetRequiredService<ISender>()
-                    .Send(new ProcessStockPostingsCommand(), ct).ConfigureAwait(false);
+                var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+                var sources = await sender.Send(new ProcessSourcePostingsCommand(), ct).ConfigureAwait(false);
+
+                if (sources.IsSuccess && sources.Data is { } source && (source.Posted > 0 || source.Failed > 0))
+                {
+                    LogSources(logger, tenantId, source.Posted, source.Failed);
+                }
+
+                var run = await sender.Send(new ProcessStockPostingsCommand(), ct).ConfigureAwait(false);
 
                 if (run.IsSuccess && run.Data is { } summary && (summary.Received > 0 || summary.Failed > 0))
                 {
@@ -94,6 +104,9 @@ internal sealed partial class StockPostingWorker(
     [LoggerMessage(Level = LogLevel.Information,
         Message = "Workspace {TenantId} stock postings: {Received} received, {Posted} posted, {Ignored} ignored, {Failed} failed, {Waiting} waiting.")]
     private static partial void LogRun(ILogger logger, Guid tenantId, int received, int posted, int ignored, int failed, int waiting);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Workspace {TenantId} sales and settlements: {Posted} posted, {Failed} failed.")]
+    private static partial void LogSources(ILogger logger, Guid tenantId, int posted, int failed);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Workspace {TenantId} stock postings could not run ({FailureType}).")]
     private static partial void LogTenantFailed(ILogger logger, Guid tenantId, string failureType);

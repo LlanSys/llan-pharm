@@ -64,6 +64,7 @@ public partial class AccountingLedger
             var result = run.Data!;
             _message = $"{result.Received} new stock occurrence(s) received: {result.Posted} posted, {result.Ignored} ignored by policy, "
                 + $"{result.Failed} failed, {result.Waiting} waiting behind an exception.";
+
             await LoadStockPostingsAsync();
         });
     }
@@ -127,6 +128,7 @@ public partial class AccountingLedger
     {
         var request = new CreateWriteDownRequest(_bookId, _writeDownBranchId, _writeDownProductId, _writeDownAmount,
             DateOnly.FromDateTime(_writeDownDate ?? Today), _writeDownReason.Trim());
+
         await WriteAsync(() => Api.PostAsync("write-downs", request, _lifetime.Token),
             "The write-down is prepared. Someone else posts it.", async _ =>
             {
@@ -168,6 +170,8 @@ public partial class AccountingLedger
             "TransferReceived" => "Transfer received",
             "TransferLoss" => "Lost in transit",
             "OfflineConsumption" => "Offline consumption",
+            "SaleCost" => "Cost of sale",
+            "SaleReturnCost" => "Returned to stock",
             _ => kind
         };
     }

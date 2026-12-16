@@ -1,6 +1,6 @@
 # Accounting module plan (M13)
 
-Status: **plan approved by the owner on 12 December 2026; Phases 1 to 4 merged; Phase 5 built** (see the phase sections). Scope is accounting only: no payroll
+Status: **plan approved by the owner on 12 December 2026; Phases 1 to 5 merged; Phase 6 built** (see the phase sections). Scope is accounting only: no payroll
 and no HR. Engineering verification is not accountant or tax certification; named accountant and tax-owner review
 remains a separate acceptance gate before live use or filing.
 
@@ -184,7 +184,7 @@ moves to version 2 and a Payables clerk template is added.
 
 ### Phase 5: Cash and bank
 
-Status: built on `feat/accounting-cash-bank`; see the [development record](accounting-cash-bank.md). Registered
+Status: merged; see the [development record](accounting-cash-bank.md). Registered
 accounts take no manual journals; receipts, payments and transfers need a second person to post
 (`accounting.prepare_cash`, `accounting.post_cash`); statements must add up and follow on; the Accountant template moves
 to version 3 and a Cash and bank clerk template is added.
@@ -196,6 +196,12 @@ to version 3 and a Cash and bank clerk template is added.
   unmatched items, ledger balance. Live bank feeds are out of scope.
 
 ### Phase 6: Receivables core and the sales and settlement contract
+
+Status: built on `feat/accounting-receivables`; see the [development record](accounting-receivables.md). Sales and
+settlements are recorded first and retried until they post; customer documents come only from sales; receipts, deposits
+and refunds need a second person to post (`accounting.prepare_receivables`, `accounting.post_receivables`); the
+Accountant template moves to version 4 and a Receivables clerk template is added. Both contracts are verified with
+synthetic occurrences until M10 and M11 exist.
 
 - **Customer accounts** for credit customers and insurance/medical schemes (including SHA), with credit limits and
   terms. Walk-in cash customers have no accounts.

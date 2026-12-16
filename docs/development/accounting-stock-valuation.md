@@ -4,7 +4,8 @@ Phase 2 of the [accounting plan](accounting-plan.md), built on the [ledger core]
 work in Operations reaches the ledger through a posting queue. A valuation subledger keeps moving weighted average cost
 per legal owner and product, and a report reconciles it to the inventory control accounts. Requirements served in part:
 SRS-FIN-02 (valuation pool and method; transfers carry cost without revenue) and SRS-FIN-03 (a recoverable finance
-exception queue). Sales and cost of sales arrive with M10.
+exception queue). The cost of a sale or return
+joins this queue through the [sales contract](accounting-receivables.md) (M13.6); the sales themselves arrive with M10.
 
 ## Flow
 
@@ -136,6 +137,6 @@ a browser against the local stack.
 
 ## Remaining gates
 
-Cost of sales with M10 sales (consumption cost is held until then); purchase invoices clearing GRNI with M12 payables;
+Matching held consumption cost to its sale (M10 and M16); purchase invoices clearing GRNI with M12 payables;
 transfers between legal owners (refused until a rule is approved); a browser pass of the three tabs against the local
 stack; and accountant review of the loss-account mapping and the in-transit treatment with a real pilot.

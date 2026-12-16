@@ -29,13 +29,17 @@ internal sealed partial class AccountingLedgerHandler
 
     /// <summary>
     /// Posts an automatic source occurrence into a book whose lock the caller holds, inside the caller's transaction.
-    /// A refusal changes nothing; a replay of the same content returns the journal already posted.
+    /// A refusal changes nothing; a replay of the same content returns the journal already posted. Lines the caller has already
+    /// resolved to accounts, such as a customer's receivables account, follow the role lines. Tax is checked on the transaction
+    /// date unless another is given: a return uses the date of its sale.
     /// </summary>
-    private async Task<AppResponse<Guid>> PostAutomaticAsync(AccountingBook book, PostingRequest input, CancellationToken ct)
+    private async Task<AppResponse<Guid>> PostAutomaticAsync(AccountingBook book, PostingRequest input, CancellationToken ct,
+        IReadOnlyList<LedgerLine>? resolved = null, DateOnly? taxDate = null)
     {
         var roles = input.Lines.Select(line => line.Role).Distinct(StringComparer.Ordinal).ToArray();
         var mappings = await unit.PostingRoles.ListAsync(query => query.Where(mapping => mapping.BookId == book.Id && roles.Contains(mapping.Role)), ct)
             .ConfigureAwait(false);
+
         var accountByRole = mappings.ToDictionary(mapping => mapping.Role, mapping => mapping.AccountId, StringComparer.Ordinal);
 
         if (roles.FirstOrDefault(role => !accountByRole.ContainsKey(role)) is { } missing)
@@ -43,7 +47,7 @@ internal sealed partial class AccountingLedgerHandler
             return Fail($"No account is mapped to posting role {missing}.");
         }
 
-        var taxes = await ResolveTaxesAsync(book.Id, input, ct).ConfigureAwait(false);
+        var taxes = await ResolveTaxesAsync(book.Id, input, taxDate ?? input.TransactionDate, ct).ConfigureAwait(false);
 
         if (taxes.Error is not null)
         {
@@ -56,7 +60,8 @@ internal sealed partial class AccountingLedgerHandler
         }
 
         var lines = input.Lines.Select((line, index) => new LedgerLine(accountByRole[line.Role], line.BranchId, line.Debit, line.Credit,
-            line.Narration, taxes.Snapshots[index])).ToArray();
+            line.Narration, taxes.Snapshots[index])).Concat(resolved ?? []).ToArray();
+
         return await PostLinesAsync(book, input.SourceKind, input.SourceKey, input.TransactionDate, input.Narration, lines, true, ct)
             .ConfigureAwait(false);
     }
@@ -113,11 +118,12 @@ internal sealed partial class AccountingLedgerHandler
     }
 
     /// <summary>
-    /// Turns each taxed line's tax into a snapshot after checking it against this book's tax data on the transaction date:
+    /// Turns each taxed line's tax into a snapshot after checking it against this book's tax data on a date:
     /// the code exists and is active, the rate is the one in force, the tax is the rounded tax, and a named product is
     /// classified under that code.
     /// </summary>
-    private async Task<(TaxSnapshot?[] Snapshots, string? Error)> ResolveTaxesAsync(Guid bookId, PostingRequest input, CancellationToken ct)
+    private async Task<(TaxSnapshot?[] Snapshots, string? Error)> ResolveTaxesAsync(Guid bookId, PostingRequest input, DateOnly date,
+        CancellationToken ct)
     {
         var snapshots = new TaxSnapshot?[input.Lines.Count];
         var taxed = input.Lines.Select((line, index) => (Tax: line.Tax, Index: index)).Where(item => item.Tax is not null).ToArray();
@@ -131,13 +137,14 @@ internal sealed partial class AccountingLedgerHandler
         var productIds = taxed.Where(item => item.Tax!.ProductId.HasValue).Select(item => item.Tax!.ProductId!.Value).Distinct().ToArray();
         var codes = (await unit.TaxCodes.ListAsync(query => query.Where(code => code.BookId == bookId && codeIds.Contains(code.Id)), ct)
             .ConfigureAwait(false)).ToDictionary(code => code.Id);
+
         var rates = await unit.TaxRates.ListAsync(query => query.Where(rate => rate.BookId == bookId && codeIds.Contains(rate.TaxCodeId)), ct)
             .ConfigureAwait(false);
+
         var classes = productIds.Length == 0
             ? []
             : await unit.ProductTaxClasses.ListAsync(query => query.Where(row => row.BookId == bookId && productIds.Contains(row.ProductId)), ct)
                 .ConfigureAwait(false);
-        var date = input.TransactionDate;
 
         foreach (var (tax, index) in taxed)
         {
@@ -241,10 +248,12 @@ internal sealed partial class AccountingLedgerHandler
     {
         var posted = existing.Lines.OrderBy(line => line.LineNumber)
             .Select(line => new LedgerLine(line.AccountId, line.BranchId, line.Debit, line.Credit, line.Narration, line.Tax));
+
         var submitted = lines.Select(line => line with
         {
             Narration = string.IsNullOrWhiteSpace(line.Narration) ? null : line.Narration.Trim()
         });
+
         return existing.TransactionDate == transactionDate
             && string.Equals(existing.Narration, narration.Trim(), StringComparison.Ordinal)
             && posted.SequenceEqual(submitted);

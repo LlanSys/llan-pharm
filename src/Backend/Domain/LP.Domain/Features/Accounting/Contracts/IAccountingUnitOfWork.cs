@@ -1,6 +1,7 @@
 using LP.Domain.Features.Accounting.Cash.Entities;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Payables.Entities;
+using LP.Domain.Features.Accounting.Receivables.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
 using LP.Domain.Features.Accounting.Tax.Entities;
 using LP.Domain.Shared.Contracts;
@@ -151,6 +152,31 @@ public interface IAccountingUnitOfWork : ITransactionalUnitOfWork
     }
 
     IRepository<CashTransaction> CashTransactions
+    {
+        get;
+    }
+
+    IRepository<Customer> Customers
+    {
+        get;
+    }
+
+    IRepository<CustomerDocument> CustomerDocuments
+    {
+        get;
+    }
+
+    IRepository<CustomerReceipt> CustomerReceipts
+    {
+        get;
+    }
+
+    IRepository<CustomerAllocation> CustomerAllocations
+    {
+        get;
+    }
+
+    IRepository<SourcePosting> SourcePostings
     {
         get;
     }

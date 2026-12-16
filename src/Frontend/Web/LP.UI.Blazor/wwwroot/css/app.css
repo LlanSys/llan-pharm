@@ -1235,3 +1235,10 @@ html.app-starting, html.app-starting * { cursor: progress !important; }
 .st-wrapping-tabs .mud-tab.mud-tab-active {
     box-shadow: inset 0 -2px 0 var(--mud-palette-primary);
 }
+
+/* Accounting area switch: three to a row on phones, where six would cut the labels. */
+@media (max-width: 599.98px) {
+    .accounting-areas.mud-toggle-group { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .accounting-areas .mud-toggle-item:nth-child(n + 4) { border-top: 1px solid var(--mud-palette-primary) !important; }
+    .accounting-areas .mud-toggle-item:nth-child(3n + 1) { border-left: 0 !important; }
+}

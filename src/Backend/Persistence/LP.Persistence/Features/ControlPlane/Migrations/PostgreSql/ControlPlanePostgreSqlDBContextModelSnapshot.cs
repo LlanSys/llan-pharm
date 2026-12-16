@@ -2018,6 +2018,46 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000001a"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.prepare_receivables",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Keep customer and scheme accounts, prepare customer receipts, deposits and refunds, and allocate them to invoices.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000001b"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.post_receivables",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Post customer receipts, deposits and refunds that another person prepared.",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -2249,13 +2289,13 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Kind = 2,
                             ModuleKey = "accounting",
                             Path = "",
-                            PermissionKeys = new[] { "accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods", "accounting.prepare_payables", "accounting.post_payables", "accounting.prepare_cash", "accounting.post_cash" },
+                            PermissionKeys = new[] { "accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods", "accounting.prepare_payables", "accounting.post_payables", "accounting.prepare_cash", "accounting.post_cash", "accounting.prepare_receivables", "accounting.post_receivables" },
                             Placement = "Sidebar",
                             RoleNames = new string[0],
                             RowVersion = new byte[0],
                             ShowInNavigation = false,
                             Title = "Accountant",
-                            Version = 3
+                            Version = 4
                         },
                         new
                         {
@@ -2295,6 +2335,26 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             RowVersion = new byte[0],
                             ShowInNavigation = false,
                             Title = "Cash and bank clerk",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000044"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "receivables-clerk",
+                            Kind = 2,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new[] { "accounting.view", "accounting.prepare_receivables" },
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Receivables clerk",
                             Version = 1
                         });
                 });
