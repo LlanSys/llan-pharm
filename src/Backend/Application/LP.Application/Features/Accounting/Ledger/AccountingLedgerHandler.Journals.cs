@@ -20,6 +20,7 @@ internal sealed partial class AccountingLedgerHandler
                 journal.TransactionDate, journal.PostingDate, journal.Status.ToString(), journal.Narration,
                 journal.Lines.Sum(line => line.Debit), journal.IsLate, journal.IsAdjustment, journal.CreatedBy, "", journal.PostedBy,
                 null, journal.ReversalOfId, journal.ReversedById)), ct).ConfigureAwait(false);
+
         var page = rows.Take(PageSize).ToArray();
         var names = await NamesAsync(page.SelectMany(row => new[] { row.CreatedBy, row.PostedBy }), ct).ConfigureAwait(false);
         return AppResponses.Success(new LedgerPage<JournalSummaryResponse>(
@@ -42,6 +43,7 @@ internal sealed partial class AccountingLedgerHandler
                 accounts[line.AccountId].Name, line.BranchId, line.Debit, line.Credit, line.Narration, line.TaxCode,
                 line.TaxDirection?.ToString(), line.TaxRatePercent, line.TaxableAmount, line.TaxAmount))
             .ToArray();
+
         var names = await NamesAsync([journal.CreatedBy, journal.PostedBy], ct).ConfigureAwait(false);
         return AppResponses.Success(new JournalResponse(Summary(journal, names), lines));
     }
@@ -64,6 +66,12 @@ internal sealed partial class AccountingLedgerHandler
             if (LineError(input.Lines.Select(line => (line.AccountId, line.BranchId)).ToArray(), accounts, branches, true) is { } lineError)
             {
                 return Fail(lineError);
+            }
+
+            if (await ManualCashErrorAsync(book.Id, input.Kind, input.Lines.Select(line => (line.AccountId, line.BranchId)).ToArray(), accounts, ct)
+                .ConfigureAwait(false) is { } cashError)
+            {
+                return Fail(cashError);
             }
 
             var journal = new Journal(book.Id, input.Kind, null, input.TransactionDate, input.IsAdjustment, input.Narration, Actor)
@@ -116,6 +124,12 @@ internal sealed partial class AccountingLedgerHandler
             if (LineError(journal.Lines.Select(line => (line.AccountId, line.BranchId)).ToArray(), accounts, branches, true) is { } lineError)
             {
                 return Fail(lineError);
+            }
+
+            if (await ManualCashErrorAsync(journal.BookId, journal.SourceKind, journal.Lines.Select(line => (line.AccountId, line.BranchId)).ToArray(), accounts, ct)
+                .ConfigureAwait(false) is { } cashError)
+            {
+                return Fail(cashError);
             }
 
             var choice = await ChoosePeriodAsync(journal.BookId, journal.TransactionDate, journal.IsAdjustment, false, ct).ConfigureAwait(false);
@@ -181,6 +195,7 @@ internal sealed partial class AccountingLedgerHandler
             var book = await BookAsync(journal.BookId, ct).ConfigureAwait(false);
             var reversal = journal.CreateReversal(request.Request.TransactionDate,
                 $"Reversal of journal {journal.Number}: {request.Request.Reason.Trim()}", Actor);
+
             await unit.Journals.CreateAsync(reversal, ct).ConfigureAwait(false);
             Post(book!, reversal, choice);
             journal.MarkReversed(reversal.Id, Actor, Now);

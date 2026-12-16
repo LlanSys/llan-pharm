@@ -1,3 +1,4 @@
+using LP.Domain.Features.Accounting.Cash.Entities;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Payables.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
@@ -35,6 +36,12 @@ public class AccountingDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<SupplierDocumentLine> SupplierDocumentLines => Set<SupplierDocumentLine>();
     public DbSet<SupplierPayment> SupplierPayments => Set<SupplierPayment>();
     public DbSet<SupplierAllocation> SupplierAllocations => Set<SupplierAllocation>();
+    public DbSet<CashAccount> CashAccounts => Set<CashAccount>();
+    public DbSet<BankStatement> BankStatements => Set<BankStatement>();
+    public DbSet<BankStatementLine> BankStatementLines => Set<BankStatementLine>();
+    public DbSet<BankMatch> BankMatches => Set<BankMatch>();
+    public DbSet<BankMatchItem> BankMatchItems => Set<BankMatchItem>();
+    public DbSet<CashTransaction> CashTransactions => Set<CashTransaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

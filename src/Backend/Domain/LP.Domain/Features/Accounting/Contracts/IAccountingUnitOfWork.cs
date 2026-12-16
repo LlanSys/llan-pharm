@@ -1,3 +1,4 @@
+using LP.Domain.Features.Accounting.Cash.Entities;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Payables.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
@@ -120,6 +121,36 @@ public interface IAccountingUnitOfWork : ITransactionalUnitOfWork
     }
 
     IRepository<SupplierAllocation> SupplierAllocations
+    {
+        get;
+    }
+
+    IRepository<CashAccount> CashAccounts
+    {
+        get;
+    }
+
+    IRepository<BankStatement> BankStatements
+    {
+        get;
+    }
+
+    IRepository<BankStatementLine> BankStatementLines
+    {
+        get;
+    }
+
+    IRepository<BankMatch> BankMatches
+    {
+        get;
+    }
+
+    IRepository<BankMatchItem> BankMatchItems
+    {
+        get;
+    }
+
+    IRepository<CashTransaction> CashTransactions
     {
         get;
     }

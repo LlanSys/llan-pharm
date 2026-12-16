@@ -1,6 +1,6 @@
 # Accounting module plan (M13)
 
-Status: **plan approved by the owner on 12 December 2026; Phases 1 to 3 merged; Phase 4 built** (see the phase sections). Scope is accounting only: no payroll
+Status: **plan approved by the owner on 12 December 2026; Phases 1 to 4 merged; Phase 5 built** (see the phase sections). Scope is accounting only: no payroll
 and no HR. Engineering verification is not accountant or tax certification; named accountant and tax-owner review
 remains a separate acceptance gate before live use or filing.
 
@@ -166,7 +166,7 @@ Sales posting roles by tax class (4100/4110/4120/4200) were added for the sales 
 
 ### Phase 4: Payables
 
-Status: built on `feat/accounting-payables`; see the [development record](accounting-payables.md). Decided on 14
+Status: merged; see the [development record](accounting-payables.md). Decided on 14
 December 2026: invoices, credit notes and payments are maker-checker documents with their own permissions
 (`accounting.prepare_payables`, `accounting.post_payables`); a supplier's payables control account is fixed when the
 supplier is created; allocations are separate rows that count once their source is posted; the Accountant template
@@ -183,6 +183,11 @@ moves to version 2 and a Payables clerk template is added.
   posting model (SRS-PUR-04/05).
 
 ### Phase 5: Cash and bank
+
+Status: built on `feat/accounting-cash-bank`; see the [development record](accounting-cash-bank.md). Registered
+accounts take no manual journals; receipts, payments and transfers need a second person to post
+(`accounting.prepare_cash`, `accounting.post_cash`); statements must add up and follow on; the Accountant template moves
+to version 3 and a Cash and bank clerk template is added.
 
 - Bank, M-Pesa paybill/till and branch cash accounts as registered cash accounts linked to GL accounts; transfers
   between them (banking takings, float top-ups).

@@ -11,12 +11,15 @@ public static class JournalSources
     public const string SupplierInvoice = "SupplierInvoice";
     public const string SupplierCreditNote = "SupplierCreditNote";
     public const string SupplierPayment = "SupplierPayment";
+    public const string CashReceipt = "CashReceipt";
+    public const string CashPayment = "CashPayment";
+    public const string CashTransfer = "CashTransfer";
 
     /// <summary>Kinds the ledger posts itself; the posting contract refuses them from other contexts.</summary>
     public static bool IsLedgerOwned(string sourceKind)
     {
         return sourceKind is Manual or Opening or Reversal or VatSettlement or VatAdjustment or SupplierInvoice or SupplierCreditNote
-            or SupplierPayment;
+            or SupplierPayment or CashReceipt or CashPayment or CashTransfer;
     }
 
     public static bool IsPreparedByPerson(string sourceKind)

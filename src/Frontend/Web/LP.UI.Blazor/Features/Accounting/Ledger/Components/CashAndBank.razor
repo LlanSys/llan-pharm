@@ -1,0 +1,514 @@
+@using LP.SharedKernel.Features.Accounting.Cash.Dtos
+
+@if (_message is not null)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="@(() => _message = null)" role="status">@_message</MudAlert>
+}
+@if (_confirm is not null)
+{
+    <MudPaper Outlined="true" Class="pa-3 mb-3">
+        <MudText Typo="Typo.subtitle2" Class="mb-2">@_confirm.Title</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2">@_confirm.Detail</MudText>
+        <div class="d-flex gap-3">
+            <CancelButton OnClick="@(() => _confirm = null)" />
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_busy" OnClick="ConfirmAsync">@_confirm.Button</MudButton>
+        </div>
+    </MudPaper>
+}
+<MudTabs Elevation="0" MinimumTabWidth="0px" HideSlider="true" Class="st-wrapping-tabs" KeepPanelsAlive="false" @bind-ActivePanelIndex="_tab">
+    <MudTabPanel Text="Cash Accounts">
+        @if (CanConfigure && !_editingAccount)
+        {
+            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Class="mt-2 mb-2" Disabled="_busy" OnClick="@(() => StartAccount(null))">Register Account</MudButton>
+        }
+        @if (_editingAccount)
+        {
+            <MudPaper Outlined="true" Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle2" Class="mb-2">@(_accountId is null ? "Register A Cash Account" : "Edit " + _accountName)</MudText>
+                <div class="d-flex flex-wrap gap-3 align-center mb-2">
+                    @if (_accountId is null)
+                    {
+                        <MudSelect T="Guid" Strict="true" Value="_ledgerAccountId" ValueChanged="LedgerAccountChosen" Label="Ledger Account" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 260px">
+                            @foreach (var account in Registrable)
+                            {
+                                <MudSelectItem Value="@account.Id">@account.Code @account.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                        @if (LedgerAccountNeedsBranch)
+                        {
+                            <MudSelect T="Guid?" @bind-Value="_accountBranchId" Label="Branch" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 180px">
+                                @foreach (var branch in Branches)
+                                {
+                                    <MudSelectItem T="Guid?" Value="@branch.Id">@branch.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        }
+                        <MudSelect T="string" Value="_accountKind" ValueChanged="KindChosen" Label="Type" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 130px">
+                            <MudSelectItem T="string" Value="@("Bank")">Bank</MudSelectItem>
+                            <MudSelectItem T="string" Value="@("Mpesa")">M-Pesa</MudSelectItem>
+                            <MudSelectItem T="string" Value="@CashKind">Cash</MudSelectItem>
+                        </MudSelect>
+                    }
+                    <MudTextField @bind-Value="_accountName" Label="Name" MaxLength="120" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 220px" />
+                    @if (_accountKind != CashKind)
+                    {
+                        <MudTextField @bind-Value="_accountNumber" Label="@(_accountKind == "Mpesa" ? "Paybill Or Till Number" : "Account Number")" MaxLength="40" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 200px" />
+                    }
+                    @if (_accountId is not null)
+                    {
+                        <MudSwitch T="bool" @bind-Value="_accountActive" Label="Active" Color="Color.Primary" />
+                    }
+                </div>
+                @if (_accountKind != CashKind)
+                {
+                    <MudSwitch T="bool" @bind-Value="_hasLayout" Label="Set the CSV statement layout" Color="Color.Primary" />
+                    @if (_hasLayout)
+                    {
+                        <MudText Typo="Typo.caption" Class="d-block mb-2">Type each column heading as it appears in the file. Lines above the headings and other columns are ignored.</MudText>
+                        <div class="d-flex flex-wrap gap-3 align-center mb-2">
+                            <MudSelect T="string" @bind-Value="_layout.Delimiter" Label="Columns Split By" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 150px">
+                                <MudSelectItem T="string" Value="@(",")">Comma</MudSelectItem>
+                                <MudSelectItem T="string" Value="@(";")">Semicolon</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("\t")">Tab</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("|")">Bar</MudSelectItem>
+                            </MudSelect>
+                            <MudTextField @bind-Value="_layout.DateColumn" Label="Date Column" MaxLength="60" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 180px" />
+                            <MudTextField @bind-Value="_layout.DateFormat" Label="Date Format" HelperText="Such as dd/MM/yyyy" MaxLength="40" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 200px" />
+                            <MudTextField @bind-Value="_layout.DescriptionColumn" Label="Description Column" MaxLength="60" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 180px" />
+                            <MudTextField @bind-Value="_layout.ReferenceColumn" Label="Reference Column" MaxLength="60" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 180px" />
+                        </div>
+                        <div class="d-flex flex-wrap gap-3 align-center mb-2">
+                            <MudSwitch T="bool" @bind-Value="_layout.OneAmountColumn" Label="One signed amount column" Color="Color.Primary" />
+                            @if (_layout.OneAmountColumn)
+                            {
+                                <MudTextField @bind-Value="_layout.AmountColumn" Label="Amount Column" HelperText="Money out is negative" MaxLength="60" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 180px" />
+                            }
+                            else
+                            {
+                                <MudTextField @bind-Value="_layout.MoneyInColumn" Label="Money In Column" MaxLength="60" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 180px" />
+                                <MudTextField @bind-Value="_layout.MoneyOutColumn" Label="Money Out Column" MaxLength="60" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 180px" />
+                            }
+                            <MudTextField @bind-Value="_layout.StatusColumn" Label="Status Column" HelperText="Optional" MaxLength="60" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 180px" />
+                            <MudTextField @bind-Value="_layout.StatusValue" Label="Status To Read" HelperText="Optional" MaxLength="60" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 180px" />
+                        </div>
+                    }
+                }
+                <div class="d-flex gap-3 mt-2">
+                    <CancelButton OnClick="@(() => _editingAccount = false)" />
+                    <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Disabled="@(_busy || !AccountReady)" OnClick="SaveAccountAsync">Save</MudButton>
+                </div>
+            </MudPaper>
+        }
+        @if (_cash.Count == 0)
+        {
+            <MudText Typo="Typo.body2">No cash account is registered yet. Register each bank account, M-Pesa paybill or till, and branch cash account. A registered account then takes no manual journals.</MudText>
+        }
+        else
+        {
+            <div class="st-table-scroll">
+                <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 1000px">
+                    <thead>
+                        <tr><th>Name</th><th>Type</th><th>Ledger Account</th><th>Branch</th><th style="text-align: right">Ledger Balance</th><th style="text-align: right">Statement Balance</th><th style="text-align: right">Lines To Match</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _cash)
+                        {
+                            <tr>
+                                <td>@row.Name @if (row.AccountNumber is not null) { <MudText Typo="Typo.caption" Class="d-block">@row.AccountNumber</MudText> }</td>
+                                <td>@KindName(row.Kind)</td>
+                                <td>@row.Account</td>
+                                <td>@BranchName(row.BranchId)</td>
+                                <td style="text-align: right">@Money(row.LedgerBalance)</td>
+                                <td style="text-align: right">@if (row.StatementBalance is { } balance) { @Money(balance) <MudText Typo="Typo.caption" Class="d-block">to @Day(row.StatementDate!.Value)</MudText> }</td>
+                                <td style="text-align: right">@(row.Kind == CashKind ? "" : row.UnmatchedStatementLines)</td>
+                                <td><MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@(row.IsActive ? Color.Success : Color.Default)">@(row.IsActive ? "Active" : "Inactive")</MudChip></td>
+                                <td>@if (CanConfigure) { <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => StartAccount(row))">Edit</MudButton> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Receipts, Payments And Transfers">
+        <div class="d-flex flex-wrap gap-3 align-center mt-2 mb-2">
+            <MudSelect T="string" Value="_transactionStatus" ValueChanged="FilterTransactionsAsync" Label="Status" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 180px">
+                <MudSelectItem T="string" Value="@("Draft")">Draft</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Posted")">Posted</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Discarded")">Discarded</MudSelectItem>
+            </MudSelect>
+            @if (CanPrepare && !_preparing)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Disabled="@(_busy || !ActiveCash.Any())" OnClick="StartTransaction">Prepare Transaction</MudButton>
+            }
+        </div>
+        @if (_preparing && _explains is null)
+        {
+            @TransactionForm
+        }
+        @if (_transactions.Count == 0)
+        {
+            <MudText Typo="Typo.body2">No transactions to show. Supplier payments are made under Payables and appear in Matching.</MudText>
+        }
+        else
+        {
+            <div class="st-table-scroll">
+                <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 1000px">
+                    <thead>
+                        <tr><th>Date</th><th>Type</th><th>Reference</th><th>From And To</th><th>Narration</th><th style="text-align: right">Amount</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _transactions)
+                        {
+                            <tr>
+                                <td style="white-space: nowrap">@Day(row.TransactionDate)</td>
+                                <td>@row.Kind</td>
+                                <td>@row.Reference</td>
+                                <td>@Route(row)</td>
+                                <td>@row.Narration</td>
+                                <td style="text-align: right">@Money(row.Amount)</td>
+                                <td>
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@StatusColor(row.Status)">@row.Status</MudChip>
+                                    <MudText Typo="Typo.caption" Class="d-block">@PreparedAndPosted(row)</MudText>
+                                </td>
+                                <td>
+                                    @if (row.Status == "Draft")
+                                    {
+                                        @if (CanPost && !Mine(row.CreatedBy))
+                                        {
+                                            <MudButton Size="Size.Small" Color="Color.Success" Disabled="_busy" OnClick="@(() => AskPost(row))">Post</MudButton>
+                                        }
+                                        @if (CanPrepare)
+                                        {
+                                            <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => DiscardAsync(row))">Discard</MudButton>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Statements">
+        @if (!StatementAccounts.Any())
+        {
+            @NoStatementAccount
+        }
+        else
+        {
+            <div class="mt-2 mb-2">@AccountPicker</div>
+            @if (Selected is { Layout: null })
+            {
+                <MudText Typo="Typo.body2" Class="mb-2">Set this account's CSV statement layout under Cash Accounts before importing.</MudText>
+            }
+            else if (CanPrepare && Selected is { IsActive: true })
+            {
+                <MudPaper Outlined="true" Class="pa-3 mb-3">
+                    <MudText Typo="Typo.subtitle2" Class="mb-2">Import A Statement</MudText>
+                    <div class="d-flex flex-wrap gap-3 align-center mb-2">
+                        <InputFile @key="_fileInput" OnChange="SelectFile" accept=".csv,.txt" disabled="@_busy" aria-label="Statement CSV file" />
+                        <MudDatePicker @bind-Date="_statementFrom" Label="From" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+                        <MudDatePicker @bind-Date="_statementTo" Label="To" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+                        <MudNumericField @bind-Value="_opening" Label="Opening Balance" Format="N2" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 170px" />
+                        <MudNumericField @bind-Value="_closing" Label="Closing Balance" Format="N2" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 170px" />
+                        <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Disabled="@(_busy || !ImportReady)" OnClick="ImportAsync">Import</MudButton>
+                    </div>
+                    <MudText Typo="Typo.caption">Copy the period and both balances from the statement. The file must add up to them. Rows already imported are not added again.</MudText>
+                </MudPaper>
+            }
+            @if (_statements.Count == 0)
+            {
+                <MudText Typo="Typo.body2">No statement is imported for this account yet.</MudText>
+            }
+            else
+            {
+                <div class="st-table-scroll">
+                    <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 1000px">
+                        <thead>
+                            <tr><th>Period</th><th>File</th><th style="text-align: right">Opening</th><th style="text-align: right">Closing</th><th style="text-align: right">Lines Added</th><th style="text-align: right">Already Imported</th><th style="text-align: right">Rows Skipped</th><th>Status</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in _statements)
+                            {
+                                <tr>
+                                    <td style="white-space: nowrap">@Day(row.FromDate) to @Day(row.ToDate)</td>
+                                    <td>@row.FileName</td>
+                                    <td style="text-align: right">@Money(row.OpeningBalance)</td>
+                                    <td style="text-align: right">@Money(row.ClosingBalance)</td>
+                                    <td style="text-align: right">@row.LineCount</td>
+                                    <td style="text-align: right">@row.DuplicateCount</td>
+                                    <td style="text-align: right">@row.SkippedCount</td>
+                                    <td>
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@(row.IsVoided ? Color.Default : Color.Success)">@(row.IsVoided ? "Voided" : "Imported")</MudChip>
+                                        <MudText Typo="Typo.caption" Class="d-block">Imported by @Person(row.CreatedBy, row.CreatedByName)</MudText>
+                                    </td>
+                                    <td>@if (CanPrepare && !row.IsVoided) { <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => AskVoid(row))">Void</MudButton> }</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                </div>
+                <MudText Typo="Typo.caption">Rows without a date or an amount, or with another status, are skipped.</MudText>
+            }
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Matching">
+        @if (!StatementAccounts.Any())
+        {
+            @NoStatementAccount
+        }
+        else
+        {
+            <div class="mt-2 mb-2">@AccountPicker</div>
+            @if (_preparing && _explains is not null)
+            {
+                @TransactionForm
+            }
+            @if (_matching is not null)
+            {
+                var statementLines = _matching.StatementLines.ToDictionary(line => line.Id);
+                var ledgerLines = _matching.LedgerLines.ToDictionary(line => line.Id);
+                @if (_matching.Suggestions.Count > 0)
+                {
+                    <div class="d-flex flex-wrap gap-3 align-center mb-1">
+                        <MudText Typo="Typo.subtitle2">Suggested Matches (@_matching.Suggestions.Count)</MudText>
+                        @if (CanPrepare)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="@(() => AcceptSuggestionsAsync(_matching.Suggestions))">Accept All</MudButton>
+                        }
+                    </div>
+                    <div class="st-table-scroll mb-3">
+                        <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 900px">
+                            <thead>
+                                <tr><th>Statement</th><th>Ledger</th><th style="text-align: right">Amount</th><th>Why</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in _matching.Suggestions.Take(ShownLines))
+                                {
+                                    var statement = statementLines[row.StatementLineId];
+                                    var ledger = ledgerLines[row.LedgerLineId];
+                                    <tr>
+                                        <td>@Day(statement.Date) · @statement.Reference @statement.Description</td>
+                                        <td>@Day(ledger.Date) · @ledger.Narration</td>
+                                        <td style="text-align: right">@Money(statement.Amount)</td>
+                                        <td>@(row.ByReference ? "Same reference and amount" : "Only line with this amount near this date")</td>
+                                        <td>@if (CanPrepare) { <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => AcceptSuggestionsAsync([row]))">Accept</MudButton> }</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </div>
+                }
+                @if (CanPrepare)
+                {
+                    <div class="d-flex flex-wrap gap-3 align-center mb-2">
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Save" Disabled="@(_busy || !MatchReady)" OnClick="MatchChosenAsync">Match Selected</MudButton>
+                        <MudText Typo="Typo.body2">Statement @Money(ChosenStatementTotal) · Ledger @Money(ChosenLedgerTotal) · Difference @Money(ChosenStatementTotal - ChosenLedgerTotal)</MudText>
+                    </div>
+                }
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" lg="6">
+                        <MudText Typo="Typo.subtitle2" Class="mb-1">On The Statement, Not Matched (@_matching.StatementLines.Count)</MudText>
+                        <div class="st-table-scroll">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 520px">
+                                <thead>
+                                    <tr><th></th><th>Date</th><th>Description</th><th style="text-align: right">Amount</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var line in _matching.StatementLines.Take(ShownLines))
+                                    {
+                                        <tr>
+                                            <td><MudCheckBox T="bool" Dense="true" Size="Size.Small" Disabled="@(!CanPrepare || line.DraftTransactionId is not null)" Value="@_chosenStatement.Contains(line.Id)" ValueChanged="@(value => Toggle(_chosenStatement, line.Id, value))" aria-label="@($"Select statement line {line.Description}")" /></td>
+                                            <td style="white-space: nowrap">@Day(line.Date)</td>
+                                            <td style="overflow-wrap: anywhere">@line.Description @if (line.Reference is not null) { <MudText Typo="Typo.caption" Class="d-block">@line.Reference</MudText> }</td>
+                                            <td style="text-align: right">@Money(line.Amount)</td>
+                                            <td>
+                                                @if (line.DraftTransactionId is not null)
+                                                {
+                                                    <MudText Typo="Typo.caption">Draft to post</MudText>
+                                                }
+                                                else if (CanPrepare && !line.IsBroughtForward)
+                                                {
+                                                    <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => StartFromLine(line))">Record</MudButton>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    </MudItem>
+                    <MudItem xs="12" lg="6">
+                        <MudText Typo="Typo.subtitle2" Class="mb-1">In The Ledger, Not Matched (@_matching.LedgerLines.Count)</MudText>
+                        <div class="st-table-scroll">
+                            <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 520px">
+                                <thead>
+                                    <tr><th></th><th>Date</th><th>Narration</th><th style="text-align: right">Amount</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var line in _matching.LedgerLines.Take(ShownLines))
+                                    {
+                                        <tr>
+                                            <td><MudCheckBox T="bool" Dense="true" Size="Size.Small" Disabled="@(!CanPrepare)" Value="@_chosenLedger.Contains(line.Id)" ValueChanged="@(value => Toggle(_chosenLedger, line.Id, value))" aria-label="@($"Select ledger line {line.Narration}")" /></td>
+                                            <td style="white-space: nowrap">@Day(line.Date)</td>
+                                            <td style="overflow-wrap: anywhere">@line.Narration <MudText Typo="Typo.caption" Class="d-block">Journal @line.JournalNumber</MudText></td>
+                                            <td style="text-align: right">@Money(line.Amount)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </div>
+                    </MudItem>
+                </MudGrid>
+                @if (_matching.HasMore || _matching.StatementLines.Count > ShownLines || _matching.LedgerLines.Count > ShownLines)
+                {
+                    <MudText Typo="Typo.caption">Only the oldest @ShownLines lines of each side are shown. More appear as these are matched.</MudText>
+                }
+                @if (_matching.RecentMatches.Count > 0)
+                {
+                    <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Latest Matches</MudText>
+                    <div class="st-table-scroll">
+                        <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 900px">
+                            <thead>
+                                <tr><th>Statement</th><th>Ledger</th><th style="text-align: right">Amount</th><th>Matched By</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in _matching.RecentMatches)
+                                {
+                                    <tr>
+                                        <td>@foreach (var line in row.StatementLines) { <div>@Day(line.Date) · @line.Description</div> }</td>
+                                        <td>@foreach (var line in row.LedgerLines) { <div>@Day(line.Date) · @line.Narration</div> }</td>
+                                        <td style="text-align: right">@Money(row.StatementLines.Count > 0 ? row.StatementLines.Sum(line => line.Amount) : row.LedgerLines.Sum(line => line.Amount))</td>
+                                        <td>@Person(row.CreatedBy, row.CreatedByName)</td>
+                                        <td>@if (CanPrepare) { <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => UndoAsync(row))">Undo</MudButton> }</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    </div>
+                }
+            }
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Reconciliation">
+        @if (!StatementAccounts.Any())
+        {
+            @NoStatementAccount
+        }
+        else
+        {
+            <div class="d-flex flex-wrap gap-3 align-center mt-2 mb-2">
+                @AccountPicker
+                <MudDatePicker @bind-Date="_asAt" Label="As At" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 170px" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="_busy" OnClick="ReportAsync">Run</MudButton>
+            </div>
+            @if (_report is { } report)
+            {
+                <MudText Typo="Typo.subtitle2" Class="mb-1">@report.Name (@report.Account) at @Day(report.AsAt)</MudText>
+                @if (report.StatementDate is null)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">No statement is imported for this account.</MudAlert>
+                }
+                else if (report.StatementDate < report.AsAt)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">Statements are imported only to @Day(report.StatementDate.Value). Import up to the report date, or choose an earlier one.</MudAlert>
+                }
+                <MudSimpleTable Dense="true" Bordered="true" Style="max-width: 900px">
+                    <tbody>
+                        <tr><td colspan="2"><strong>Statement balance</strong></td><td style="text-align: right"><strong>@Money(report.StatementBalance)</strong></td></tr>
+                        <tr><td colspan="2">Add: in the ledger, not on the statement</td><td style="text-align: right">@Money(report.LedgerOnlyTotal)</td></tr>
+                        @foreach (var line in report.LedgerOnly)
+                        {
+                            <tr><td style="padding-left: 32px; white-space: nowrap">@Day(line.Date)</td><td>@line.Narration</td><td style="text-align: right">@Money(line.Amount)</td></tr>
+                        }
+                        <tr><td colspan="2">Less: on the statement, not in the ledger</td><td style="text-align: right">@Money(-report.StatementOnlyTotal)</td></tr>
+                        @foreach (var line in report.StatementOnly)
+                        {
+                            <tr><td style="padding-left: 32px; white-space: nowrap">@Day(line.Date)</td><td>@line.Description</td><td style="text-align: right">@Money(-line.Amount)</td></tr>
+                        }
+                        <tr><td colspan="2"><strong>Expected ledger balance</strong></td><td style="text-align: right"><strong>@Money(report.ExpectedLedgerBalance)</strong></td></tr>
+                        <tr><td colspan="2"><strong>Ledger balance</strong></td><td style="text-align: right"><strong>@Money(report.LedgerBalance)</strong></td></tr>
+                        <tr><td colspan="2">Difference</td><td style="text-align: right">@Money(report.Difference)</td></tr>
+                    </tbody>
+                </MudSimpleTable>
+                <MudText Typo="Typo.caption">@(report.Difference != 0m ? "The two sides do not agree. Investigate before relying on this balance." : report.StatementOnly.Count > 0 ? "Record the statement lines the ledger does not have under Matching." : report.LedgerOnly.Count > 0 ? "The remaining ledger lines have not reached the bank yet. Follow up any that stay here." : "Every line up to this date is matched.")</MudText>
+            }
+        }
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private RenderFragment NoStatementAccount => @<MudText Typo="Typo.body2" Class="mt-2">Register a bank or M-Pesa account under Cash Accounts first.</MudText>;
+
+    private RenderFragment AccountPicker => @<MudSelect T="Guid" Strict="true" Value="_selectedId" ValueChanged="SelectAsync" Label="Account" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Disabled="_busy" Style="min-width: 260px; max-width: 360px">
+        @foreach (var account in StatementAccounts)
+        {
+            <MudSelectItem Value="@account.Id">@account.Name</MudSelectItem>
+        }
+    </MudSelect>;
+
+    private RenderFragment TransactionForm => @<MudPaper Outlined="true" Class="pa-3 mb-3">
+        <MudText Typo="Typo.subtitle2" Class="mb-2">@(_explains is null ? "New Cash Transaction" : $"Record Statement Line: {_explains.Description}, {Money(_explains.Amount)}")</MudText>
+        <div class="d-flex flex-wrap gap-3 align-center mb-2">
+            <MudSelect T="string" Value="_kind" ValueChanged="ExplainAs" Label="Type" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 140px">
+                @if (_explains is null || _explains.Amount > 0m)
+                {
+                    <MudSelectItem T="string" Value="@Receipt">Receipt</MudSelectItem>
+                }
+                @if (_explains is null || _explains.Amount < 0m)
+                {
+                    <MudSelectItem T="string" Value="@Payment">Payment</MudSelectItem>
+                }
+                <MudSelectItem T="string" Value="@Transfer">Transfer</MudSelectItem>
+            </MudSelect>
+            <MudSelect T="Guid" Strict="true" @bind-Value="_fromId" Label="@(_kind == Receipt ? "Into" : "From")" Disabled="@(_explains is not null && _fromId == _selectedId)" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 220px">
+                @foreach (var account in ActiveCash)
+                {
+                    <MudSelectItem Value="@account.Id">@account.Name</MudSelectItem>
+                }
+            </MudSelect>
+            @if (_kind == Transfer)
+            {
+                <MudSelect T="Guid" Strict="true" @bind-Value="_toId" Label="To" Disabled="@(_explains is not null && _toId == _selectedId)" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 220px">
+                    @foreach (var account in ActiveCash)
+                    {
+                        <MudSelectItem Value="@account.Id">@account.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+            else
+            {
+                <MudSelect T="Guid" Strict="true" Value="_counterId" ValueChanged="CounterChosen" Label="@(_kind == Receipt ? "Received For" : "Paid For")" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 260px">
+                    @foreach (var account in CounterAccounts)
+                    {
+                        <MudSelectItem Value="@account.Id">@account.Code @account.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="Guid?" @bind-Value="_counterBranchId" Label="Branch" Required="CounterNeedsBranch" Clearable="@(!CounterNeedsBranch)" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 160px">
+                    @foreach (var branch in Branches)
+                    {
+                        <MudSelectItem T="Guid?" Value="@branch.Id">@branch.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+            <MudDatePicker @bind-Date="_date" Label="Date" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+            <MudTextField @bind-Value="_reference" Label="Reference" HelperText="Slip, cheque or M-Pesa number" MaxLength="60" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 220px" />
+            <MudTextField @bind-Value="_narration" Label="Narration" MaxLength="300" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 300px" />
+            <MudNumericField @bind-Value="_amount" Label="Amount" Min="0m" Format="N2" HideSpinButtons="true" Disabled="@(_explains is not null)" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+        </div>
+        @if (_explains is not null)
+        {
+            <MudText Typo="Typo.caption" Class="d-block mb-2">When someone else posts this, it is matched to the statement line.</MudText>
+        }
+        <div class="d-flex gap-3">
+            <CancelButton OnClick="@(() => { _preparing = false; _explains = null; })" />
+            <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Disabled="@(_busy || !TransactionReady)" OnClick="SaveTransactionAsync">Save Draft</MudButton>
+        </div>
+    </MudPaper>;
+}

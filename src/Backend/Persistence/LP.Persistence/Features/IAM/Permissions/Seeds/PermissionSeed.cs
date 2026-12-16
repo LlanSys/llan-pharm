@@ -75,6 +75,8 @@ internal static class PermissionSeed
         Create("0194f710-0000-7000-8000-000000000015", "Accounting", "accounting", "manage_periods", "Open fiscal years and close or reopen periods."),
         Create("0194f710-0000-7000-8000-000000000016", "Accounting", "accounting", "prepare_payables", "Keep supplier accounts and prepare supplier invoices, credit notes, payments and allocations."),
         Create("0194f710-0000-7000-8000-000000000017", "Accounting", "accounting", "post_payables", "Post supplier invoices, credit notes and payments that another person prepared."),
+        Create("0194f710-0000-7000-8000-000000000018", "Accounting", "accounting", "prepare_cash", "Import bank and M-Pesa statements, match them to the ledger, and prepare receipts, payments and transfers."),
+        Create("0194f710-0000-7000-8000-000000000019", "Accounting", "accounting", "post_cash", "Post receipts, payments and transfers that another person prepared."),
         .. PlatformItems
     ];
 
@@ -116,7 +118,13 @@ internal static class PermissionSeed
     private static Permission Create(string id, string context, string resource, string action, string description)
     {
         var permission = Permission.Create(context, resource, action, description, context == "ControlPlane" ? "00000000-0000-0000-0000-000000000001" : "System");
-        permission.SetModule(context switch { "Operations" => "core", "Accounting" => "accounting", _ => resource == "payments" ? "payments" : "iam" });
+        permission.SetModule(context switch
+        {
+            "Operations" => "core",
+            "Accounting" => "accounting",
+            _ => resource == "payments" ? "payments" : "iam"
+        });
+
         permission.Id = Guid.Parse(id);
         permission.TenantId = SeedTenantId;
         permission.CreatedAt = SeedCreatedAt;

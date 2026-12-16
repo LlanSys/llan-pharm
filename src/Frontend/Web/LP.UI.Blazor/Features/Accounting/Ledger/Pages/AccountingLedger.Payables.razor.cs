@@ -1,3 +1,4 @@
+using LP.SharedKernel.Features.Accounting.Cash.Dtos;
 using LP.SharedKernel.Features.Accounting.Ledger.Dtos;
 using LP.SharedKernel.Features.Accounting.Payables.Dtos;
 using MudBlazor;
@@ -15,6 +16,7 @@ public partial class AccountingLedger
     private IReadOnlyList<SupplierResponse> _suppliers = [];
     private IReadOnlyList<SupplierDocumentResponse> _supplierDocuments = [];
     private IReadOnlyList<SupplierPaymentResponse> _supplierPayments = [];
+    private IReadOnlyList<CashAccountResponse> _cashAccounts = [];
     private string? _documentStatus;
     private Guid? _openDocumentId;
 
@@ -67,8 +69,9 @@ public partial class AccountingLedger
     private IEnumerable<AccountResponse> LineAccounts => ExpenseAccounts.Concat(_accounts.Where(account => account.Type != "Expense" && !account.IsHeader
         && !account.IsControl && account.IsActive));
 
+    /// <summary>Registered cash accounts, or any plain asset account while the book has none registered.</summary>
     private IEnumerable<AccountResponse> PaymentAccounts => _accounts.Where(account => account.Type == "Asset" && !account.IsHeader && !account.IsControl
-        && account.IsActive);
+        && account.IsActive && (_cashAccounts.Count == 0 || _cashAccounts.Any(cash => cash.IsActive && cash.AccountId == account.Id)));
 
     private IEnumerable<SupplierResponse> ActiveSuppliers => _suppliers.Where(supplier => supplier.IsActive);
 
@@ -81,7 +84,9 @@ public partial class AccountingLedger
         var documents = await Api.GetAsync<IReadOnlyList<SupplierDocumentResponse>>($"books/{_bookId:D}/supplier-documents{status}", _lifetime.Token);
         var payments = await Api.GetAsync<IReadOnlyList<SupplierPaymentResponse>>($"books/{_bookId:D}/supplier-payments", _lifetime.Token);
 
-        if (!Accept(suppliers) || !Accept(documents) || !Accept(payments))
+        var cash = await Api.GetAsync<IReadOnlyList<CashAccountResponse>>($"books/{_bookId:D}/cash-accounts", _lifetime.Token);
+
+        if (!Accept(suppliers) || !Accept(documents) || !Accept(payments) || !Accept(cash))
         {
             return;
         }
@@ -89,6 +94,7 @@ public partial class AccountingLedger
         _suppliers = suppliers.Data ?? [];
         _supplierDocuments = documents.Data ?? [];
         _supplierPayments = payments.Data ?? [];
+        _cashAccounts = cash.Data ?? [];
         _payablesAsAt ??= Today;
     }
 
@@ -122,6 +128,7 @@ public partial class AccountingLedger
                 _editingSupplier = false;
                 await LoadPayablesAsync();
             });
+
             return;
         }
 
@@ -201,6 +208,7 @@ public partial class AccountingLedger
     {
         var lines = _documentLines.Select(line => new SupplierDocumentLineRequest(line.AccountId, line.BranchId, line.Description.Trim(), line.NetAmount,
             line.TaxCodeId)).ToArray();
+
         var date = DateOnly.FromDateTime(_documentDate ?? Today);
 
         if (_creditFor is { } original)
@@ -212,6 +220,7 @@ public partial class AccountingLedger
                     _enteringDocument = false;
                     await LoadPayablesAsync();
                 });
+
             return;
         }
 
@@ -268,6 +277,7 @@ public partial class AccountingLedger
     {
         var invoices = await Api.GetAsync<IReadOnlyList<SupplierDocumentResponse>>(
             $"books/{_bookId:D}/supplier-documents?supplierId={supplierId:D}&kind=Invoice&status=Posted", _lifetime.Token);
+
         return Accept(invoices) ? (invoices.Data ?? []).Where(item => item.Open > 0m).OrderBy(item => item.DueDate).ToArray() : null;
     }
 
@@ -294,6 +304,7 @@ public partial class AccountingLedger
         var request = new CreateSupplierPaymentRequest(_bookId, _paymentSupplierId, _paymentAccountId, _paymentBranchId,
             DateOnly.FromDateTime(_paymentDate ?? Today), _paymentReference.Trim(), _paymentAmount,
             _paymentAllocations.Where(line => line.Amount > 0m).Select(line => new AllocationLineRequest(line.Invoice.Id, line.Amount)).ToArray());
+
         await WriteAsync(() => Api.PostAsync("supplier-payments", request, _lifetime.Token), "The payment is prepared. Someone else posts it.", async _ =>
         {
             _preparingPayment = false;
@@ -336,6 +347,7 @@ public partial class AccountingLedger
     {
         var request = new AllocateSupplierCreditRequest(_allocateSourceId!.Value, _allocateInvoiceId, _allocateAmount,
             DateOnly.FromDateTime(_allocateDate ?? Today));
+
         await WriteAsync(() => Api.PostAsync("supplier-allocations", request, _lifetime.Token), "The credit is set against the invoice.", async _ =>
         {
             _allocateSourceId = null;
@@ -407,6 +419,7 @@ public partial class AccountingLedger
             // Posting also writes a journal, so the ledger, VAT and report views reload too.
             await LoadBookAsync();
         });
+
         return true;
     }
 
@@ -422,16 +435,31 @@ public partial class AccountingLedger
 
     private sealed class DocumentLineInput
     {
-        public Guid AccountId { get; set; }
-        public Guid? BranchId { get; set; }
+        public Guid AccountId
+        {
+            get; set;
+        }
+        public Guid? BranchId
+        {
+            get; set;
+        }
         public string Description { get; set; } = "";
-        public decimal NetAmount { get; set; }
-        public Guid TaxCodeId { get; set; }
+        public decimal NetAmount
+        {
+            get; set;
+        }
+        public Guid TaxCodeId
+        {
+            get; set;
+        }
     }
 
     private sealed class AllocationInput(SupplierDocumentResponse invoice)
     {
         public SupplierDocumentResponse Invoice { get; } = invoice;
-        public decimal Amount { get; set; }
+        public decimal Amount
+        {
+            get; set;
+        }
     }
 }

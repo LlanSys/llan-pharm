@@ -21,15 +21,19 @@ internal sealed partial class AccountingLedgerHandler
         var rows = await unit.SupplierPayments.ListAsync(query => query
             .Where(item => item.BookId == request.BookId && (request.SupplierId == null || item.SupplierId == request.SupplierId))
             .OrderByDescending(item => item.PaymentDate).ThenByDescending(item => item.CreatedAt).Take(PayablesListLimit), ct).ConfigureAwait(false);
+
         var ids = rows.Select(item => item.Id).ToArray();
         var allocations = await unit.SupplierAllocations.ListAsync(query => query.Where(item => item.Source == AllocationSource.Payment
             && ids.Contains(item.SourceId)).OrderBy(item => item.CreatedAt), ct).ConfigureAwait(false);
+
         var invoiceIds = allocations.Select(item => item.InvoiceId).Distinct().ToArray();
         var invoices = (await unit.SupplierDocuments.ListAsync(query => query.Where(item => invoiceIds.Contains(item.Id)), ct).ConfigureAwait(false))
             .ToDictionary(item => item.Id, item => item.SupplierReference);
+
         var supplierIds = rows.Select(item => item.SupplierId).Distinct().ToArray();
         var suppliers = (await unit.Suppliers.ListAsync(query => query.Where(item => supplierIds.Contains(item.Id)), ct).ConfigureAwait(false))
             .ToDictionary(item => item.Id);
+
         var accounts = await AccountsAsync(request.BookId, rows.Select(item => item.PaymentAccountId), ct).ConfigureAwait(false);
         var names = await NamesAsync(rows.SelectMany(item => new[] { item.CreatedBy, item.PostedBy }), ct).ConfigureAwait(false);
 
@@ -88,7 +92,11 @@ internal sealed partial class AccountingLedgerHandler
             }
 
             var payment = new SupplierPayment(book.Id, supplier.Id, input.PaymentAccountId, input.BranchId, input.PaymentDate, input.Reference,
-                input.Amount, Actor) { TenantId = tenant.TenantId };
+                input.Amount, Actor)
+            {
+                TenantId = tenant.TenantId
+            };
+
             await unit.SupplierPayments.CreateAsync(payment, ct).ConfigureAwait(false);
             var invoiceIds = planned.Keys.ToArray();
             var invoiceDates = (await unit.SupplierDocuments.ListAsync(query => query.Where(item => invoiceIds.Contains(item.Id)), ct).ConfigureAwait(false))
@@ -98,7 +106,10 @@ internal sealed partial class AccountingLedgerHandler
             {
                 var effective = invoiceDates[invoiceId] > payment.PaymentDate ? invoiceDates[invoiceId] : payment.PaymentDate;
                 await unit.SupplierAllocations.CreateAsync(new SupplierAllocation(book.Id, supplier.Id, invoiceId, AllocationSource.Payment,
-                    payment.Id, amount, effective, Actor) { TenantId = tenant.TenantId }, ct).ConfigureAwait(false);
+                    payment.Id, amount, effective, Actor)
+                {
+                    TenantId = tenant.TenantId
+                }, ct).ConfigureAwait(false);
             }
 
             return await SaveAsync(payment.Id, ct).ConfigureAwait(false);
@@ -151,6 +162,7 @@ internal sealed partial class AccountingLedgerHandler
                 new(supplier!.PayablesAccountId, null, payment.Amount, 0m),
                 new(payment.PaymentAccountId, payment.BranchId, 0m, payment.Amount)
             ];
+
             var posted = await PostLinesAsync(book!, JournalSources.SupplierPayment, payment.Id.ToString("D"), payment.PaymentDate,
                 Clip($"Payment {payment.Reference} to {supplier.Code} {supplier.Name}", 500), lines, false, ct).ConfigureAwait(false);
 
@@ -229,6 +241,7 @@ internal sealed partial class AccountingLedgerHandler
             {
                 TenantId = tenant.TenantId
             };
+
             await unit.SupplierAllocations.CreateAsync(allocation, ct).ConfigureAwait(false);
             return await SaveAsync(allocation.Id, ct).ConfigureAwait(false);
         }, ct).ConfigureAwait(false);
@@ -258,7 +271,10 @@ internal sealed partial class AccountingLedgerHandler
             : $"Invoice {over.SupplierReference} has {over.Total - applied.GetValueOrDefault(over.Id):0.00} open; {planned[over.Id]:0.00} cannot be allocated to it.";
     }
 
-    /// <summary>A supplier is paid from an active asset account that is not a control account (bank, cash or M-Pesa), with its branch rule met.</summary>
+    /// <summary>
+    /// A supplier is paid from an active registered cash account. Books that have registered none yet may use any asset account
+    /// that is not a control account, with its branch rule met.
+    /// </summary>
     private async Task<string?> PaymentAccountErrorAsync(AccountingBook book, Guid accountId, Guid? branchId, CancellationToken ct)
     {
         var accounts = await AccountsAsync(book.Id, [accountId], ct).ConfigureAwait(false);
@@ -266,6 +282,13 @@ internal sealed partial class AccountingLedgerHandler
         if (accounts.GetValueOrDefault(accountId) is not { Type: AccountType.Asset })
         {
             return "Pay from a bank, cash or M-Pesa account of this set of books.";
+        }
+
+        var registered = await unit.CashAccounts.ListAsync(query => query.Where(item => item.BookId == book.Id), ct).ConfigureAwait(false);
+
+        if (registered.Count > 0 && !RegisteredCash(registered.FindAll(item => item.IsActive), accountId, branchId))
+        {
+            return "Pay from an active registered cash account, with its branch when it has one.";
         }
 
         return LineError([(accountId, branchId)], accounts, await ActiveBranchesAsync(book, ct).ConfigureAwait(false), true);
@@ -279,8 +302,10 @@ internal sealed partial class AccountingLedgerHandler
     {
         var payments = unit.SupplierPayments.FindAll().Where(item => item.BookId == bookId && item.Status == PayablesStatus.Posted)
             .Select(item => item.Id);
+
         var credits = unit.SupplierDocuments.FindAll().Where(item => item.BookId == bookId && item.Kind == SupplierDocumentKind.CreditNote
             && item.Status == PayablesStatus.Posted).Select(item => item.Id);
+
         return unit.SupplierAllocations.FindAll().Where(item => item.BookId == bookId && (asAt == null || item.EffectiveDate <= asAt)
             && ((item.Source == AllocationSource.Payment && payments.Contains(item.SourceId))
                 || (item.Source == AllocationSource.CreditNote && credits.Contains(item.SourceId))));
@@ -298,6 +323,7 @@ internal sealed partial class AccountingLedgerHandler
         var applied = AppliedAllocations(bookId, asAt);
         var rows = await unit.SupplierAllocations.ListAsync(_ => applied.Where(item => ids.Contains(item.InvoiceId))
             .GroupBy(item => item.InvoiceId).Select(group => new { Id = group.Key, Amount = group.Sum(item => item.Amount) }), ct).ConfigureAwait(false);
+
         return rows.ToDictionary(item => item.Id, item => item.Amount);
     }
 
@@ -313,6 +339,7 @@ internal sealed partial class AccountingLedgerHandler
         var applied = AppliedAllocations(bookId, asAt);
         var rows = await unit.SupplierAllocations.ListAsync(_ => applied.Where(item => ids.Contains(item.SourceId))
             .GroupBy(item => item.SourceId).Select(group => new { Id = group.Key, Amount = group.Sum(item => item.Amount) }), ct).ConfigureAwait(false);
+
         return rows.ToDictionary(item => item.Id, item => item.Amount);
     }
 }

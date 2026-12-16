@@ -1211,6 +1211,11 @@ html.app-starting, html.app-starting * { cursor: progress !important; }
 
 .sign-in-card .auth-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 
+/* MudBlazor also puts a date field's own max-width on its calendar popup, which cuts off the last days. */
+.mud-picker-popover .mud-picker-paper {
+    max-width: none !important;
+}
+
 /* Tabs that wrap onto a second row instead of scrolling: a scrolling strip cuts the tab at its edge.
    Use with HideSlider="true"; the active tab is underlined here instead. */
 .st-wrapping-tabs .mud-tabs-scroll-button {

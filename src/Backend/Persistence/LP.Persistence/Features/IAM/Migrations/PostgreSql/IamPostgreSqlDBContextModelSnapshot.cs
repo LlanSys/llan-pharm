@@ -1554,6 +1554,38 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000018"),
+                            Action = "prepare_cash",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Import bank and M-Pesa statements, match them to the ledger, and prepare receipts, payments and transfers.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.prepare_cash",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000019"),
+                            Action = "post_cash",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Post receipts, payments and transfers that another person prepared.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.post_cash",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             Action = "view",
                             Context = "IAM",
@@ -3043,6 +3075,32 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "post_payables",
                             Label = "Post payables",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000026"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Import and match statements, and prepare cash transactions for another person to post.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "prepare_cash",
+                            Label = "Prepare cash",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-000000000027"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Post receipts, payments and transfers prepared by another person.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "post_cash",
+                            Label = "Post cash",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
