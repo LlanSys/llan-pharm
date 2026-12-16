@@ -272,23 +272,25 @@ internal sealed partial class AccountingLedgerHandler
     }
 
     /// <summary>
-    /// A supplier is paid from an active registered cash account. Books that have registered none yet may use any asset account
-    /// that is not a control account, with its branch rule met.
+    /// Suppliers are paid from, and customers pay into, an active registered cash account. Books that have registered none yet may
+    /// use any asset account that is not a control account, with its branch rule met.
     /// </summary>
-    private async Task<string?> PaymentAccountErrorAsync(AccountingBook book, Guid accountId, Guid? branchId, CancellationToken ct)
+    private async Task<string?> PaymentAccountErrorAsync(AccountingBook book, Guid accountId, Guid? branchId, CancellationToken ct,
+        bool receiving = false)
     {
+        var verb = receiving ? "Receive into" : "Pay from";
         var accounts = await AccountsAsync(book.Id, [accountId], ct).ConfigureAwait(false);
 
         if (accounts.GetValueOrDefault(accountId) is not { Type: AccountType.Asset })
         {
-            return "Pay from a bank, cash or M-Pesa account of this set of books.";
+            return $"{verb} a bank, cash or M-Pesa account of this set of books.";
         }
 
         var registered = await unit.CashAccounts.ListAsync(query => query.Where(item => item.BookId == book.Id), ct).ConfigureAwait(false);
 
         if (registered.Count > 0 && !RegisteredCash(registered.FindAll(item => item.IsActive), accountId, branchId))
         {
-            return "Pay from an active registered cash account, with its branch when it has one.";
+            return $"{verb} an active registered cash account, with its branch when it has one.";
         }
 
         return LineError([(accountId, branchId)], accounts, await ActiveBranchesAsync(book, ct).ConfigureAwait(false), true);

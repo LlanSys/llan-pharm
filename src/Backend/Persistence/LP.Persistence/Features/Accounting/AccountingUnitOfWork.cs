@@ -5,6 +5,7 @@ using LP.Domain.Features.Accounting.Cash.Entities;
 using LP.Domain.Features.Accounting.Contracts;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Payables.Entities;
+using LP.Domain.Features.Accounting.Receivables.Entities;
 using LP.Domain.Features.Accounting.Stock.Entities;
 using LP.Domain.Features.Accounting.Tax.Entities;
 using LP.Domain.Shared.Contracts.Repositories;
@@ -50,6 +51,11 @@ public sealed class AccountingUnitOfWork(AccountingDBContext db, IPublisher publ
     public IRepository<BankMatch> BankMatches { get; } = new Repository<BankMatch>(db);
     public IRepository<BankMatchItem> BankMatchItems { get; } = new Repository<BankMatchItem>(db);
     public IRepository<CashTransaction> CashTransactions { get; } = new Repository<CashTransaction>(db);
+    public IRepository<Customer> Customers { get; } = new Repository<Customer>(db);
+    public IRepository<CustomerDocument> CustomerDocuments { get; } = new Repository<CustomerDocument>(db);
+    public IRepository<CustomerReceipt> CustomerReceipts { get; } = new Repository<CustomerReceipt>(db);
+    public IRepository<CustomerAllocation> CustomerAllocations { get; } = new Repository<CustomerAllocation>(db);
+    public IRepository<SourcePosting> SourcePostings { get; } = new Repository<SourcePosting>(db);
 
     public Task LockStockValuationAsync(CancellationToken cancellationToken)
     {

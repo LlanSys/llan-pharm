@@ -80,11 +80,12 @@ internal static class ModuleCatalogueSeed
                 Title = "Accountant",
                 Kind = ModuleCatalogueKind.RoleTemplate,
                 ShowInNavigation = false,
-                // Version 2 adds payables (M13.4) and version 3 cash and bank (M13.5); applying the template again gives existing
-                // Accountant roles the new keys.
-                Version = 3,
+                // Version 2 adds payables (M13.4), version 3 cash and bank (M13.5) and version 4 receivables (M13.6); applying the
+                // template again gives existing Accountant roles the new keys.
+                Version = 4,
                 PermissionKeys = ["accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods",
-                    "accounting.prepare_payables", "accounting.post_payables", "accounting.prepare_cash", "accounting.post_cash"],
+                    "accounting.prepare_payables", "accounting.post_payables", "accounting.prepare_cash", "accounting.post_cash",
+                    "accounting.prepare_receivables", "accounting.post_receivables"],
                 CreatedBy = "System",
                 CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
             });
@@ -111,6 +112,19 @@ internal static class ModuleCatalogueSeed
                 Kind = ModuleCatalogueKind.RoleTemplate,
                 ShowInNavigation = false,
                 PermissionKeys = ["accounting.view", "accounting.prepare_cash"],
+                CreatedBy = "System",
+                CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+            });
+
+            entries.Add(new ModuleCatalogueEntry
+            {
+                Id = Guid.Parse("0194f710-0000-7000-8000-000000000044"),
+                ModuleKey = "accounting",
+                Key = "receivables-clerk",
+                Title = "Receivables clerk",
+                Kind = ModuleCatalogueKind.RoleTemplate,
+                ShowInNavigation = false,
+                PermissionKeys = ["accounting.view", "accounting.prepare_receivables"],
                 CreatedBy = "System",
                 CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
             });

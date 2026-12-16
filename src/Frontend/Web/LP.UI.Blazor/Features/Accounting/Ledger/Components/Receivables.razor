@@ -1,0 +1,486 @@
+@using LP.SharedKernel.Features.Accounting.Receivables.Dtos
+
+@if (_message is not null)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="@(() => _message = null)" role="status">@_message</MudAlert>
+}
+@if (_posting is not null)
+{
+    <MudPaper Outlined="true" Class="pa-3 mb-3">
+        <MudText Typo="Typo.subtitle2" Class="mb-2">Post @_posting.Kind @_posting.Reference</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2">@_posting.Customer · @Day(_posting.ReceiptDate) · @Money(_posting.Amount) · @_posting.MoneyAccount. Once posted, it cannot be changed.</MudText>
+        <div class="d-flex gap-3">
+            <CancelButton OnClick="@(() => _posting = null)" />
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_busy" OnClick="PostReceiptAsync">Post</MudButton>
+        </div>
+    </MudPaper>
+}
+<MudTabs Elevation="0" MinimumTabWidth="0px" HideSlider="true" Class="st-wrapping-tabs" KeepPanelsAlive="false" @bind-ActivePanelIndex="_tab">
+    <MudTabPanel Text="Customers">
+        @if (CanPrepare && !_editingCustomer)
+        {
+            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Class="mt-2 mb-2" Disabled="_busy" OnClick="@(() => StartCustomer(null))">Add Customer</MudButton>
+        }
+        @if (_editingCustomer)
+        {
+            <MudPaper Outlined="true" Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle2" Class="mb-2">@(_customerId is null ? "Add A Customer" : "Edit " + _customerCode)</MudText>
+                <div class="d-flex flex-wrap gap-3 align-start mb-2">
+                    @if (_customerId is null)
+                    {
+                        <MudSelect T="string" @bind-Value="_customerKind" Label="Type" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 220px">
+                            <MudSelectItem T="string" Value="@CreditKind">Credit customer</MudSelectItem>
+                            <MudSelectItem T="string" Value="@SchemeKind">Insurance or medical scheme</MudSelectItem>
+                        </MudSelect>
+                        <MudTextField @bind-Value="_customerCode" Label="Code" MaxLength="20" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 150px" />
+                    }
+                    <MudTextField @bind-Value="_customerName" Label="Name" MaxLength="160" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 240px" />
+                    <MudTextField @bind-Value="_customerPin" Label="KRA PIN" HelperText="Optional" MaxLength="11" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+                    <MudNumericField @bind-Value="_customerTerms" Label="Terms (Days)" Min="0" Max="365" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 130px" />
+                    <MudNumericField T="decimal?" @bind-Value="_customerLimit" Label="Credit Limit" HelperText="Empty for no limit" Min="0" Format="N2" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 180px" />
+                    @if (_customerId is not null)
+                    {
+                        <MudSwitch T="bool" @bind-Value="_customerActive" Label="Active" Color="Color.Primary" />
+                    }
+                </div>
+                <div class="d-flex gap-3">
+                    <CancelButton OnClick="@(() => _editingCustomer = false)" />
+                    <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Disabled="@(_busy || !CustomerReady)" OnClick="SaveCustomerAsync">Save</MudButton>
+                </div>
+            </MudPaper>
+        }
+        @if (_customers.Count == 0)
+        {
+            <MudText Typo="Typo.body2">No customer account yet. Add credit customers, insurers and medical schemes such as SHA. Walk-in cash customers need no account.</MudText>
+        }
+        else
+        {
+            <div class="st-table-scroll">
+                <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 1000px">
+                    <thead>
+                        <tr><th>Code</th><th>Name</th><th>Type</th><th style="text-align: right">Terms</th><th style="text-align: right">Credit Limit</th><th style="text-align: right">Owes</th><th style="text-align: right">Credit Left</th><th style="text-align: right">Deposits Held</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _customers)
+                        {
+                            <tr>
+                                <td>@row.Code</td>
+                                <td>@row.Name @if (row.KraPin is not null) { <MudText Typo="Typo.caption" Class="d-block">@row.KraPin</MudText> }</td>
+                                <td>@KindName(row.Kind)<MudText Typo="Typo.caption" Class="d-block">@row.ReceivablesAccount</MudText></td>
+                                <td style="text-align: right">@row.PaymentTermsDays days</td>
+                                <td style="text-align: right">@(row.CreditLimit is { } limit ? Money(limit) : "No limit")</td>
+                                <td style="text-align: right">@Money(row.Balance)</td>
+                                <td style="text-align: right">@if (row.AvailableCredit is { } left) { <MudText Typo="Typo.body2" Color="@(left < 0m ? Color.Error : Color.Inherit)">@(left < 0m ? "Over by " + Money(-left) : Money(left))</MudText> }</td>
+                                <td style="text-align: right">@Money(row.DepositBalance)</td>
+                                <td><MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@(row.IsActive ? Color.Success : Color.Default)">@(row.IsActive ? "Active" : "Inactive")</MudChip></td>
+                                <td style="white-space: nowrap">
+                                    <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => OpenStatementAsync(row.Id))">Statement</MudButton>
+                                    @if (CanPrepare)
+                                    {
+                                        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => StartCustomer(row))">Edit</MudButton>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Invoices And Credit Notes">
+        <div class="d-flex flex-wrap gap-3 align-center mt-2 mb-2">
+            <MudSelect T="Guid?" Value="_documentCustomerId" ValueChanged="FilterDocumentsByCustomerAsync" Label="Customer" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 280px">
+                @foreach (var customer in _customers)
+                {
+                    <MudSelectItem T="Guid?" Value="@customer.Id">@customer.Code @customer.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSwitch T="bool" Value="_openOnly" ValueChanged="FilterOpenAsync" Label="Open only" Color="Color.Primary" />
+        </div>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">Sales issue these: a credit or scheme sale creates the invoice and a return creates the credit note. They are not entered here.</MudText>
+        @if (_allocating is not null)
+        {
+            @AllocateForm
+        }
+        @if (_documents.Count == 0)
+        {
+            <MudText Typo="Typo.body2">No invoices or credit notes to show.</MudText>
+        }
+        else
+        {
+            <div class="st-table-scroll">
+                <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 1000px">
+                    <thead>
+                        <tr><th>Date</th><th>Type</th><th>Reference</th><th>Customer</th><th>Due</th><th style="text-align: right">Total</th><th style="text-align: right">Settled Or Used</th><th style="text-align: right">Open</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _documents)
+                        {
+                            <tr>
+                                <td style="white-space: nowrap">@Day(row.DocumentDate)@if (row.PostingDate != row.DocumentDate) { <MudText Typo="Typo.caption" Class="d-block">Posted late on @Day(row.PostingDate)</MudText> }</td>
+                                <td>@DocumentName(row.Kind)</td>
+                                <td>@row.Reference @if (row.OriginalReference is not null) { <MudText Typo="Typo.caption" Class="d-block">Corrects @row.OriginalReference</MudText> }</td>
+                                <td>@row.Customer</td>
+                                <td style="white-space: nowrap">@(row.Kind == InvoiceKind ? Day(row.DueDate) : "")</td>
+                                <td style="text-align: right">@Money(row.Total)</td>
+                                <td style="text-align: right">@Money(row.Allocated)</td>
+                                <td style="text-align: right">@Money(row.Open)</td>
+                                <td>
+                                    @if (CanPrepare && row.Kind != InvoiceKind && row.Open > 0m)
+                                    {
+                                        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => StartAllocationAsync(new UnusedMoney(row.Id, row.CustomerId, DocumentName(row.Kind) + " " + row.Reference, row.Open, false)))">Allocate</MudButton>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Receipts And Deposits">
+        <div class="d-flex flex-wrap gap-3 align-center mt-2 mb-2">
+            <MudSelect T="string" Value="_receiptStatus" ValueChanged="FilterReceiptsAsync" Label="Status" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 180px">
+                <MudSelectItem T="string" Value="@("Draft")">Draft</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Posted")">Posted</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Discarded")">Discarded</MudSelectItem>
+            </MudSelect>
+            @if (CanPrepare && !_preparing)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Disabled="@(_busy || _customers.Count == 0)" OnClick="@(() => StartReceipt(null))">Prepare Receipt</MudButton>
+            }
+        </div>
+        @if (_preparing)
+        {
+            @ReceiptForm
+        }
+        @if (_allocating is not null)
+        {
+            @AllocateForm
+        }
+        @if (_receipts.Count == 0)
+        {
+            <MudText Typo="Typo.body2">No receipts to show.</MudText>
+        }
+        else
+        {
+            <div class="st-table-scroll">
+                <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 1100px">
+                    <thead>
+                        <tr><th>Date</th><th>Type</th><th>Reference</th><th>Customer</th><th>Account</th><th style="text-align: right">Amount</th><th>Set Against</th><th style="text-align: right">Unused</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _receipts)
+                        {
+                            <tr>
+                                <td style="white-space: nowrap">@Day(row.ReceiptDate)</td>
+                                <td>@row.Kind</td>
+                                <td>@row.Reference @if (row.RefundOfReference is not null) { <MudText Typo="Typo.caption" Class="d-block">Refunds @row.RefundOfReference</MudText> }</td>
+                                <td>@row.Customer</td>
+                                <td>@row.MoneyAccount @if (row.BranchId is not null) { <MudText Typo="Typo.caption" Class="d-block">@BranchName(row.BranchId)</MudText> }</td>
+                                <td style="text-align: right">@Money(row.Amount)</td>
+                                <td style="white-space: nowrap">
+                                    @foreach (var line in row.Allocations)
+                                    {
+                                        <MudText Typo="Typo.caption" Class="d-block">@line.InvoiceReference: @Money(line.Amount)</MudText>
+                                    }
+                                    @if (row.Refunded > 0m)
+                                    {
+                                        <MudText Typo="Typo.caption" Class="d-block">Refunded: @Money(row.Refunded)</MudText>
+                                    }
+                                </td>
+                                <td style="text-align: right">@(row.Kind == RefundKind ? "" : Money(row.Unused))</td>
+                                <td>
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@StatusColor(row.Status)">@row.Status</MudChip>
+                                    <MudText Typo="Typo.caption" Class="d-block">@PreparedAndPosted(row)</MudText>
+                                </td>
+                                <td style="white-space: nowrap">
+                                    @if (row.Status == "Draft")
+                                    {
+                                        @if (CanPost && !Mine(row.CreatedBy))
+                                        {
+                                            <MudButton Size="Size.Small" Color="Color.Success" Disabled="_busy" OnClick="@(() => _posting = row)">Post</MudButton>
+                                        }
+                                        @if (CanPrepare)
+                                        {
+                                            <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => DiscardAsync(row))">Discard</MudButton>
+                                        }
+                                    }
+                                    else if (CanPrepare && row.Status == "Posted" && row.Unused > 0m)
+                                    {
+                                        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => StartAllocationAsync(new UnusedMoney(row.Id, row.CustomerId, row.Kind + " " + row.Reference, row.Unused, row.Kind == DepositKind)))">Allocate</MudButton>
+                                        <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => StartReceipt(row))">Refund</MudButton>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Receivables Reports">
+        <div class="d-flex flex-wrap gap-3 align-center mt-2 mb-2">
+            <MudDatePicker @bind-Date="_asAt" Label="As At" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="@(_busy || _asAt is null)" OnClick="LoadReportsAsync">Show Reports</MudButton>
+        </div>
+        @if (_aged is not null)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mb-1">Aged Receivables At @Day(_aged.AsAt)</MudText>
+            @if (_aged.Rows.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="mb-3">Nothing was owed on this date.</MudText>
+            }
+            else
+            {
+                <div class="st-table-scroll mb-3">
+                    <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 1000px">
+                        <thead>
+                            <tr><th>Customer</th><th style="text-align: right">Not Due</th><th style="text-align: right">1-30 Days</th><th style="text-align: right">31-60 Days</th><th style="text-align: right">61-90 Days</th><th style="text-align: right">Over 90 Days</th><th style="text-align: right">Unused Credit</th><th style="text-align: right">Owes</th><th style="text-align: right">Deposits Held</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in _aged.Rows.Append(_aged.Totals))
+                            {
+                                <tr style="@(row.CustomerId == Guid.Empty ? "font-weight: 600" : "")">
+                                    <td>@row.Code @row.Name</td>
+                                    <td style="text-align: right">@Money(row.Current)</td>
+                                    <td style="text-align: right">@Money(row.Days1To30)</td>
+                                    <td style="text-align: right">@Money(row.Days31To60)</td>
+                                    <td style="text-align: right">@Money(row.Days61To90)</td>
+                                    <td style="text-align: right">@Money(row.Over90)</td>
+                                    <td style="text-align: right">@Money(row.UnusedCredit)</td>
+                                    <td style="text-align: right">@Money(row.Balance)</td>
+                                    <td style="text-align: right">@Money(row.Deposits)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                </div>
+            }
+        }
+        @if (_reconciliation is not null)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mb-1">Customers Against The Control Accounts</MudText>
+            <div class="st-table-scroll mb-3">
+                <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 700px">
+                    <thead>
+                        <tr><th>Control Account</th><th>Holds</th><th style="text-align: right">Customers</th><th style="text-align: right">Ledger</th><th style="text-align: right">Difference</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _reconciliation.Rows)
+                        {
+                            <tr>
+                                <td>@row.Account</td>
+                                <td>@(row.Kind == "Deposits" ? "Deposits held" : "What customers owe")</td>
+                                <td style="text-align: right">@Money(row.SubledgerBalance)</td>
+                                <td style="text-align: right">@Money(row.LedgerBalance)</td>
+                                <td style="text-align: right"><MudText Typo="Typo.body2" Color="@(row.Difference == 0m ? Color.Success : Color.Error)">@Money(row.Difference)</MudText></td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+        }
+        <MudText Typo="Typo.subtitle2" Class="mb-1">Customer Statement</MudText>
+        <div class="d-flex flex-wrap gap-3 align-center mb-2">
+            <MudSelect T="Guid?" @bind-Value="_statementCustomerId" Label="Customer" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 240px; max-width: min(320px, 100%)">
+                @foreach (var customer in _customers)
+                {
+                    <MudSelectItem T="Guid?" Value="@customer.Id">@customer.Code @customer.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudDatePicker @bind-Date="_statementFrom" Label="From" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+            <MudDatePicker @bind-Date="_statementTo" Label="To" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="@(_busy || !StatementReady)" OnClick="LoadStatementAsync">Show Statement</MudButton>
+        </div>
+        @if (_statement is not null)
+        {
+            <MudText Typo="Typo.body2" Class="mb-1">@_statement.Code @_statement.Name, @Day(_statement.From) to @Day(_statement.To)</MudText>
+            <div class="st-table-scroll">
+                <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 700px">
+                    <thead>
+                        <tr><th>Date</th><th>Type</th><th>Reference</th><th style="text-align: right">Charges</th><th style="text-align: right">Receipts And Credits</th><th style="text-align: right">Balance</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>@Day(_statement.From)</td><td colspan="4">Opening balance</td><td style="text-align: right">@Money(_statement.Opening)</td></tr>
+                        @foreach (var line in _statement.Lines)
+                        {
+                            <tr>
+                                <td style="white-space: nowrap">@Day(line.Date)</td>
+                                <td>@DocumentName(line.Kind)</td>
+                                <td>@line.Reference</td>
+                                <td style="text-align: right">@(line.Charges == 0m ? "" : Money(line.Charges))</td>
+                                <td style="text-align: right">@(line.ReceiptsAndCredits == 0m ? "" : Money(line.ReceiptsAndCredits))</td>
+                                <td style="text-align: right">@Money(line.Balance)</td>
+                            </tr>
+                        }
+                        <tr style="font-weight: 600"><td>@Day(_statement.To)</td><td colspan="4">Closing balance</td><td style="text-align: right">@Money(_statement.Closing)</td></tr>
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+            @if (_statement.DepositsHeld != 0m)
+            {
+                <MudText Typo="Typo.body2" Class="mt-1">Deposits held and not used yet: @Money(_statement.DepositsHeld)</MudText>
+            }
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Sales And Settlements">
+        <div class="d-flex flex-wrap gap-3 align-center mt-2 mb-2">
+            <MudSelect T="string" Value="_queueStatus" ValueChanged="FilterQueueAsync" Label="Show" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 200px">
+                <MudSelectItem T="string" Value="@SourcePostingStatuses.Open">Waiting or failed</MudSelectItem>
+                <MudSelectItem T="string" Value="@SourcePostingStatuses.Posted">Posted</MudSelectItem>
+            </MudSelect>
+            @if (CanRetry)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="RetryAsync">Try Again Now</MudButton>
+            }
+        </div>
+        <MudText Typo="Typo.caption" Class="d-block mb-2">Sales, returns and provider settlements post by themselves. One the ledger refuses stays here with the reason and is tried again every minute. The cost of goods sold posts from the Stock area.</MudText>
+        @if (_queue.Count == 0)
+        {
+            <MudText Typo="Typo.body2">@(_queueStatus == SourcePostingStatuses.Open ? "Nothing is waiting." : "No sales or settlements have posted yet.")</MudText>
+        }
+        else
+        {
+            <div class="st-table-scroll">
+                <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 900px">
+                    <thead>
+                        <tr><th>Date</th><th>Type</th><th>Reference</th><th style="text-align: right">Amount</th><th>Status</th><th>Reason</th><th style="text-align: right">Attempts</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _queue)
+                        {
+                            <tr>
+                                <td style="white-space: nowrap">@Day(row.TransactionDate)</td>
+                                <td>@QueueName(row.Kind)</td>
+                                <td>@row.Reference</td>
+                                <td style="text-align: right">@Money(row.Total)</td>
+                                <td><MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@StatusColor(row.Status)">@row.Status</MudChip></td>
+                                <td style="overflow-wrap: anywhere">@row.StatusReason</td>
+                                <td style="text-align: right">@row.Attempts</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+            @if (_queueHasMore || _queuePage > 0)
+            {
+                <div class="d-flex gap-3 mt-2">
+                    <MudButton Size="Size.Small" Disabled="@(_busy || _queuePage == 0)" OnClick="@(() => TurnQueueAsync(-1))">Previous</MudButton>
+                    <MudButton Size="Size.Small" Disabled="@(_busy || !_queueHasMore)" OnClick="@(() => TurnQueueAsync(1))">Next</MudButton>
+                </div>
+            }
+        }
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private RenderFragment ReceiptForm => @<MudPaper Outlined="true" Class="pa-3 mb-3">
+        <MudText Typo="Typo.subtitle2" Class="mb-2">@(_refundOf is null ? "Prepare A Receipt" : $"Refund {_refundOf.Kind} {_refundOf.Reference} To {_refundOf.Customer}")</MudText>
+        <div class="d-flex flex-wrap gap-3 align-start mb-2">
+            @if (_refundOf is null)
+            {
+                <MudSelect T="string" @bind-Value="_receiptKind" Label="Type" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 150px">
+                    <MudSelectItem T="string" Value="@ReceiptKind">Receipt</MudSelectItem>
+                    <MudSelectItem T="string" Value="@DepositKind">Deposit</MudSelectItem>
+                </MudSelect>
+                <MudSelect T="Guid" Strict="true" Value="_receiptCustomerId" ValueChanged="ReceiptCustomerChosenAsync" Label="Customer" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 240px">
+                    @foreach (var customer in _customers)
+                    {
+                        <MudSelectItem Value="@customer.Id">@customer.Code @customer.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+            <MudSelect T="string" Value="_moneyKey" ValueChanged="MoneyChosen" Label="@(_refundOf is null ? "Receive Into" : "Pay From")" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 240px">
+                @foreach (var option in MoneyOptions)
+                {
+                    <MudSelectItem T="string" Value="@option.Key">@option.Label</MudSelectItem>
+                }
+            </MudSelect>
+            @if (MoneyNeedsBranch)
+            {
+                <MudSelect T="Guid?" @bind-Value="_moneyBranchId" Label="Branch" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 180px">
+                    @foreach (var branch in Branches)
+                    {
+                        <MudSelectItem T="Guid?" Value="@branch.Id">@branch.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+            <MudDatePicker @bind-Date="_receiptDate" Label="Date" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+            <MudTextField @bind-Value="_receiptReference" Label="Reference" HelperText="Transfer, cheque or M-Pesa code" MaxLength="60" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 220px" />
+            <MudNumericField @bind-Value="_receiptAmount" Label="Amount" Min="0" Format="N2" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+        </div>
+        @if (_refundOf is not null)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">@Money(_refundOf.Unused) of it is unused.</MudText>
+        }
+        else if (_receiptKind == DepositKind)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">A deposit is held as a liability. Use it against invoices after it is posted.</MudText>
+        }
+        else if (_receiptCustomerId != Guid.Empty)
+        {
+            @if (_openInvoices.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="mb-2">This customer has no open invoice. The whole amount stays with them as credit.</MudText>
+            }
+            else
+            {
+                <MudButton Size="Size.Small" Class="mb-1" Disabled="@(_busy || _receiptAmount <= 0m)" OnClick="AllocateOldestFirst">Allocate Oldest First</MudButton>
+                <div class="st-table-scroll mb-2">
+                    <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 640px">
+                        <thead>
+                            <tr><th>Invoice</th><th>Due</th><th style="text-align: right">Open</th><th style="text-align: right">Allocate</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in _openInvoices)
+                            {
+                                <tr>
+                                    <td>@line.Reference</td>
+                                    <td style="white-space: nowrap">@Day(line.DueDate)</td>
+                                    <td style="text-align: right">@Money(line.Open)</td>
+                                    <td style="text-align: right"><MudNumericField @bind-Value="line.Amount" Min="0" Max="line.Open" Format="N2" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 150px; margin-left: auto" aria-label="@($"Allocate to {line.Reference}")" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </MudSimpleTable>
+                </div>
+                <MudText Typo="Typo.body2" Class="mb-2">Allocated @Money(_openInvoices.Sum(line => line.Amount)) · Left as credit @Money(_receiptAmount - _openInvoices.Sum(line => line.Amount))</MudText>
+            }
+        }
+        <div class="d-flex gap-3">
+            <CancelButton OnClick="@(() => _preparing = false)" />
+            <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Disabled="@(_busy || !ReceiptReady)" OnClick="SaveReceiptAsync">Save Draft</MudButton>
+        </div>
+    </MudPaper>;
+
+    private RenderFragment AllocateForm => @<MudPaper Outlined="true" Class="pa-3 mb-3">
+        <MudText Typo="Typo.subtitle2" Class="mb-2">Allocate @_allocating!.Label</MudText>
+        @if (_openInvoices.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">This customer has no open invoice.</MudText>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap gap-3 align-center mb-2">
+                <MudSelect T="Guid" Strict="true" Value="_allocateInvoiceId" ValueChanged="AllocateInvoiceChosen" Label="Invoice" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="min-width: 280px">
+                    @foreach (var line in _openInvoices)
+                    {
+                        <MudSelectItem Value="@line.Id">@line.Reference, @Money(line.Open) open</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudDatePicker @bind-Date="_allocateDate" Label="Date" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+                <MudNumericField @bind-Value="_allocateAmount" Label="Amount" Min="0" Format="N2" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 160px" />
+            </div>
+        }
+        <MudText Typo="Typo.body2" Class="mb-2">@Money(_allocating?.Unused ?? 0m) is unused. @(_allocating?.IsDeposit == true ? "Using a deposit posts a journal from customer deposits to receivables." : "") An allocation cannot be undone.</MudText>
+        <div class="d-flex gap-3">
+            <CancelButton OnClick="@(() => _allocating = null)" />
+            <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Disabled="@(_busy || !AllocationReady)" OnClick="SaveAllocationAsync">Allocate</MudButton>
+        </div>
+    </MudPaper>;
+}

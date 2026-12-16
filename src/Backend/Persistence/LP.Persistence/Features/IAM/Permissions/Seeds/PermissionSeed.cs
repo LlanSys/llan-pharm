@@ -77,6 +77,8 @@ internal static class PermissionSeed
         Create("0194f710-0000-7000-8000-000000000017", "Accounting", "accounting", "post_payables", "Post supplier invoices, credit notes and payments that another person prepared."),
         Create("0194f710-0000-7000-8000-000000000018", "Accounting", "accounting", "prepare_cash", "Import bank and M-Pesa statements, match them to the ledger, and prepare receipts, payments and transfers."),
         Create("0194f710-0000-7000-8000-000000000019", "Accounting", "accounting", "post_cash", "Post receipts, payments and transfers that another person prepared."),
+        Create("0194f710-0000-7000-8000-00000000001a", "Accounting", "accounting", "prepare_receivables", "Keep customer and scheme accounts, prepare customer receipts, deposits and refunds, and allocate them to invoices."),
+        Create("0194f710-0000-7000-8000-00000000001b", "Accounting", "accounting", "post_receivables", "Post customer receipts, deposits and refunds that another person prepared."),
         .. PlatformItems
     ];
 

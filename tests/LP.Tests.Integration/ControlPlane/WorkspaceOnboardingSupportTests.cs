@@ -27,6 +27,8 @@ using LP.Domain.Features.IAM.Menus.Entities;
 using LP.SharedKernel.Features.ControlPlane.Demo;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Ledger.Enums;
+using LP.Domain.Features.Accounting.Receivables.Entities;
+using LP.Domain.Features.Accounting.Receivables.Enums;
 using LP.Domain.Features.Accounting.Stock.Entities;
 using LP.Domain.Features.Accounting.Stock.Enums;
 using LP.Persistence.Features.Accounting.DataContext;
@@ -47,9 +49,11 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
         using var vendor = Bearer(identity.Token);
         var request = new InitializeWorkspaceRequest(
             $"lease-{tenantId:N}@example.test", "Tenant", "Owner", true);
+
         var responses = await Task.WhenAll(
             vendor.PostAsJsonAsync($"/api/v1/control-plane/tenants/{tenantId}/workspace", request),
             vendor.PostAsJsonAsync($"/api/v1/control-plane/tenants/{tenantId}/workspace", request));
+
         try
         {
             Assert.Contains(responses, response => response.IsSuccessStatusCode);
@@ -57,7 +61,10 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
         }
         finally
         {
-            foreach (var response in responses) { response.Dispose(); }
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
         }
 
         await using var scope = factory.Services.CreateAsyncScope();
@@ -76,35 +83,61 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
     [InlineData(true)]
     public async Task InvitationMfaScopedSupportAndRevocationUseRealTenantSessions(bool resumeAfterControlPlaneCommit)
     {
-        var a = Guid.CreateVersion7(); var b = Guid.CreateVersion7();
+        var a = Guid.CreateVersion7();
+        var b = Guid.CreateVersion7();
+
         using (var scope = factory.Services.CreateScope())
         {
             var cp = scope.ServiceProvider.GetRequiredService<ControlPlaneDBContext>();
+
             foreach (var id in new[] { a, b })
             {
-                var t = new Tenant { Id = id, Identifier = $"onboard-{id:N}", DisplayName = "Onboarding test", HostName = $"{id:N}.invalid", DeploymentStampId = Platform, CreatedBy = "test-vendor", MaxUsers = 50 }; t.Approve("test-vendor", DateTimeOffset.UnixEpoch, "review-1"); t.MarkAsActive();
-                foreach (var key in new[] { "Core", "IAM", "Payments" }) t.Modules.Add(new TenantModule { TenantId = id, ModuleKey = key, CreatedBy = "test-vendor" }); cp.Add(t);
+                var t = new Tenant { Id = id, Identifier = $"onboard-{id:N}", DisplayName = "Onboarding test", HostName = $"{id:N}.invalid", DeploymentStampId = Platform, CreatedBy = "test-vendor", MaxUsers = 50 };
+                t.Approve("test-vendor", DateTimeOffset.UnixEpoch, "review-1");
+                t.MarkAsActive();
+
+                foreach (var key in new[] { "Core", "IAM", "Payments" })
+                {
+                    t.Modules.Add(new TenantModule { TenantId = id, ModuleKey = key, CreatedBy = "test-vendor" });
+                }
+
+                cp.Add(t);
             }
             await cp.SaveChangesAsync();
         }
-        var vendorIdentity = await IdentityAsync(Platform, true); using var vendor = Bearer(vendorIdentity.Token);
+        var vendorIdentity = await IdentityAsync(Platform, true);
+        using var vendor = Bearer(vendorIdentity.Token);
         var email = $"workspace-{a:N}@example.test";
         var request = new InitializeWorkspaceRequest(email, "Tenant", "Owner", true);
         var setup = await Post<WorkspaceSetupResponse>(vendor, $"/api/v1/control-plane/tenants/{a}/workspace", request);
         Assert.Equal("Pending", setup.InvitationState);
         Assert.False(setup.EmailConfirmed);
         await Post<WorkspaceSetupResponse>(vendor, $"/api/v1/control-plane/tenants/{b}/workspace", request);
-        await Post<WorkspaceSetupResponse>(vendor, $"/api/v1/control-plane/tenants/{a}/workspace", request with { SendInvitation = false });
+        await Post<WorkspaceSetupResponse>(vendor, $"/api/v1/control-plane/tenants/{a}/workspace", request with
+        {
+            SendInvitation = false
+        });
 
-        using var anonymous = factory.CreateClient(new() { HandleCookies = false });
+        using var anonymous = factory.CreateClient(new()
+        {
+            HandleCookies = false
+        });
+
         anonymous.DefaultRequestHeaders.Add("X-Tenant-Id", a.ToString());
-        using var otherWorkspace = factory.CreateClient(new() { HandleCookies = false });
+        using var otherWorkspace = factory.CreateClient(new()
+        {
+            HandleCookies = false
+        });
+
         otherWorkspace.DefaultRequestHeaders.Add("X-Tenant-Id", b.ToString());
         var (invitationId, token) = await ReadInvitationAsync(a, email);
         var inspect = new InspectAdministratorInvitationRequest(invitationId, token);
         await Post<AdministratorInvitationPreview>(anonymous, "/api/v1/workspaces/administrator-invitation/inspect", inspect);
+
         using (var wrongWorkspace = await otherWorkspace.PostAsJsonAsync("/api/v1/workspaces/administrator-invitation/inspect", inspect))
+        {
             Assert.False((await wrongWorkspace.Content.ReadFromJsonAsync<AppResponse<AdministratorInvitationPreview>>())!.IsSuccess);
+        }
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -113,8 +146,12 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
         }
 
         await Post<bool>(vendor, $"/api/v1/control-plane/tenants/{a}/workspace/invitation/revoke", null);
+
         using (var revokedInvitation = await anonymous.PostAsJsonAsync("/api/v1/workspaces/administrator-invitation/inspect", inspect))
+        {
             Assert.False((await revokedInvitation.Content.ReadFromJsonAsync<AppResponse<AdministratorInvitationPreview>>())!.IsSuccess);
+        }
+
         await Post<bool>(vendor, $"/api/v1/control-plane/tenants/{a}/workspace/invitation/resend", null);
         (_, token) = await ReadInvitationAsync(a, email, token);
 
@@ -123,6 +160,7 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
         var attempts = await Task.WhenAll(
             anonymous.PostAsJsonAsync("/api/v1/workspaces/administrator-invitation/accept", acceptance),
             anonymous.PostAsJsonAsync("/api/v1/workspaces/administrator-invitation/accept", acceptance));
+
         using (attempts[0])
         using (attempts[1])
         {
@@ -131,11 +169,14 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
         }
 
         using (var replay = await anonymous.PostAsJsonAsync("/api/v1/workspaces/administrator-invitation/accept", acceptance))
+        {
             Assert.False((await replay.Content.ReadFromJsonAsync<AppResponse<bool>>())!.IsSuccess);
+        }
 
         var (otherInvitation, otherToken) = await ReadInvitationAsync(b, email);
         await Post<bool>(otherWorkspace, "/api/v1/workspaces/administrator-invitation/accept",
             new AcceptAdministratorInvitationRequest(otherInvitation, otherToken, password));
+
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<IamDBContext>();
@@ -145,24 +186,48 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
             Assert.Contains(b, tenants);
         }
 
-        var credentials = new { UserName = email, Password = password, RememberMe = false, DeviceFingerprint = "onboard-test" };
+        var credentials = new
+        {
+            UserName = email,
+            Password = password,
+            RememberMe = false,
+            DeviceFingerprint = "onboard-test"
+        };
+
         var login = await Post<LoginResponse>(anonymous, "/api/v1/iam/auth/login", credentials);
         using var tenant = Bearer(login.Token);
-        using (var blocked = await tenant.GetAsync("/api/v1/iam/admin/roles")) Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+
+        using (var blocked = await tenant.GetAsync("/api/v1/iam/admin/roles"))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        }
+
         var enrollment = await Post<TwoFactorSetupInfo>(tenant, "/api/v1/iam/users/totp/setup", null);
         var otp = new Totp(Base32Encoding.ToBytes(enrollment.ManualEntryKey));
         var verify = new VerifyOtpRequest { UserId = login.UserId, Code = otp.ComputeTotp(), DeviceFingerprint = "onboard-test" };
         var enrolled = await Post<VerifyOtpResponse>(tenant, "/api/v1/iam/users/totp/verify", verify);
         tenant.DefaultRequestHeaders.Authorization = new("Bearer", enrolled.Token);
-        using (var early = await tenant.PostAsJsonAsync("/api/v1/workspaces/administrator-invitation/complete", new { mfaVerified = true }))
+
+        using (var early = await tenant.PostAsJsonAsync("/api/v1/workspaces/administrator-invitation/complete", new
+        {
+            mfaVerified = true
+        }))
+        {
             Assert.Equal(HttpStatusCode.Forbidden, early.StatusCode);
+        }
 
         var challenge = await Post<LoginResponse>(anonymous, "/api/v1/iam/auth/login", credentials);
         Assert.True(challenge.Requires2FA);
         var mfa = await Post<VerifyOtpResponse>(anonymous, "/api/v1/iam/users/totp/verify",
-            verify with { Code = otp.ComputeTotp(), ChallengeToken = challenge.Token });
+            verify with
+            {
+                Code = otp.ComputeTotp(),
+                ChallengeToken = challenge.Token
+            });
+
         var beforeComplete = await Post<RefreshTokenResponse>(anonymous, "/api/v1/iam/auth/refresh-token", new RefreshTokenRequest(mfa.Token, mfa.RefreshToken));
         tenant.DefaultRequestHeaders.Authorization = new("Bearer", beforeComplete.Token);
+
         if (resumeAfterControlPlaneCommit)
         {
             // Persist the same ControlPlane checkpoint that completion writes before granting IAM access.
@@ -170,6 +235,7 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
             var control = scope.ServiceProvider.GetRequiredService<ControlPlaneDBContext>();
             var accepted = await control.AdministratorInvitations.Include(item => item.Tenant)
                 .SingleAsync(item => item.Id == invitationId && item.TenantId == a);
+
             Assert.Equal(AdministratorInvitationState.Claimed, accepted.State);
             accepted.Accept(login.UserId, TimeProvider.System.GetUtcNow());
             accepted.Tenant.AdministratorUserId = login.UserId;
@@ -184,6 +250,7 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
         await Post<bool>(tenant, "/api/v1/workspaces/administrator-invitation/complete", null);
         var refreshed = await Post<RefreshTokenResponse>(anonymous, "/api/v1/iam/auth/refresh-token",
             new RefreshTokenRequest(beforeComplete.Token, beforeComplete.RefreshToken));
+
         tenant.DefaultRequestHeaders.Authorization = new("Bearer", refreshed.Token);
         await Post<bool>(tenant, "/api/v1/workspaces/administrator-invitation/complete", null);
 
@@ -194,10 +261,16 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
                 .Where(role => role.TenantId == a && role.TemplateKey == "iam-administrator")
                 .Select(role => role.Id)
                 .SingleAsync();
+
             Assert.Equal(1, await iam.Set<IdentityUserRole<string>>()
                 .CountAsync(link => link.UserId == login.UserId && link.RoleId == adminRoleId));
         }
-        using (var roles = await tenant.GetAsync("/api/v1/iam/admin/roles")) Assert.Equal(HttpStatusCode.OK, roles.StatusCode);
+
+        using (var roles = await tenant.GetAsync("/api/v1/iam/admin/roles"))
+        {
+            Assert.Equal(HttpStatusCode.OK, roles.StatusCode);
+        }
+
         using (var settings = await tenant.GetAsync("/api/v1/shared/tenant-settings"))
         {
             Assert.Equal(HttpStatusCode.OK, settings.StatusCode);
@@ -207,63 +280,187 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
         Assert.True(status.Data.MfaEnabled);
         var supportRequest = new SupportRequest(a, "Investigate role visibility", ["menus.view", "roles.view"], true, 15);
         var grant = (await Post<SupportResult>(vendor, "/api/v1/control-plane/support", supportRequest)).Grant;
-        using (var early = await vendor.PostAsync($"/api/v1/control-plane/support/{grant.Id}/enter", null)) Assert.False((await early.Content.ReadFromJsonAsync<AppResponse<SupportResult>>())!.IsSuccess);
-        var otherAdmin = await IdentityAsync(b, false); using var tenantB = Bearer(otherAdmin.Token);
-        using (var cross = await tenantB.PostAsJsonAsync($"/api/v1/iam/support/{grant.Id}/approve", supportRequest)) Assert.False((await cross.Content.ReadFromJsonAsync<AppResponse<SupportResult>>())!.IsSuccess);
+
+        using (var early = await vendor.PostAsync($"/api/v1/control-plane/support/{grant.Id}/enter", null))
+        {
+            Assert.False((await early.Content.ReadFromJsonAsync<AppResponse<SupportResult>>())!.IsSuccess);
+        }
+
+        var otherAdmin = await IdentityAsync(b, false);
+        using var tenantB = Bearer(otherAdmin.Token);
+
+        using (var cross = await tenantB.PostAsJsonAsync($"/api/v1/iam/support/{grant.Id}/approve", supportRequest))
+        {
+            Assert.False((await cross.Content.ReadFromJsonAsync<AppResponse<SupportResult>>())!.IsSuccess);
+        }
+
         await Post<SupportResult>(tenant, $"/api/v1/iam/support/{grant.Id}/approve", supportRequest);
-        var entered = await Post<SupportResult>(vendor, $"/api/v1/control-plane/support/{grant.Id}/enter", null); var session = entered.Session!; using var support = Bearer(session.Token);
-        var current = await support.GetFromJsonAsync<AppResponse<CurrentUserResponse>>("/api/v1/iam/auth/me"); Assert.Equal(grant.Id, current!.Data!.SupportGrantId); Assert.True(current.Data.IsReadOnlySupport); Assert.False(current.Data.IsPlatformStaff);
-        using (var roles = await support.GetAsync("/api/v1/iam/admin/roles")) Assert.Equal(HttpStatusCode.OK, roles.StatusCode);
-        using (var denied = await support.GetAsync("/api/v1/iam/admin/users")) Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
-        using (var write = await support.PostAsJsonAsync("/api/v1/iam/admin/roles", new { Name = "Forbidden" })) Assert.Equal(HttpStatusCode.Forbidden, write.StatusCode);
+        var entered = await Post<SupportResult>(vendor, $"/api/v1/control-plane/support/{grant.Id}/enter", null);
+        var session = entered.Session!;
+        using var support = Bearer(session.Token);
+        var current = await support.GetFromJsonAsync<AppResponse<CurrentUserResponse>>("/api/v1/iam/auth/me");
+        Assert.Equal(grant.Id, current!.Data!.SupportGrantId);
+        Assert.True(current.Data.IsReadOnlySupport);
+        Assert.False(current.Data.IsPlatformStaff);
+
+        using (var roles = await support.GetAsync("/api/v1/iam/admin/roles"))
+        {
+            Assert.Equal(HttpStatusCode.OK, roles.StatusCode);
+        }
+
+        using (var denied = await support.GetAsync("/api/v1/iam/admin/users"))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        }
+
+        using (var write = await support.PostAsJsonAsync("/api/v1/iam/admin/roles", new
+        {
+            Name = "Forbidden"
+        }))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, write.StatusCode);
+        }
         // Altered proxy roles must not expand the approved live scope.
         using (var scope = factory.Services.CreateScope())
         {
             scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = a;
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(); var proxy = await users.FindByIdAsync(session.UserId); Assert.True((await users.AddClaimAsync(proxy!, new Claim("permission", "users.view"))).Succeeded);
-            var claims = await scope.ServiceProvider.GetRequiredService<IClaimsService>().GetUserClaimsAsync(proxy!, Guid.Parse(session.SessionId!)); claims.Add(new Claim(ClaimTypes.Role, "System Administrator"));
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var proxy = await users.FindByIdAsync(session.UserId);
+            Assert.True((await users.AddClaimAsync(proxy!, new Claim("permission", "users.view"))).Succeeded);
+            var claims = await scope.ServiceProvider.GetRequiredService<IClaimsService>().GetUserClaimsAsync(proxy!, Guid.Parse(session.SessionId!));
+            claims.Add(new Claim(ClaimTypes.Role, "System Administrator"));
             support.DefaultRequestHeaders.Authorization = new("Bearer", await scope.ServiceProvider.GetRequiredService<IJwtService>().CreateTokenAsync(claims));
         }
-        using (var escalated = await support.GetAsync("/api/v1/iam/admin/users")) Assert.Equal(HttpStatusCode.Forbidden, escalated.StatusCode);
+
+        using (var escalated = await support.GetAsync("/api/v1/iam/admin/users"))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, escalated.StatusCode);
+        }
+
         await Post<SupportResult>(tenant, $"/api/v1/iam/support/{grant.Id}/revoke", null);
-        using (var revoked = await support.GetAsync("/api/v1/iam/admin/roles")) Assert.Equal(HttpStatusCode.Forbidden, revoked.StatusCode);
-        using (var refresh = await anonymous.PostAsJsonAsync("/api/v1/iam/auth/refresh-token", new RefreshTokenRequest(session.Token, session.RefreshToken))) Assert.False((await refresh.Content.ReadFromJsonAsync<AppResponse<RefreshTokenResponse>>())!.IsSuccess);
-        var second = (await Post<SupportResult>(vendor, "/api/v1/control-plane/support", supportRequest with { ReadOnly = false, PermissionKeys = ["menus.view", "menus.edit"] })).Grant;
+
+        using (var revoked = await support.GetAsync("/api/v1/iam/admin/roles"))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, revoked.StatusCode);
+        }
+
+        using (var refresh = await anonymous.PostAsJsonAsync("/api/v1/iam/auth/refresh-token", new RefreshTokenRequest(session.Token, session.RefreshToken)))
+        {
+            Assert.False((await refresh.Content.ReadFromJsonAsync<AppResponse<RefreshTokenResponse>>())!.IsSuccess);
+        }
+
+        var second = (await Post<SupportResult>(vendor, "/api/v1/control-plane/support", supportRequest with
+        {
+            ReadOnly = false,
+            PermissionKeys = ["menus.view", "menus.edit"]
+        })).Grant;
         // Customer can reduce a write request to read-only, but cannot widen beyond the requested scope.
-        await Post<SupportResult>(tenant, $"/api/v1/iam/support/{second.Id}/approve", supportRequest with { PermissionKeys = ["menus.view"], ReadOnly = true, DurationMinutes = 5 });
-        var secondEntry = await Post<SupportResult>(vendor, $"/api/v1/control-plane/support/{second.Id}/enter", null); using var expired = Bearer(secondEntry.Session!.Token);
-        using (var scope = factory.Services.CreateScope()) { var db = scope.ServiceProvider.GetRequiredService<ControlPlaneDBContext>(); var g = await db.SupportGrants.SingleAsync(x => x.Id == second.Id); g.ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(-1); await db.SaveChangesAsync(); Assert.True(await db.SupportAudit.AnyAsync(x => x.GrantId == grant.Id && x.ActorId == vendorIdentity.UserId && x.Action.StartsWith("GET"))); }
-        using (var denied = await expired.GetAsync("/api/v1/iam/admin/roles")) Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
-        var audit = await tenant.GetFromJsonAsync<AppResponse<IReadOnlyList<SupportAuditResponse>>>($"/api/v1/iam/support/{grant.Id}/audit"); Assert.True(audit!.IsSuccess); Assert.NotEmpty(audit.Data!);
-        using (var foreignAudit = await tenantB.GetAsync($"/api/v1/iam/support/{grant.Id}/audit")) Assert.Equal(HttpStatusCode.NotFound, foreignAudit.StatusCode);
-        var writeRequest = supportRequest with { ReadOnly = false, PermissionKeys = ["menus.view", "menus.edit"] };
+        await Post<SupportResult>(tenant, $"/api/v1/iam/support/{second.Id}/approve", supportRequest with
+        {
+            PermissionKeys = ["menus.view"],
+            ReadOnly = true,
+            DurationMinutes = 5
+        });
+
+        var secondEntry = await Post<SupportResult>(vendor, $"/api/v1/control-plane/support/{second.Id}/enter", null);
+        using var expired = Bearer(secondEntry.Session!.Token);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ControlPlaneDBContext>();
+            var g = await db.SupportGrants.SingleAsync(x => x.Id == second.Id);
+            g.ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(-1);
+            await db.SaveChangesAsync();
+            Assert.True(await db.SupportAudit.AnyAsync(x => x.GrantId == grant.Id && x.ActorId == vendorIdentity.UserId && x.Action.StartsWith("GET")));
+        }
+
+        using (var denied = await expired.GetAsync("/api/v1/iam/admin/roles"))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        }
+
+        var audit = await tenant.GetFromJsonAsync<AppResponse<IReadOnlyList<SupportAuditResponse>>>($"/api/v1/iam/support/{grant.Id}/audit");
+        Assert.True(audit!.IsSuccess);
+        Assert.NotEmpty(audit.Data!);
+
+        using (var foreignAudit = await tenantB.GetAsync($"/api/v1/iam/support/{grant.Id}/audit"))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, foreignAudit.StatusCode);
+        }
+
+        var writeRequest = supportRequest with
+        {
+            ReadOnly = false,
+            PermissionKeys = ["menus.view", "menus.edit"]
+        };
+
         var writable = (await Post<SupportResult>(vendor, "/api/v1/control-plane/support", writeRequest)).Grant;
         await Post<SupportResult>(tenant, $"/api/v1/iam/support/{writable.Id}/approve", writeRequest);
-        var writerSession = (await Post<SupportResult>(vendor, $"/api/v1/control-plane/support/{writable.Id}/enter", null)).Session!; using var writer = Bearer(writerSession.Token);
-        var navigation = await writer.GetFromJsonAsync<AppResponse<PagedResponse<MenuResponse, Guid>>>("/api/v1/iam/admin/menus?pageSize=100"); var home = navigation!.Data!.Items.Single(x => x.Key == "dashboard");
-        using (var updated = await writer.PutAsJsonAsync($"/api/v1/iam/admin/menus/{home.Id}", new UpdateMenuRequest { Id = home.Id, Title = "Supported workspace", Url = home.Url, Icon = home.Icon, Placement = home.Placement, IsActive = true, ExpectedVersion = home.OverrideVersion })) Assert.True(updated.IsSuccessStatusCode);
-        using (var scope = factory.Services.CreateScope()) { scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = a; var db = scope.ServiceProvider.GetRequiredService<IamDBContext>(); Assert.Equal(vendorIdentity.UserId, (await db.NavigationOverrides.SingleAsync(x => x.Title == "Supported workspace")).CreatedBy); }
-        var saved = await writer.GetFromJsonAsync<AppResponse<MenuResponse>>($"/api/v1/iam/admin/menus/{home.Id}");
-        using (var changed = await writer.PutAsJsonAsync($"/api/v1/iam/admin/menus/{home.Id}", new UpdateMenuRequest { Id = home.Id, Title = "Supported again", Url = home.Url, Icon = home.Icon, Placement = home.Placement, IsActive = true, ExpectedVersion = saved!.Data!.OverrideVersion })) Assert.True(changed.IsSuccessStatusCode);
-        using (var scope = factory.Services.CreateScope()) { scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = a; var db = scope.ServiceProvider.GetRequiredService<IamDBContext>(); Assert.Equal(vendorIdentity.UserId, (await db.NavigationOverrides.SingleAsync(x => x.Title == "Supported again")).UpdatedBy); }
-        await Post<SupportResult>(writer, $"/api/v1.0/iam/support/{writable.Id}/exit", null);
-        using (var ended = await writer.GetAsync("/api/v1/iam/admin/menus")) Assert.Equal(HttpStatusCode.Forbidden, ended.StatusCode);
-        var sourceGrant = (await Post<SupportResult>(vendor, "/api/v1/control-plane/support", supportRequest)).Grant; await Post<SupportResult>(tenant, $"/api/v1/iam/support/{sourceGrant.Id}/approve", supportRequest);
-        var sourceSession = (await Post<SupportResult>(vendor, $"/api/v1/control-plane/support/{sourceGrant.Id}/enter", null)).Session!; using var sourceRevoked = Bearer(sourceSession.Token);
-        using (var scope = factory.Services.CreateScope()) { var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(); var source = await users.FindByIdAsync(vendorIdentity.UserId); Assert.True((await users.RemoveClaimAsync(source!, new Claim("platform_staff", "true"))).Succeeded); }
-        using (var blocked = await sourceRevoked.GetAsync("/api/v1/iam/admin/roles")) Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        var writerSession = (await Post<SupportResult>(vendor, $"/api/v1/control-plane/support/{writable.Id}/enter", null)).Session!;
+        using var writer = Bearer(writerSession.Token);
+        var navigation = await writer.GetFromJsonAsync<AppResponse<PagedResponse<MenuResponse, Guid>>>("/api/v1/iam/admin/menus?pageSize=100");
+        var home = navigation!.Data!.Items.Single(x => x.Key == "dashboard");
 
+        using (var updated = await writer.PutAsJsonAsync($"/api/v1/iam/admin/menus/{home.Id}", new UpdateMenuRequest { Id = home.Id, Title = "Supported workspace", Url = home.Url, Icon = home.Icon, Placement = home.Placement, IsActive = true, ExpectedVersion = home.OverrideVersion }))
+        {
+            Assert.True(updated.IsSuccessStatusCode);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = a;
+            var db = scope.ServiceProvider.GetRequiredService<IamDBContext>();
+            Assert.Equal(vendorIdentity.UserId, (await db.NavigationOverrides.SingleAsync(x => x.Title == "Supported workspace")).CreatedBy);
+        }
+        var saved = await writer.GetFromJsonAsync<AppResponse<MenuResponse>>($"/api/v1/iam/admin/menus/{home.Id}");
+
+        using (var changed = await writer.PutAsJsonAsync($"/api/v1/iam/admin/menus/{home.Id}", new UpdateMenuRequest { Id = home.Id, Title = "Supported again", Url = home.Url, Icon = home.Icon, Placement = home.Placement, IsActive = true, ExpectedVersion = saved!.Data!.OverrideVersion }))
+        {
+            Assert.True(changed.IsSuccessStatusCode);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = a;
+            var db = scope.ServiceProvider.GetRequiredService<IamDBContext>();
+            Assert.Equal(vendorIdentity.UserId, (await db.NavigationOverrides.SingleAsync(x => x.Title == "Supported again")).UpdatedBy);
+        }
+        await Post<SupportResult>(writer, $"/api/v1.0/iam/support/{writable.Id}/exit", null);
+
+        using (var ended = await writer.GetAsync("/api/v1/iam/admin/menus"))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, ended.StatusCode);
+        }
+
+        var sourceGrant = (await Post<SupportResult>(vendor, "/api/v1/control-plane/support", supportRequest)).Grant;
+        await Post<SupportResult>(tenant, $"/api/v1/iam/support/{sourceGrant.Id}/approve", supportRequest);
+        var sourceSession = (await Post<SupportResult>(vendor, $"/api/v1/control-plane/support/{sourceGrant.Id}/enter", null)).Session!;
+        using var sourceRevoked = Bearer(sourceSession.Token);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var source = await users.FindByIdAsync(vendorIdentity.UserId);
+            Assert.True((await users.RemoveClaimAsync(source!, new Claim("platform_staff", "true"))).Succeeded);
+        }
+
+        using (var blocked = await sourceRevoked.GetAsync("/api/v1/iam/admin/roles"))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        }
     }
     private async Task<(Guid Id, string Token)> ReadInvitationAsync(Guid tenantId, string email, string? previousToken = null)
     {
         using var mail = factory.Services.GetRequiredService<IHttpClientFactory>().CreateClient();
         mail.BaseAddress = factory.MailpitApi;
+
         for (var attempt = 0; attempt < 24; attempt++)
         {
             using var summary = await mail.GetFromJsonAsync<JsonDocument>("/api/v1/messages");
             var messages = summary!.RootElement.GetProperty("messages").EnumerateArray()
                 .Where(message => message.GetProperty("Subject").GetString() == "Your workspace administrator invitation"
                     && message.GetProperty("To").EnumerateArray().Any(address => address.GetProperty("Address").GetString() == email));
+
             foreach (var message in messages)
             {
                 using var content = await mail.GetFromJsonAsync<JsonDocument>("/api/v1/message/" + message.GetProperty("ID").GetString());
@@ -271,6 +468,7 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
                 var link = new Uri(WebUtility.HtmlDecode(Regex.Match(html, "href=\"([^\"]+)\"").Groups[1].Value));
                 var query = QueryHelpers.ParseQuery(link.Query);
                 var token = query["token"].ToString();
+
                 if (query["workspace"].ToString() == $"onboard-{tenantId:N}" && token != previousToken)
                 {
                     return (Guid.Parse(query["invitation"].ToString()), token);
@@ -286,45 +484,83 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
     [Fact]
     public async Task DemoResetEndsDemoSessionsWithoutChangingCustomerNavigation()
     {
-        var customer = Guid.CreateVersion7(); await factory.RegisterTenantAsync(customer);
+        var customer = Guid.CreateVersion7();
+        await factory.RegisterTenantAsync(customer);
+
         using (var scope = factory.Services.CreateScope())
         {
             scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = customer;
-            var db = scope.ServiceProvider.GetRequiredService<IamDBContext>(); db.NavigationOverrides.Add(new NavigationOverride { PageKey = "dashboard", Title = "Customer dashboard", CreatedBy = "customer-admin" }); await db.SaveChangesAsync();
+            var db = scope.ServiceProvider.GetRequiredService<IamDBContext>();
+            db.NavigationOverrides.Add(new NavigationOverride { PageKey = "dashboard", Title = "Customer dashboard", CreatedBy = "customer-admin" });
+            await db.SaveChangesAsync();
         }
+
         using (var scope = factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<ControlPlaneDBContext>(); var reserved = DemoWorkspace.TenantId;
+            var db = scope.ServiceProvider.GetRequiredService<ControlPlaneDBContext>();
+            var reserved = DemoWorkspace.TenantId;
+
             if (!await db.Tenants.AnyAsync(x => x.Id == reserved))
             {
-                var reservedTenant = new Tenant { Id = reserved, Identifier = DemoWorkspace.Identifier, DisplayName = "Vendor demo", HostName = "vendor-demo.invalid", DeploymentStampId = Platform, IsDemo = true, CreatedBy = "test-vendor", MaxUsers = 100 }; reservedTenant.Approve("test-vendor", DateTimeOffset.UnixEpoch, "review-1"); reservedTenant.MarkAsActive();
-                foreach (var key in new[] { "Core", "IAM" }) reservedTenant.Modules.Add(new TenantModule { TenantId = reserved, ModuleKey = key, CreatedBy = "test-vendor" }); db.Add(reservedTenant); await db.SaveChangesAsync();
+                var reservedTenant = new Tenant { Id = reserved, Identifier = DemoWorkspace.Identifier, DisplayName = "Vendor demo", HostName = "vendor-demo.invalid", DeploymentStampId = Platform, IsDemo = true, CreatedBy = "test-vendor", MaxUsers = 100 };
+                reservedTenant.Approve("test-vendor", DateTimeOffset.UnixEpoch, "review-1");
+                reservedTenant.MarkAsActive();
+
+                foreach (var key in new[] { "Core", "IAM" })
+                {
+                    reservedTenant.Modules.Add(new TenantModule { TenantId = reserved, ModuleKey = key, CreatedBy = "test-vendor" });
+                }
+
+                db.Add(reservedTenant);
+                await db.SaveChangesAsync();
             }
-            else { db.RemoveRange(await db.TenantModules.Where(x => x.TenantId == reserved && x.ModuleKey == "payments").ToListAsync()); await db.SaveChangesAsync(); }
+            else
+            {
+                db.RemoveRange(await db.TenantModules.Where(x => x.TenantId == reserved && x.ModuleKey == "payments").ToListAsync());
+                await db.SaveChangesAsync();
+            }
         }
-        var identity = await IdentityAsync(Platform, true); using var vendor = Bearer(identity.Token);
-        var entry = await Post<LoginResponse>(vendor, "/api/v1/control-plane/demo/enter", null); using var demo = Bearer(entry.Token);
+        var identity = await IdentityAsync(Platform, true);
+        using var vendor = Bearer(identity.Token);
+        var entry = await Post<LoginResponse>(vendor, "/api/v1/control-plane/demo/enter", null);
+        using var demo = Bearer(entry.Token);
         var nav = await demo.GetFromJsonAsync<AppResponse<PagedResponse<MenuResponse, Guid>>>("/api/v1/iam/admin/menus?pageSize=100");
         var home = nav!.Data!.Items.Single(x => x.Key == "dashboard");
-        using (var edit = await demo.PutAsJsonAsync($"/api/v1/iam/admin/menus/{home.Id}", new UpdateMenuRequest { Id = home.Id, Title = "Customized demo", Url = home.Url, Icon = home.Icon, Placement = home.Placement, IsActive = true, ExpectedVersion = home.OverrideVersion })) Assert.True(edit.IsSuccessStatusCode);
+
+        using (var edit = await demo.PutAsJsonAsync($"/api/v1/iam/admin/menus/{home.Id}", new UpdateMenuRequest { Id = home.Id, Title = "Customized demo", Url = home.Url, Icon = home.Icon, Placement = home.Placement, IsActive = true, ExpectedVersion = home.OverrideVersion }))
+        {
+            Assert.True(edit.IsSuccessStatusCode);
+        }
+
         await Post<bool>(vendor, "/api/v1/control-plane/demo/reset", null);
-        using (var old = await demo.GetAsync("/api/v1/iam/auth/me")) Assert.False(old.IsSuccessStatusCode);
+
+        using (var old = await demo.GetAsync("/api/v1/iam/auth/me"))
+        {
+            Assert.False(old.IsSuccessStatusCode);
+        }
+
         using (var scope = factory.Services.CreateScope())
         {
             scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = customer;
-            var db = scope.ServiceProvider.GetRequiredService<IamDBContext>(); Assert.True(await db.NavigationOverrides.AnyAsync(x => x.Title == "Customer dashboard"));
+            var db = scope.ServiceProvider.GetRequiredService<IamDBContext>();
+            Assert.True(await db.NavigationOverrides.AnyAsync(x => x.Title == "Customer dashboard"));
         }
         // A second reset must rebuild the same fictional books, not add to them.
         await Post<bool>(vendor, "/api/v1/control-plane/demo/reset", null);
+
         using (var scope = factory.Services.CreateScope())
         {
             scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = DemoWorkspace.TenantId;
             var books = scope.ServiceProvider.GetRequiredService<AccountingDBContext>();
             Assert.Equal(1, await books.Set<AccountingBook>().CountAsync());
             var journals = await books.Set<Journal>().ToListAsync();
-            // Three demo journals from the books, plus four stock journals: two openings, a receipt and an expiry.
+            // Three demo journals from the books, three sales through the sales contract, and four stock journals: two openings, a
+            // receipt and an expiry.
             string[] stock = ["OpeningStock", "StockReceipt", "StockAdjustment"];
-            Assert.Equal(3, journals.Count(x => x.Status == JournalStatus.Posted && !stock.Contains(x.SourceKind)));
+            Assert.Equal(3, journals.Count(x => x.Status == JournalStatus.Posted && x.SourceKind != "Sale" && !stock.Contains(x.SourceKind)));
+            Assert.Equal(3, journals.Count(x => x.Status == JournalStatus.Posted && x.SourceKind == "Sale"));
+            Assert.Equal(2, await books.Set<CustomerDocument>().CountAsync());
+            Assert.Single(await books.Set<CustomerReceipt>().ToListAsync(), x => x.Status == ReceivablesStatus.Draft);
             Assert.Equal(4, journals.Count(x => x.Status == JournalStatus.Posted && stock.Contains(x.SourceKind)));
             Assert.Single(journals, x => x.Status == JournalStatus.Draft);
             Assert.Single(await books.Set<StockWriteDown>().ToListAsync(), x => x.Status == WriteDownStatus.Draft);
@@ -334,41 +570,76 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
             var events = await scope.ServiceProvider.GetRequiredService<OperationsDBContext>().InventoryEvents.Select(x => x.CreatedAt).ToListAsync();
             Assert.Equal(events.Count, events.Distinct().Count());
         }
-        var fresh = await Post<LoginResponse>(vendor, "/api/v1/control-plane/demo/enter", null); using var freshDemo = Bearer(fresh.Token);
-        var restored = await freshDemo.GetFromJsonAsync<AppResponse<PagedResponse<MenuResponse, Guid>>>("/api/v1/iam/admin/menus?pageSize=100"); Assert.Equal("Dashboard", restored!.Data!.Items.Single(x => x.Key == "dashboard").Title);
+        var fresh = await Post<LoginResponse>(vendor, "/api/v1/control-plane/demo/enter", null);
+        using var freshDemo = Bearer(fresh.Token);
+        var restored = await freshDemo.GetFromJsonAsync<AppResponse<PagedResponse<MenuResponse, Guid>>>("/api/v1/iam/admin/menus?pageSize=100");
+        Assert.Equal("Dashboard", restored!.Data!.Items.Single(x => x.Key == "dashboard").Title);
     }
     [Fact]
     public async Task TenantCreationApprovalAndModuleEditsAreVisibleImmediately()
     {
-        var identity = await IdentityAsync(Platform, true); using var vendor = Bearer(identity.Token);
+        var identity = await IdentityAsync(Platform, true);
+        using var vendor = Bearer(identity.Token);
         await vendor.GetFromJsonAsync<AppResponse<List<TenantResponse>>>("/api/v1/control-plane/tenants");
         var key = $"visible-{Guid.CreateVersion7():N}";
         var created = await Post<TenantResponse>(vendor, "/api/v1/control-plane/tenants", new CreateTenantRequest { Identifier = key, DisplayName = "Visible customer", HostName = key + ".invalid", SubscriptionTier = "Free", DeploymentStampId = Platform });
-        var listed = await vendor.GetFromJsonAsync<AppResponse<List<TenantResponse>>>("/api/v1/control-plane/tenants"); Assert.Contains(listed!.Data!, x => x.Id == created.Id && x.Status == "PendingApproval" && x.CustomerReference == created.CustomerReference); Assert.True(CustomerReferenceFormat.IsValid(created.CustomerReference));
+        var listed = await vendor.GetFromJsonAsync<AppResponse<List<TenantResponse>>>("/api/v1/control-plane/tenants");
+        Assert.Contains(listed!.Data!, x => x.Id == created.Id && x.Status == "PendingApproval" && x.CustomerReference == created.CustomerReference);
+        Assert.True(CustomerReferenceFormat.IsValid(created.CustomerReference));
         await vendor.GetFromJsonAsync<AppResponse<TenantResponse>>($"/api/v1/control-plane/tenants/{created.Id}");
         await Post<TenantResponse>(vendor, $"/api/v1/control-plane/tenants/{created.Id}/approve", new ApproveTenantRequest("review-created"));
-        var active = await vendor.GetFromJsonAsync<AppResponse<TenantResponse>>($"/api/v1/control-plane/tenants/{created.Id}"); Assert.Equal("Active", active!.Data!.Status);
-        foreach (var module in new[] { "Core", "IAM", "Payments" }) await Post<TenantResponse>(vendor, $"/api/v1/control-plane/tenants/{created.Id}/modules", new { ModuleKey = module });
-        var assigned = await vendor.GetFromJsonAsync<AppResponse<TenantResponse>>($"/api/v1/control-plane/tenants/{created.Id}"); Assert.Contains("payments", assigned!.Data!.EnabledModules);
-        using (var remove = await vendor.DeleteAsync($"/api/v1/control-plane/tenants/{created.Id}/modules/Payments")) Assert.True(remove.IsSuccessStatusCode);
-        var removed = await vendor.GetFromJsonAsync<AppResponse<TenantResponse>>($"/api/v1/control-plane/tenants/{created.Id}"); Assert.DoesNotContain("payments", removed!.Data!.EnabledModules);
+        var active = await vendor.GetFromJsonAsync<AppResponse<TenantResponse>>($"/api/v1/control-plane/tenants/{created.Id}");
+        Assert.Equal("Active", active!.Data!.Status);
+
+        foreach (var module in new[] { "Core", "IAM", "Payments" })
+        {
+            await Post<TenantResponse>(vendor, $"/api/v1/control-plane/tenants/{created.Id}/modules", new
+            {
+                ModuleKey = module
+            });
+        }
+
+        var assigned = await vendor.GetFromJsonAsync<AppResponse<TenantResponse>>($"/api/v1/control-plane/tenants/{created.Id}");
+        Assert.Contains("payments", assigned!.Data!.EnabledModules);
+
+        using (var remove = await vendor.DeleteAsync($"/api/v1/control-plane/tenants/{created.Id}/modules/Payments"))
+        {
+            Assert.True(remove.IsSuccessStatusCode);
+        }
+
+        var removed = await vendor.GetFromJsonAsync<AppResponse<TenantResponse>>($"/api/v1/control-plane/tenants/{created.Id}");
+        Assert.DoesNotContain("payments", removed!.Data!.EnabledModules);
     }
     [Fact]
     public async Task DemoSessionsCarryTheEnteringAdministratorsMfaProofOnlyWhenItWasGiven()
     {
         // Entering with MFA proof: the demo opens MFA-gated screens (books of account) and the current user says so.
-        var verified = await IdentityAsync(Platform, true); using var vendor = Bearer(verified.Token);
-        var entry = await Post<LoginResponse>(vendor, "/api/v1/control-plane/demo/enter", null); using var demo = Bearer(entry.Token);
-        using (var books = await demo.GetAsync("/api/v1/accounting/books")) Assert.Equal(HttpStatusCode.OK, books.StatusCode);
+        var verified = await IdentityAsync(Platform, true);
+        using var vendor = Bearer(verified.Token);
+        var entry = await Post<LoginResponse>(vendor, "/api/v1/control-plane/demo/enter", null);
+        using var demo = Bearer(entry.Token);
+
+        using (var books = await demo.GetAsync("/api/v1/accounting/books"))
+        {
+            Assert.Equal(HttpStatusCode.OK, books.StatusCode);
+        }
+
         var me = (await demo.GetFromJsonAsync<AppResponse<CurrentUserResponse>>("/api/v1/iam/auth/me"))!.Data!;
         Assert.True(me.IsDemoWorkspace);
         Assert.True(me.HasMfaProof);
         Assert.True(me.TwoFactorEnabled);
 
         // Entering from a sign-in without MFA proof: nothing is lent, so MFA-gated screens stay closed.
-        var unverified = await IdentityAsync(Platform, true, mfa: false); using var vendorWithoutProof = Bearer(unverified.Token);
-        var plain = await Post<LoginResponse>(vendorWithoutProof, "/api/v1/control-plane/demo/enter", null); using var plainDemo = Bearer(plain.Token);
-        using (var books = await plainDemo.GetAsync("/api/v1/accounting/books")) Assert.Equal(HttpStatusCode.Forbidden, books.StatusCode);
+        var unverified = await IdentityAsync(Platform, true, mfa: false);
+        using var vendorWithoutProof = Bearer(unverified.Token);
+        var plain = await Post<LoginResponse>(vendorWithoutProof, "/api/v1/control-plane/demo/enter", null);
+        using var plainDemo = Bearer(plain.Token);
+
+        using (var books = await plainDemo.GetAsync("/api/v1/accounting/books"))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, books.StatusCode);
+        }
+
         var plainMe = (await plainDemo.GetFromJsonAsync<AppResponse<CurrentUserResponse>>("/api/v1/iam/auth/me"))!.Data!;
         Assert.False(plainMe.HasMfaProof);
         Assert.False(plainMe.TwoFactorEnabled);
@@ -376,19 +647,49 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
 
     private async Task<(string Token, string UserId)> IdentityAsync(Guid tenant, bool staff, bool mfa = true)
     {
-        await using var scope = factory.Services.CreateAsyncScope(); scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = tenant;
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(); var name = $"support-{Guid.CreateVersion7():N}"; var user = AppUser.CreateSystemUser(DateTimeOffset.UnixEpoch, tenant, name, name + "@example.test", "test"); user.IsActive = true; user.EmailConfirmed = true; user.TwoFactorEnabled = true; Assert.True((await users.CreateAsync(user)).Succeeded);
+        await using var scope = factory.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<IWorkspaceTenantOverride>().TenantId = tenant;
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var name = $"support-{Guid.CreateVersion7():N}";
+        var user = AppUser.CreateSystemUser(DateTimeOffset.UnixEpoch, tenant, name, name + "@example.test", "test");
+        user.IsActive = true;
+        user.EmailConfirmed = true;
+        user.TwoFactorEnabled = true;
+        Assert.True((await users.CreateAsync(user)).Succeeded);
         Assert.True((await users.AddClaimsAsync(user, staff ? PlatformPermissions.All.Select(key => new Claim("permission", key)).Append(new Claim("platform_staff", "true")) : [new("permission", "support.approve")])).Succeeded);
-        var sessions = scope.ServiceProvider.GetRequiredService<ISessionService>(); var session = await sessions.CreateSessionAsync(user.Id, Guid.CreateVersion7(), "127.0.0.1", "test"); Assert.True(session.IsSuccess);
-        var claims = await scope.ServiceProvider.GetRequiredService<IClaimsService>().GetUserClaimsAsync(user, session.Data); if (mfa) claims.Add(new Claim("amr", "mfa")); return (await scope.ServiceProvider.GetRequiredService<IJwtService>().CreateTokenAsync(claims), user.Id);
+        var sessions = scope.ServiceProvider.GetRequiredService<ISessionService>();
+        var session = await sessions.CreateSessionAsync(user.Id, Guid.CreateVersion7(), "127.0.0.1", "test");
+        Assert.True(session.IsSuccess);
+        var claims = await scope.ServiceProvider.GetRequiredService<IClaimsService>().GetUserClaimsAsync(user, session.Data);
+
+        if (mfa)
+        {
+            claims.Add(new Claim("amr", "mfa"));
+        }
+
+        return (await scope.ServiceProvider.GetRequiredService<IJwtService>().CreateTokenAsync(claims), user.Id);
     }
-    private HttpClient Bearer(string token) { var c = factory.CreateClient(new() { HandleCookies = false }); c.DefaultRequestHeaders.Authorization = new("Bearer", token); return c; }
+    private HttpClient Bearer(string token)
+    {
+        var c = factory.CreateClient(new()
+        {
+            HandleCookies = false
+        });
+
+        c.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        return c;
+    }
     private static async Task<T> Post<T>(HttpClient c, string path, object? request)
     {
-        using var response = request is null ? await c.PostAsync(path, null) : await c.PostAsJsonAsync(path, request); if (!response.IsSuccessStatusCode)
+        using var response = request is null ? await c.PostAsync(path, null) : await c.PostAsJsonAsync(path, request);
+
+        if (!response.IsSuccessStatusCode)
         {
-            using var problem = await response.Content.ReadFromJsonAsync<JsonDocument>(); Assert.Fail($"{(int)response.StatusCode}: {(problem!.RootElement.TryGetProperty("detail", out var detail) ? detail.GetString() : "Request failed")}");
+            using var problem = await response.Content.ReadFromJsonAsync<JsonDocument>();
+            Assert.Fail($"{(int)response.StatusCode}: {(problem!.RootElement.TryGetProperty("detail", out var detail) ? detail.GetString() : "Request failed")}");
         }
-        var result = await response.Content.ReadFromJsonAsync<AppResponse<T>>(); Assert.True(result!.IsSuccess, result.Message); return result.Data!;
+        var result = await response.Content.ReadFromJsonAsync<AppResponse<T>>();
+        Assert.True(result!.IsSuccess, result.Message);
+        return result.Data!;
     }
 }

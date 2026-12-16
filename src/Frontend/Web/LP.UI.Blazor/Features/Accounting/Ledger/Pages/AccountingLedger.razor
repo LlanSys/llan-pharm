@@ -138,16 +138,21 @@ else
 
             @* Areas keep each tab strip short enough to show whole. *@
             <MudToggleGroup T="string" Value="_area" ValueChanged="SelectArea" SelectionMode="SelectionMode.SingleSelection"
-                            Color="Color.Primary" Size="Size.Small" Class="mb-2" Style="max-width: 720px" aria-label="Accounting area">
+                            Color="Color.Primary" Size="Size.Small" Class="accounting-areas mb-2" Style="max-width: 860px" aria-label="Accounting area">
                 <MudToggleItem Value="@LedgerArea" Text="Ledger" />
                 <MudToggleItem Value="@StockArea" Text="Stock" />
                 <MudToggleItem Value="@TaxArea" Text="Tax and VAT" />
                 <MudToggleItem Value="@PayablesArea" Text="Payables" />
+                <MudToggleItem Value="@ReceivablesArea" Text="Receivables" />
                 <MudToggleItem Value="@CashArea" Text="Cash and Bank" />
             </MudToggleGroup>
             @if (_area == CashArea)
             {
                 <CashAndBank BookId="_bookId" Accounts="_accounts" Branches="_branches" OnChanged="@(() => RunAsync(LoadBookAsync))" />
+            }
+            else if (_area == ReceivablesArea)
+            {
+                <Receivables BookId="_bookId" Accounts="_accounts" Branches="_branches" OnChanged="@(() => RunAsync(LoadBookAsync))" />
             }
             else
             {

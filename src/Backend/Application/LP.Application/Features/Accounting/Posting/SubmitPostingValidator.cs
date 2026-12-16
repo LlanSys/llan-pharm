@@ -15,7 +15,8 @@ public sealed class SubmitPostingValidator : AbstractValidator<SubmitPostingComm
             RuleFor(command => command.Request.LegalOwnerId).NotEmpty();
             RuleFor(command => command.Request.SourceKind).NotEmpty().MaximumLength(60)
                 .Must(kind => !JournalSources.IsLedgerOwned(kind?.Trim() ?? ""))
-                .WithMessage("Manual, opening, reversal and VAT journals are posted by the ledger, not through the posting contract.");
+                .WithMessage("This kind of journal is posted by the ledger itself or through its own contract.");
+
             RuleFor(command => command.Request.SourceKey).NotEmpty().MaximumLength(200);
             RuleFor(command => command.Request.TransactionDate).Must(LedgerValidation.IsLedgerDate);
             RuleFor(command => command.Request.Narration).NotEmpty().MaximumLength(500);
@@ -23,6 +24,9 @@ public sealed class SubmitPostingValidator : AbstractValidator<SubmitPostingComm
             RuleForEach(command => command.Request.Lines).ChildRules(line =>
             {
                 line.RuleFor(item => item.Role).Must(LedgerValidation.IsPostingRole).WithMessage("Use a supported posting role.");
+                line.RuleFor(item => item.Role).Must(role => role is not (PostingRoles.TradeReceivables or PostingRoles.SchemeReceivables
+                    or PostingRoles.CustomerDeposits)).WithMessage("Receivables and customer deposits post through the sales contract and customer receipts.");
+
                 line.RuleFor(item => item).Must(item => LedgerValidation.IsOneSided(item.Debit, item.Credit));
                 line.RuleFor(item => item.Narration).MaximumLength(240);
                 line.When(item => item.Tax is not null, () =>

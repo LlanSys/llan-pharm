@@ -1,5 +1,6 @@
 using LP.Application.Features.Accounting.Posting;
 using LP.Application.Features.Accounting.Stock;
+using LP.Domain.Features.Accounting.Ledger;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Stock;
 using LP.Domain.Features.Accounting.Stock.Entities;
@@ -158,7 +159,10 @@ internal sealed partial class AccountingLedgerHandler
 
                 var item = new StockPostingItem(occurrence.LegalOwnerId, occurrence.Kind, key, Clip(occurrence.Reference, 100),
                     occurrence.ReasonCode, occurrence.TransferId, occurrence.FromBranchId, occurrence.ToBranchId,
-                    occurrence.BusinessDate, occurrence.RecordedAt, Actor) { TenantId = tenant.TenantId };
+                    occurrence.BusinessDate, occurrence.RecordedAt, Actor)
+                {
+                    TenantId = tenant.TenantId
+                };
 
                 foreach (var line in occurrence.Lines)
                 {
@@ -225,6 +229,7 @@ internal sealed partial class AccountingLedgerHandler
         {
             var posting = new PostingRequest(item.LegalOwnerId, item.SourceKind, item.SourceKey, item.TransactionDate,
                 Narration(item), plan.Lines);
+
             var posted = await PostAutomaticAsync(book, posting, ct).ConfigureAwait(false);
 
             if (!posted.IsSuccess)
@@ -255,10 +260,12 @@ internal sealed partial class AccountingLedgerHandler
         var products = item.Lines.Select(line => line.ProductId).Distinct().ToArray();
         var valuations = (await unit.ProductValuations.ListAsync(query => query.Where(row => row.LegalOwnerId == item.LegalOwnerId
             && products.Contains(row.ProductId)), ct).ConfigureAwait(false)).ToDictionary(row => row.ProductId);
+
         var lots = item.TransferId is { } transferId
             ? (await unit.TransitLots.ListAsync(query => query.Where(row => row.TransferId == transferId && products.Contains(row.ProductId)), ct)
                 .ConfigureAwait(false)).ToDictionary(row => row.ProductId)
             : [];
+
         var plan = new StockPlan(valuations.ToDictionary(pair => pair.Key, pair => pair.Value.State), lots);
 
         switch (item.SourceKind)
@@ -344,6 +351,26 @@ internal sealed partial class AccountingLedgerHandler
 
                 plan.IgnoreWith($"Cost of sales posts with the sale once sales are built (M10). Cost held: {plan.Total:N2}.");
                 return plan;
+            case JournalSources.SaleCost:
+                foreach (var line in item.Lines)
+                {
+                    if (!plan.Remove(line, PostingRoles.CostOfSales, line.BranchId, PostingRoles.Inventory, line.BranchId))
+                    {
+                        return plan;
+                    }
+                }
+
+                return plan;
+            case JournalSources.SaleReturnCost:
+                foreach (var line in item.Lines)
+                {
+                    if (!plan.Add(line, line.SuppliedUnitCost, PostingRoles.Inventory, line.BranchId, PostingRoles.CostOfSales, line.BranchId))
+                    {
+                        return plan;
+                    }
+                }
+
+                return plan;
             default:
                 return plan.Refuse("This kind of stock occurrence has no posting rule yet.");
         }
@@ -422,8 +449,11 @@ internal sealed partial class AccountingLedgerHandler
             StockOccurrenceKinds.TransferIssued => "Transfer issued",
             StockOccurrenceKinds.TransferReceived => "Transfer received",
             StockOccurrenceKinds.TransferLoss => "Transfer loss in transit",
+            JournalSources.SaleCost => "Cost of sale",
+            JournalSources.SaleReturnCost => "Cost of returned goods",
             _ => item.SourceKind
         };
+
         return Clip(string.IsNullOrWhiteSpace(item.Reference) ? label : $"{label} {item.Reference}", 500);
     }
 
@@ -443,9 +473,18 @@ internal sealed partial class AccountingLedgerHandler
         private readonly List<(StockTransitLot Lot, long Quantity, decimal Value, bool Created)> _transit = [];
         private readonly HashSet<Guid> _touched = [];
 
-        public string? Error { get; private set; }
-        public string? Ignore { get; private set; }
-        public decimal Total { get; private set; }
+        public string? Error
+        {
+            get; private set;
+        }
+        public string? Ignore
+        {
+            get; private set;
+        }
+        public decimal Total
+        {
+            get; private set;
+        }
 
         public IReadOnlyDictionary<Guid, ValuationState> States =>
             states.Where(pair => _touched.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value);

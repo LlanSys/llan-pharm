@@ -14,12 +14,25 @@ public static class JournalSources
     public const string CashReceipt = "CashReceipt";
     public const string CashPayment = "CashPayment";
     public const string CashTransfer = "CashTransfer";
+    public const string CustomerReceipt = "CustomerReceipt";
+    public const string CustomerDeposit = "CustomerDeposit";
+    public const string CustomerRefund = "CustomerRefund";
+    public const string CustomerDepositUsed = "CustomerDepositUsed";
+
+    /// <summary>A completed sale: revenue, VAT and how it was paid. Its stock cost posts as its own occurrence.</summary>
+    public const string Sale = "Sale";
+
+    public const string SaleReturn = "SaleReturn";
+    public const string SaleCost = "SaleCost";
+    public const string SaleReturnCost = "SaleReturnCost";
+    public const string ProviderSettlement = "ProviderSettlement";
 
     /// <summary>Kinds the ledger posts itself; the posting contract refuses them from other contexts.</summary>
     public static bool IsLedgerOwned(string sourceKind)
     {
         return sourceKind is Manual or Opening or Reversal or VatSettlement or VatAdjustment or SupplierInvoice or SupplierCreditNote
-            or SupplierPayment or CashReceipt or CashPayment or CashTransfer;
+            or SupplierPayment or CashReceipt or CashPayment or CashTransfer or CustomerReceipt or CustomerDeposit or CustomerRefund
+            or CustomerDepositUsed or Sale or SaleReturn or SaleCost or SaleReturnCost or ProviderSettlement;
     }
 
     public static bool IsPreparedByPerson(string sourceKind)

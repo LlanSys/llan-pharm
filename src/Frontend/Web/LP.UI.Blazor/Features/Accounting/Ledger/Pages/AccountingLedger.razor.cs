@@ -33,6 +33,7 @@ public partial class AccountingLedger : IDisposable
     private const string StockArea = "stock";
     private const string TaxArea = "tax";
     private const string CashArea = "cash";
+    private const string ReceivablesArea = "receivables";
     private string _area = LedgerArea;
     private int _tab;
 
