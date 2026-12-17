@@ -1,0 +1,32 @@
+@using LP.SharedKernel.Features.Accounting.Ledger.Dtos
+
+@* Says how complete a report is, so nobody reads a draft position as final (AT-FIN-08). *@
+<MudAlert Severity="@(IsComplete ? Severity.Success : Severity.Warning)" Dense="true" Class="mb-2">
+    @if (Cutoff.PendingPostings + Cutoff.FailedPostings > 0)
+    {
+        <div>Not in these figures: @Cutoff.PendingPostings posting(s) waiting and @Cutoff.FailedPostings refused.</div>
+    }
+    @if (Cutoff.Drafts > 0)
+    {
+        <div>@Cutoff.Drafts draft(s) are waiting for a second person.</div>
+    }
+    @if (Cutoff.LateJournals > 0)
+    {
+        <div>@Cutoff.LateJournals journal(s) belong to an earlier, closed period and were posted late in this year.</div>
+    }
+    @if (Cutoff.OpenPeriods.Count > 0)
+    {
+        <div>Figures can still change. Open: @string.Join(", ", Cutoff.OpenPeriods).</div>
+    }
+    <div>Up to journal @Cutoff.LastJournalNumber, run @Presentation.Format(Cutoff.GeneratedAt).</div>
+</MudAlert>
+
+@code {
+    [Parameter, EditorRequired]
+    public ReportCutoffResponse Cutoff
+    {
+        get; set;
+    } = default!;
+
+    private bool IsComplete => Cutoff.PendingPostings + Cutoff.FailedPostings + Cutoff.Drafts + Cutoff.OpenPeriods.Count == 0;
+}

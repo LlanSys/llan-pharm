@@ -189,7 +189,9 @@ internal sealed partial class AccountingLedgerHandler(
 
         if (!allowLate || adjustment)
         {
-            return PeriodChoice.Refused($"Period {target.Number} of {target.Year} is {target.Status.ToString().ToLowerInvariant()}. Reopen it or date the journal in an open period.");
+            return PeriodChoice.Refused(target.Status == PeriodStatus.Locked
+                ? $"Fiscal year {target.Year} is closed. Date the journal in an open period."
+                : $"Period {target.Number} of {target.Year} is closed. Reopen it or date the journal in an open period.");
         }
 
         var next = periods.FirstOrDefault(period => !period.IsAdjustment && period.IsOpen && period.StartDate > target.EndDate);

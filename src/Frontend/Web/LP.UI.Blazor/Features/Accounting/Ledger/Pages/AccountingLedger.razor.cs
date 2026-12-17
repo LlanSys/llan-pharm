@@ -1,11 +1,14 @@
 using System.Globalization;
 using LP.SharedKernel.Dtos.Common;
 using LP.SharedKernel.Features.Accounting.Ledger.Dtos;
+using LP.UI.Blazor.Features.Accounting.Ledger.Components;
 using LP.UI.Blazor.Features.Accounting.Ledger.Contracts.Interfaces;
 using LP.UI.Blazor.Features.Accounting.Ledger.Models;
+using LP.UI.Blazor.Features.Accounting.Ledger.Services;
 using LP.UI.Blazor.Features.IAM.Users.Contracts.Interfaces;
 using LP.UI.Blazor.Features.Shared.Messaging;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using MudBlazor;
 
 namespace LP.UI.Blazor.Features.Accounting.Ledger.Pages;
@@ -26,6 +29,9 @@ public partial class AccountingLedger : IDisposable
     [Inject]
     private TimeProvider Clock { get; set; } = default!;
 
+    [Inject]
+    private IJSRuntime Script { get; set; } = default!;
+
     private readonly CancellationTokenSource _lifetime = new();
     private bool _busy;
     private string? _message;
@@ -34,6 +40,7 @@ public partial class AccountingLedger : IDisposable
     private const string TaxArea = "tax";
     private const string CashArea = "cash";
     private const string ReceivablesArea = "receivables";
+    private const string CloseArea = "close";
     private string _area = LedgerArea;
     private int _tab;
 
@@ -70,6 +77,7 @@ public partial class AccountingLedger : IDisposable
     private DateTime? _to;
     private Guid? _reportBranchId;
     private TrialBalanceResponse? _trialBalance;
+    private bool _beforeClose;
     private Guid _enquiryAccountId;
     private AccountLedgerResponse? _ledger;
 
@@ -89,8 +97,6 @@ public partial class AccountingLedger : IDisposable
     private IEnumerable<AccountResponse> PostableManual => _accounts.Where(account => !account.IsHeader && !account.IsControl && account.IsActive);
 
     private decimal DraftDifference => _lines.Sum(line => line.Debit) - _lines.Sum(line => line.Credit);
-
-    private int NextYear => _periods.Count == 0 ? Today.Year : _periods.Max(period => period.Year) + 1;
 
     protected override async Task OnInitializedAsync()
     {
@@ -312,12 +318,6 @@ public partial class AccountingLedger : IDisposable
             "The draft is discarded and kept for the audit trail.", _ => LoadJournalsAsync());
     }
 
-    private void AskReopen(PeriodResponse period)
-    {
-        _action = new PendingAction(period.Id, $"Reopen Period {period.Number} of {period.Year}", "Reopen", PendingKind.Reopen);
-        _actionReason = "";
-    }
-
     private async Task ConfirmActionAsync()
     {
         var action = _action!;
@@ -339,43 +339,19 @@ public partial class AccountingLedger : IDisposable
             return;
         }
 
-        if (action.NeedsDate)
+        if (_actionDate is null)
         {
-            if (_actionDate is null)
-            {
-                _message = "Choose the reversal date.";
-                return;
-            }
-
-            var request = new ReverseJournalRequest(DateOnly.FromDateTime(_actionDate.Value), _actionReason.Trim());
-            await WriteAsync(() => Api.PostAsync($"journals/{action.Id:D}/reverse", request, _lifetime.Token),
-                "The reversing journal is posted.", async _ =>
-                {
-                    _action = null;
-                    await LoadBookAsync();
-                });
-
+            _message = "Choose the reversal date.";
             return;
         }
 
-        await WriteAsync(() => Api.PostAsync($"periods/{action.Id:D}/reopen", new ReopenPeriodRequest(_actionReason.Trim()), _lifetime.Token),
-            "The period is open again. The reason is kept with the period.", async _ =>
+        var request = new ReverseJournalRequest(DateOnly.FromDateTime(_actionDate.Value), _actionReason.Trim());
+        await WriteAsync(() => Api.PostAsync($"journals/{action.Id:D}/reverse", request, _lifetime.Token),
+            "The reversing journal is posted.", async _ =>
             {
                 _action = null;
                 await LoadBookAsync();
             });
-    }
-
-    private async Task ClosePeriodAsync(PeriodResponse period)
-    {
-        await WriteAsync(() => Api.PostAsync($"periods/{period.Id:D}/close", null, _lifetime.Token),
-            $"Period {period.Number} of {period.Year} is closed. Late subledger documents now post into the next open period.", _ => LoadBookAsync());
-    }
-
-    private async Task OpenNextYearAsync()
-    {
-        await WriteAsync(() => Api.PostAsync($"books/{_bookId:D}/fiscal-years", new OpenFiscalYearRequest(NextYear), _lifetime.Token),
-            $"Fiscal year {NextYear} is open with 13 periods.", _ => LoadBookAsync());
     }
 
     private async Task TrialBalanceAsync()
@@ -389,11 +365,40 @@ public partial class AccountingLedger : IDisposable
         await RunAsync(async () =>
         {
             var report = await Api.GetAsync<TrialBalanceResponse>(
-                $"books/{_bookId:D}/trial-balance?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}{branch}", _lifetime.Token);
+                $"books/{_bookId:D}/trial-balance?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&beforeClose={(_beforeClose ? "true" : "false")}{branch}", _lifetime.Token);
 
             if (Accept(report))
             {
                 _trialBalance = report.Data;
+            }
+        });
+    }
+
+    private Task DownloadTrialBalanceAsync()
+    {
+        var report = _trialBalance!;
+        var book = _books.First(item => item.Id == report.BookId);
+        List<IReadOnlyList<object?>> rows =
+        [
+            [book.Name, book.Currency],
+            ["Trial balance", report.From, report.To, report.BranchId is null ? "Legal owner" : BranchName(report.BranchId),
+                report.BeforeYearEndClose ? "Before the year-end closing journal" : ""],
+            .. StatementsAndClose.CutoffRows(report.Cutoff),
+            ["Code", "Account", "Type", "Opening Dr", "Opening Cr", "Period Dr", "Period Cr", "Closing Dr", "Closing Cr"],
+            .. report.Rows.Select(row => (IReadOnlyList<object?>)[row.Code, row.Name, row.Type, row.OpeningDebit, row.OpeningCredit, row.MovementDebit,
+                row.MovementCredit, row.ClosingDebit, row.ClosingCredit]),
+            ["", "Totals", "", null, null, null, null, report.TotalClosingDebit, report.TotalClosingCredit]
+        ];
+
+        return RunAsync(async () =>
+        {
+            try
+            {
+                await ReportDownload.SaveAsync(Script, $"trial-balance-{book.Code}-{report.To:yyyy-MM-dd}.csv", rows, _lifetime.Token);
+            }
+            catch (JSException)
+            {
+                _message = "The download could not start. Please try again.";
             }
         });
     }
@@ -631,12 +636,12 @@ public partial class AccountingLedger : IDisposable
 
     private enum PendingKind
     {
-        Post, Reverse, Reopen, PostSupplierDocument, PostSupplierPayment
+        Post, Reverse, PostSupplierDocument, PostSupplierPayment
     }
 
     private sealed record PendingAction(Guid Id, string Title, string Confirm, PendingKind Kind, string? Detail = null)
     {
         public bool NeedsDate => Kind == PendingKind.Reverse;
-        public bool NeedsReason => Kind is PendingKind.Reverse or PendingKind.Reopen;
+        public bool NeedsReason => Kind == PendingKind.Reverse;
     }
 }

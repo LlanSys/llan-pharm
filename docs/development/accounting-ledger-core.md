@@ -16,7 +16,7 @@ phases.
 | --- | --- |
 | `AccountingBook` | One per legal owner (unique), in the owner's currency (KES). Holds the journal number sequence. |
 | `LedgerAccount` | Code, name, type (Asset, Liability, Equity, Income, Expense), optional header parent, control flag, branch-required flag, active flag, optional system key. Headers take no postings. |
-| `FiscalYear`, `FiscalPeriod` | January to December, twelve calendar-month periods plus period 13 on 31 December for year-end and audit adjustments. Periods are Open or Closed; Locked arrives with year-end close. |
+| `FiscalYear`, `FiscalPeriod` | January to December, twelve calendar-month periods plus period 13 on 31 December for year-end and audit adjustments. Periods are Open, Closed or, after the [year-end close](accounting-period-close.md), Locked for good. |
 | `Journal`, `JournalLine` | Header with source kind and source occurrence key, transaction date, posting date, period, late and adjustment flags, preparer, poster and reversal links. Lines carry account, branch, one-sided positive amount (2 decimals) and narration. |
 | `PostingRoleMapping` | Maps a posting role (for example `inventory`, `vat-output`, `cash-on-hand`) to an account of the book. Subledgers post to roles, never to account codes. |
 
@@ -47,7 +47,9 @@ facts without delete endpoints.
 - A year-end adjustment posts into period 13 on 31 December.
 - A subledger posting (`SubmitPostingCommand`) for a closed period keeps its real transaction date and posts into the
   first later open period, on that period's first day, flagged **Late**. This is the approved late-arrival policy.
-- Fiscal years open consecutively.
+- Fiscal years open consecutively. A year cannot open before one that is closed.
+- Since M13.7 a period closes only after it has ended and its [checklist](accounting-period-close.md) passes or is
+  overridden.
 
 ## Posting contract
 
@@ -81,7 +83,7 @@ account type and code do not change once created.
 One page, `/accounting` (sidebar **Accounting**), with a set-of-books selector and tabs: Journals (draft, post,
 discard, reverse; lines expand in place), Trial Balance (opening, period and closing columns, optional branch filter),
 Account Enquiry (running balance, 500-line page), Chart Of Accounts (accounts and posting roles; edits need
-`accounting.configure`) and Periods (close, reopen with reason, open the next year). Opening books for a legal owner
+`accounting.configure`). Periods moved to the [Statements and Close](accounting-period-close.md) area in M13.7. Opening books for a legal owner
 appears at the top for users with `accounting.configure`. Configuration stays on this page for Phase 1 instead of the
 Admin Center split the plan proposed; it moves when payables and bank screens arrive.
 

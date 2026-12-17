@@ -98,6 +98,10 @@ internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperat
             await context.Set<ProductValuation>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<StockTransitLot>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<StockFeedCursor>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<PeriodEvent>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            // A closed year points at its closing journal, and journals point at periods of the year.
+            await context.Set<FiscalYear>().Where(item => item.ClosingJournalId != null)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.ClosingJournalId, (Guid?)null), cancellationToken).ConfigureAwait(false);
             await context.Set<JournalLine>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<Journal>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<PostingRoleMapping>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);

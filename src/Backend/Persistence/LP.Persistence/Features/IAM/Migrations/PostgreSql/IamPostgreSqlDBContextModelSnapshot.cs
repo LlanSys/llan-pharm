@@ -1618,6 +1618,38 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000001c"),
+                            Action = "override_close",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Close a period or year despite failed checks, with a recorded reason.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.override_close",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000001d"),
+                            Action = "close_year",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Close a fiscal year: move its profit to retained earnings and lock its periods for good.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.close_year",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             Action = "view",
                             Context = "IAM",
@@ -3159,6 +3191,32 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "post_receivables",
                             Label = "Post receivables",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000002a"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Close an accounting period despite failed checks, with a reason.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "override_close",
+                            Label = "Override close",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000002b"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Close a fiscal year and lock its periods for good.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "close_year",
+                            Label = "Close year",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },

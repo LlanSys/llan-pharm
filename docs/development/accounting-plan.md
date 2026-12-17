@@ -1,6 +1,6 @@
 # Accounting module plan (M13)
 
-Status: **plan approved by the owner on 12 December 2026; Phases 1 to 5 merged; Phase 6 built** (see the phase sections). Scope is accounting only: no payroll
+Status: **plan approved by the owner on 12 December 2026; Phases 1 to 6 merged; Phase 7 built** (see the phase sections). Scope is accounting only: no payroll
 and no HR. Engineering verification is not accountant or tax certification; named accountant and tax-owner review
 remains a separate acceptance gate before live use or filing.
 
@@ -197,7 +197,7 @@ to version 3 and a Cash and bank clerk template is added.
 
 ### Phase 6: Receivables core and the sales and settlement contract
 
-Status: built on `feat/accounting-receivables`; see the [development record](accounting-receivables.md). Sales and
+Status: merged (M13.6); see the [development record](accounting-receivables.md). Sales and
 settlements are recorded first and retried until they post; customer documents come only from sales; receipts, deposits
 and refunds need a second person to post (`accounting.prepare_receivables`, `accounting.post_receivables`); the
 Accountant template moves to version 4 and a Receivables clerk template is added. Both contracts are verified with
@@ -213,6 +213,10 @@ synthetic occurrences until M10 and M11 exist.
   synthetic occurrences, including replay posting once (AT-FIN-01). Customer invoices themselves are created by M10.
 
 ### Phase 7: Period close and financial statements
+
+Status: built on `feat/accounting-period-close`; see the [development record](accounting-period-close.md). Overriding a
+failed check needs `accounting.override_close` and closing a year `accounting.close_year`; neither is in the Accountant
+template. A closed year cannot be reopened. Till and device cutoffs wait for M10 and M11.
 
 - **Close checklist** per period and legal owner: no Pending or Failed postings dated in it; inventory, payables,
   receivables, VAT and reconciled bank accounts agree with their subledgers; no draft manual journals. Close is

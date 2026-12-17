@@ -31,6 +31,11 @@ public interface IAccountingUnitOfWork : ITransactionalUnitOfWork
         get;
     }
 
+    IRepository<PeriodEvent> PeriodEvents
+    {
+        get;
+    }
+
     IRepository<Journal> Journals
     {
         get;

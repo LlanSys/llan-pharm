@@ -673,6 +673,16 @@ namespace LP.Persistence.Features.Accounting.Migrations.PostgreSql
                     b.Property<Guid>("BookId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ClosedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("ClosingJournalId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -708,6 +718,8 @@ namespace LP.Persistence.Features.Accounting.Migrations.PostgreSql
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ClosingJournalId");
 
                     b.HasIndex("TenantId", "BookId", "Year")
                         .IsUnique();
@@ -1019,6 +1031,72 @@ namespace LP.Persistence.Features.Accounting.Migrations.PostgreSql
                     b.ToTable("Account", "accounting", t =>
                         {
                             t.HasCheckConstraint("CK_Account_Header", "NOT \"IsHeader\" OR (NOT \"IsControl\" AND NOT \"RequiresBranch\")");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Ledger.Entities.PeriodEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Exceptions")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "BookId");
+
+                    b.HasIndex("TenantId", "PeriodId", "OccurredAt");
+
+                    b.ToTable("PeriodEvent", "accounting", t =>
+                        {
+                            t.HasCheckConstraint("CK_PeriodEvent_Reason", "\"Reason\" IS NOT NULL OR (\"Exceptions\" IS NULL AND \"Kind\" <> 'Reopened')");
                         });
                 });
 
@@ -3076,6 +3154,12 @@ namespace LP.Persistence.Features.Accounting.Migrations.PostgreSql
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.Journal", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClosingJournalId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("LP.Domain.Features.Accounting.Ledger.Entities.Journal", b =>
@@ -3125,6 +3209,23 @@ namespace LP.Persistence.Features.Accounting.Migrations.PostgreSql
                         .HasForeignKey("TenantId", "ParentId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Ledger.Entities.PeriodEvent", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BookId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.FiscalPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LP.Domain.Features.Accounting.Ledger.Entities.PostingRoleMapping", b =>

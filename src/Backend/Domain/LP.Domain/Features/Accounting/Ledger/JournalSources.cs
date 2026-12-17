@@ -27,12 +27,15 @@ public static class JournalSources
     public const string SaleReturnCost = "SaleReturnCost";
     public const string ProviderSettlement = "ProviderSettlement";
 
+    /// <summary>Moves a year's income and expenses to retained earnings. Reports of a year's profit leave it out.</summary>
+    public const string YearEndClose = "YearEndClose";
+
     /// <summary>Kinds the ledger posts itself; the posting contract refuses them from other contexts.</summary>
     public static bool IsLedgerOwned(string sourceKind)
     {
         return sourceKind is Manual or Opening or Reversal or VatSettlement or VatAdjustment or SupplierInvoice or SupplierCreditNote
             or SupplierPayment or CashReceipt or CashPayment or CashTransfer or CustomerReceipt or CustomerDeposit or CustomerRefund
-            or CustomerDepositUsed or Sale or SaleReturn or SaleCost or SaleReturnCost or ProviderSettlement;
+            or CustomerDepositUsed or Sale or SaleReturn or SaleCost or SaleReturnCost or ProviderSettlement or YearEndClose;
     }
 
     public static bool IsPreparedByPerson(string sourceKind)

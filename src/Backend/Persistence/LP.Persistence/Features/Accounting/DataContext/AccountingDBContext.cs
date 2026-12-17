@@ -18,6 +18,7 @@ public class AccountingDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<LedgerAccount> Accounts => Set<LedgerAccount>();
     public DbSet<FiscalYear> FiscalYears => Set<FiscalYear>();
     public DbSet<FiscalPeriod> Periods => Set<FiscalPeriod>();
+    public DbSet<PeriodEvent> PeriodEvents => Set<PeriodEvent>();
     public DbSet<Journal> Journals => Set<Journal>();
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
     public DbSet<PostingRoleMapping> PostingRoles => Set<PostingRoleMapping>();
