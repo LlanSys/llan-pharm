@@ -2098,6 +2098,46 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000001e"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.prepare_assets",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Keep asset categories, and prepare fixed assets and their disposals.",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000001f"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            DisplayOrder = 0,
+                            Icon = "Menu",
+                            IsActive = true,
+                            Key = "accounting.post_assets",
+                            Kind = 1,
+                            ModuleKey = "accounting",
+                            Path = "",
+                            PermissionKeys = new string[0],
+                            Placement = "Sidebar",
+                            RoleNames = new string[0],
+                            RowVersion = new byte[0],
+                            ShowInNavigation = false,
+                            Title = "Approve fixed assets and post disposals that another person prepared, and run depreciation.",
+                            Version = 1
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CreatedBy = "System",
@@ -2329,13 +2369,13 @@ namespace LP.Persistence.Features.ControlPlane.Migrations.PostgreSql
                             Kind = 2,
                             ModuleKey = "accounting",
                             Path = "",
-                            PermissionKeys = new[] { "accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods", "accounting.prepare_payables", "accounting.post_payables", "accounting.prepare_cash", "accounting.post_cash", "accounting.prepare_receivables", "accounting.post_receivables" },
+                            PermissionKeys = new[] { "accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods", "accounting.prepare_payables", "accounting.post_payables", "accounting.prepare_cash", "accounting.post_cash", "accounting.prepare_receivables", "accounting.post_receivables", "accounting.prepare_assets", "accounting.post_assets" },
                             Placement = "Sidebar",
                             RoleNames = new string[0],
                             RowVersion = new byte[0],
                             ShowInNavigation = false,
                             Title = "Accountant",
-                            Version = 4
+                            Version = 5
                         },
                         new
                         {

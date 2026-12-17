@@ -25,6 +25,8 @@ using Microsoft.AspNetCore.WebUtilities;
 using OtpNet;
 using LP.Domain.Features.IAM.Menus.Entities;
 using LP.SharedKernel.Features.ControlPlane.Demo;
+using LP.Domain.Features.Accounting.Assets.Entities;
+using LP.Domain.Features.Accounting.Assets.Enums;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Ledger.Enums;
 using LP.Domain.Features.Accounting.Receivables.Entities;
@@ -555,9 +557,14 @@ public sealed class WorkspaceOnboardingSupportTests(LlanPharmWebApplicationFacto
             Assert.Equal(1, await books.Set<AccountingBook>().CountAsync());
             var journals = await books.Set<Journal>().ToListAsync();
             // Three demo journals from the books, three sales through the sales contract, and four stock journals: two openings, a
-            // receipt and an expiry.
+            // receipt and an expiry. Depreciation adds one for each month of this year that has ended.
             string[] stock = ["OpeningStock", "StockReceipt", "StockAdjustment"];
-            Assert.Equal(3, journals.Count(x => x.Status == JournalStatus.Posted && x.SourceKind != "Sale" && !stock.Contains(x.SourceKind)));
+            Assert.Equal(3, journals.Count(x => x.Status == JournalStatus.Posted && x.SourceKind is not ("Sale" or "Depreciation") && !stock.Contains(x.SourceKind)));
+            Assert.Equal(Enumerable.Range(1, TimeProvider.System.GetUtcNow().Month - 1),
+                journals.Where(x => x.Status == JournalStatus.Posted && x.SourceKind == "Depreciation").Select(x => x.TransactionDate.Month).Order());
+            var assets = await books.Set<FixedAsset>().ToListAsync();
+            Assert.Equal(3, assets.Count);
+            Assert.Single(assets, x => x.Status == AssetStatus.Draft);
             Assert.Equal(3, journals.Count(x => x.Status == JournalStatus.Posted && x.SourceKind == "Sale"));
             Assert.Equal(2, await books.Set<CustomerDocument>().CountAsync());
             Assert.Single(await books.Set<CustomerReceipt>().ToListAsync(), x => x.Status == ReceivablesStatus.Draft);

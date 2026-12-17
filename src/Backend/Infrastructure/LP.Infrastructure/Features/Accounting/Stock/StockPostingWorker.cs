@@ -1,3 +1,4 @@
+using LP.Application.Features.Accounting.Assets;
 using LP.Application.Features.Accounting.Receivables;
 using LP.Application.Features.Accounting.Stock;
 using LP.Application.Features.ControlPlane.Tenants.Contracts;
@@ -11,7 +12,8 @@ namespace LP.Infrastructure.Features.Accounting.Stock;
 
 /// <summary>
 /// Runs the posting queues for every active workspace on this stamp that has Accounting enabled: sales, settlements and new
-/// stock occurrences enter the ledger without anyone pressing a button, and failed items retry once their cause is fixed.
+/// stock occurrences enter the ledger without anyone pressing a button, and failed items retry once their cause is fixed. Depreciation
+/// posts the same way once a month has ended.
 /// </summary>
 internal sealed partial class StockPostingWorker(
     IServiceScopeFactory scopes,
@@ -88,6 +90,13 @@ internal sealed partial class StockPostingWorker(
                 {
                     LogRun(logger, tenantId, summary.Received, summary.Posted, summary.Ignored, summary.Failed, summary.Waiting);
                 }
+
+                var depreciation = await sender.Send(new ProcessDepreciationCommand(), ct).ConfigureAwait(false);
+
+                if (depreciation.IsSuccess && depreciation.Data is { } months && (months.Posted > 0 || months.Failed > 0))
+                {
+                    LogDepreciation(logger, tenantId, months.Posted, months.Failed);
+                }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -107,6 +116,9 @@ internal sealed partial class StockPostingWorker(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Workspace {TenantId} sales and settlements: {Posted} posted, {Failed} failed.")]
     private static partial void LogSources(ILogger logger, Guid tenantId, int posted, int failed);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Workspace {TenantId} depreciation: {Posted} month(s) posted, {Failed} set(s) of books failed.")]
+    private static partial void LogDepreciation(ILogger logger, Guid tenantId, int posted, int failed);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Workspace {TenantId} stock postings could not run ({FailureType}).")]
     private static partial void LogTenantFailed(ILogger logger, Guid tenantId, string failureType);

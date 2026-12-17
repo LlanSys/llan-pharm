@@ -22,6 +22,476 @@ namespace LP.Persistence.Features.Accounting.Migrations.PostgreSql
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Assets.Entities.AssetCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AssetAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("UsefulLifeMonths")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "AssetAccountId");
+
+                    b.HasIndex("TenantId", "BookId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("AssetCategory", "accounting", t =>
+                        {
+                            t.HasCheckConstraint("CK_AssetCategory_Life", "\"UsefulLifeMonths\" BETWEEN 1 AND 600");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Assets.Entities.AssetDisposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("CarryingAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("DepreciationAdjustment")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset?>("DiscardedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DiscardedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly>("DisposalDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("GainOrLoss")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("JournalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("MoneyAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MoneyBranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("PostedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PostedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("Proceeds")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("TaxCodeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "AssetId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" <> 'Discarded'");
+
+                    b.HasIndex("TenantId", "JournalId");
+
+                    b.HasIndex("TenantId", "MoneyAccountId");
+
+                    b.HasIndex("TenantId", "TaxCodeId");
+
+                    b.HasIndex("TenantId", "BookId", "Status");
+
+                    b.ToTable("AssetDisposal", "accounting", t =>
+                        {
+                            t.HasCheckConstraint("CK_AssetDisposal_Journal", "(\"Status\" = 'Posted' OR \"JournalId\" IS NULL) AND (\"Status\" <> 'Posted' OR \"Kind\" = 'Correction' OR \"JournalId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_AssetDisposal_MakerChecker", "\"PostedBy\" IS NULL OR \"PostedBy\" <> \"CreatedBy\"");
+
+                            t.HasCheckConstraint("CK_AssetDisposal_Posted", "(\"Status\" = 'Posted') = (\"PostedAt\" IS NOT NULL AND \"PostedBy\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_AssetDisposal_Proceeds", "(\"Kind\" = 'Sale') = (\"Proceeds\" > 0 AND \"MoneyAccountId\" IS NOT NULL) AND \"Proceeds\" >= 0 AND \"TaxAmount\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Assets.Entities.DepreciationCharge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "BookId");
+
+                    b.HasIndex("TenantId", "AssetId", "Month");
+
+                    b.HasIndex("TenantId", "RunId", "AssetId")
+                        .IsUnique();
+
+                    b.ToTable("DepreciationCharge", "accounting", t =>
+                        {
+                            t.HasCheckConstraint("CK_DepreciationCharge_Amount", "\"Amount\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Assets.Entities.DepreciationRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AssetCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("JournalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<DateTimeOffset>("RunAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "JournalId");
+
+                    b.HasIndex("TenantId", "BookId", "Month", "Number")
+                        .IsUnique();
+
+                    b.ToTable("DepreciationRun", "accounting", t =>
+                        {
+                            t.HasCheckConstraint("CK_DepreciationRun_Month", "EXTRACT(DAY FROM \"Month\") = 1");
+
+                            t.HasCheckConstraint("CK_DepreciationRun_Total", "\"Total\" > 0 AND \"AssetCount\" > 0 AND \"Number\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Assets.Entities.FixedAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AccumulatedDepreciation")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly>("AcquisitionDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("AssetAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("DiscardedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DiscardedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly?>("DisposalDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("InServiceDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("LastChargedMonth")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal>("OpeningDepreciation")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly?>("OpeningThrough")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("ResidualValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasDefaultValue(new byte[0]);
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("UsefulLifeMonths")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "AssetAccountId");
+
+                    b.HasIndex("TenantId", "CategoryId");
+
+                    b.HasIndex("TenantId", "BookId", "Code")
+                        .IsUnique()
+                        .HasFilter("\"Status\" NOT IN ('Discarded', 'Removed')");
+
+                    b.HasIndex("TenantId", "BookId", "Status");
+
+                    b.ToTable("FixedAsset", "accounting", t =>
+                        {
+                            t.HasCheckConstraint("CK_FixedAsset_Amounts", "\"Cost\" > 0 AND \"ResidualValue\" >= 0 AND \"ResidualValue\" <= \"Cost\" AND \"UsefulLifeMonths\" BETWEEN 1 AND 600");
+
+                            t.HasCheckConstraint("CK_FixedAsset_Approved", "(\"Status\" IN ('Active', 'Disposed', 'Removed')) = (\"ApprovedAt\" IS NOT NULL AND \"ApprovedBy\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_FixedAsset_Dates", "\"InServiceDate\" >= \"AcquisitionDate\"");
+
+                            t.HasCheckConstraint("CK_FixedAsset_Depreciation", "\"OpeningDepreciation\" >= 0 AND \"AccumulatedDepreciation\" >= \"OpeningDepreciation\" AND \"AccumulatedDepreciation\" <= \"Cost\" - \"ResidualValue\"");
+
+                            t.HasCheckConstraint("CK_FixedAsset_Left", "(\"Status\" IN ('Disposed', 'Removed')) = (\"DisposalDate\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_FixedAsset_MakerChecker", "\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"CreatedBy\"");
+
+                            t.HasCheckConstraint("CK_FixedAsset_Opening", "\"OpeningThrough\" IS NOT NULL OR \"OpeningDepreciation\" = 0");
+                        });
+                });
+
             modelBuilder.Entity("LP.Domain.Features.Accounting.Cash.Entities.BankMatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3010,6 +3480,123 @@ namespace LP.Persistence.Features.Accounting.Migrations.PostgreSql
 
                             t.HasCheckConstraint("CK_VatSettlement_Posted", "(\"Status\" = 'Posted') = (\"JournalId\" IS NOT NULL AND \"PostedAt\" IS NOT NULL AND \"PostedBy\" IS NOT NULL)");
                         });
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Assets.Entities.AssetCategory", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.LedgerAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "AssetAccountId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BookId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Assets.Entities.AssetDisposal", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Accounting.Assets.Entities.FixedAsset", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "AssetId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BookId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.Journal", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "JournalId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.LedgerAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "MoneyAccountId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LP.Domain.Features.Accounting.Tax.Entities.TaxCode", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TaxCodeId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Assets.Entities.DepreciationCharge", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Accounting.Assets.Entities.FixedAsset", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "AssetId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BookId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Accounting.Assets.Entities.DepreciationRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RunId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Assets.Entities.DepreciationRun", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BookId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.Journal", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "JournalId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LP.Domain.Features.Accounting.Assets.Entities.FixedAsset", b =>
+                {
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.LedgerAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "AssetAccountId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Accounting.Ledger.Entities.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BookId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LP.Domain.Features.Accounting.Assets.Entities.AssetCategory", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CategoryId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LP.Domain.Features.Accounting.Cash.Entities.BankMatch", b =>

@@ -1242,4 +1242,5 @@ html.app-starting, html.app-starting * { cursor: progress !important; }
     .accounting-areas .mud-toggle-item:nth-child(n + 4) { border-top: 1px solid var(--mud-palette-primary) !important; }
     .accounting-areas .mud-toggle-item:nth-child(3n + 1) { border-left: 0 !important; }
     .accounting-areas .mud-toggle-item:nth-child(3n + 1):last-child { grid-column: 1 / -1; }
+    .accounting-areas .mud-toggle-item:nth-child(3n + 2):last-child { grid-column: span 2; }
 }

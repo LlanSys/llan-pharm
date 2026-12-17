@@ -1,6 +1,6 @@
 # Accounting module plan (M13)
 
-Status: **plan approved by the owner on 12 December 2026; Phases 1 to 6 merged; Phase 7 built** (see the phase sections). Scope is accounting only: no payroll
+Status: **plan approved by the owner on 12 December 2026; Phases 1 to 7 merged; Phase 8 built** (see the phase sections). Scope is accounting only: no payroll
 and no HR. Engineering verification is not accountant or tax certification; named accountant and tax-owner review
 remains a separate acceptance gate before live use or filing.
 
@@ -214,7 +214,7 @@ synthetic occurrences until M10 and M11 exist.
 
 ### Phase 7: Period close and financial statements
 
-Status: built on `feat/accounting-period-close`; see the [development record](accounting-period-close.md). Overriding a
+Status: merged; see the [development record](accounting-period-close.md). Overriding a
 failed check needs `accounting.override_close` and closing a year `accounting.close_year`; neither is in the Accountant
 template. A closed year cannot be reopened. Till and device cutoffs wait for M10 and M11.
 
@@ -228,6 +228,9 @@ template. A closed year cannot be reopened. Till and device cutoffs wait for M10
   pending-posting counts (AT-FIN-08). CSV export.
 
 ### Phase 8: Fixed assets (light)
+
+Status: built on `feat/accounting-fixed-assets`; see the [development record](accounting-fixed-assets.md). The cost of an
+asset reaches the ledger through the bill, payment or opening balance that paid for it; registering the asset posts nothing.
 
 - Asset register (category, branch, cost, acquisition date, useful life, residual value), straight-line monthly
   depreciation posted by a scheduled job through the posting contract, and disposal with gain or loss. Revaluation and

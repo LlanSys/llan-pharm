@@ -138,18 +138,23 @@ else
 
             @* Areas keep each tab strip short enough to show whole. *@
             <MudToggleGroup T="string" Value="_area" ValueChanged="SelectArea" SelectionMode="SelectionMode.SingleSelection"
-                            Color="Color.Primary" Size="Size.Small" Class="accounting-areas mb-2" Style="max-width: 1040px" aria-label="Accounting area">
+                            Color="Color.Primary" Size="Size.Small" Class="accounting-areas mb-2" Style="max-width: 1160px" aria-label="Accounting area">
                 <MudToggleItem Value="@LedgerArea" Text="Ledger" />
                 <MudToggleItem Value="@StockArea" Text="Stock" />
                 <MudToggleItem Value="@TaxArea" Text="Tax and VAT" />
                 <MudToggleItem Value="@PayablesArea" Text="Payables" />
                 <MudToggleItem Value="@ReceivablesArea" Text="Receivables" />
                 <MudToggleItem Value="@CashArea" Text="Cash and Bank" />
+                <MudToggleItem Value="@AssetsArea" Text="Fixed Assets" />
                 <MudToggleItem Value="@CloseArea" Text="Statements and Close" />
             </MudToggleGroup>
             @if (_area == CashArea)
             {
                 <CashAndBank BookId="_bookId" Accounts="_accounts" Branches="_branches" OnChanged="@(() => RunAsync(LoadBookAsync))" />
+            }
+            else if (_area == AssetsArea)
+            {
+                <FixedAssets Book="@_books.First(book => book.Id == _bookId)" Accounts="_accounts" Branches="_branches" OnChanged="@(() => RunAsync(LoadBookAsync))" />
             }
             else if (_area == CloseArea)
             {

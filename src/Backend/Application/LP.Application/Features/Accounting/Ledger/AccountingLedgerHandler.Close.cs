@@ -4,6 +4,7 @@ using LP.Application.Features.Accounting.Payables;
 using LP.Application.Features.Accounting.Receivables;
 using LP.Application.Features.Accounting.Stock;
 using LP.Application.Features.Accounting.Tax;
+using LP.Domain.Features.Accounting.Assets.Enums;
 using LP.Domain.Features.Accounting.Cash.Enums;
 using LP.Domain.Features.Accounting.Ledger;
 using LP.Domain.Features.Accounting.Ledger.Entities;
@@ -231,6 +232,7 @@ internal sealed partial class AccountingLedgerHandler :
             $"Every document dated by {Day(end)} is posted or discarded.");
 
         await AddReconciliationChecksAsync(checks, book, period, ct).ConfigureAwait(false);
+        await AddAssetChecksAsync(checks, book, period, ct).ConfigureAwait(false);
         await AddBankChecksAsync(checks, book, end, ct).ConfigureAwait(false);
         return checks;
     }
@@ -393,7 +395,11 @@ internal sealed partial class AccountingLedgerHandler :
             ("VAT adjustment(s)", await unit.VatAdjustments.CountAsync(item => item.BookId == id && item.Status == VatDocumentStatus.Draft
                 && item.TransactionDate <= to, ct).ConfigureAwait(false)),
             ("VAT settlement(s)", await unit.VatSettlements.CountAsync(item => item.BookId == id && item.Status == VatDocumentStatus.Draft
-                && item.PeriodEnd <= to, ct).ConfigureAwait(false))
+                && item.PeriodEnd <= to, ct).ConfigureAwait(false)),
+            ("fixed asset(s)", await unit.FixedAssets.CountAsync(item => item.BookId == id && item.Status == AssetStatus.Draft
+                && item.AcquisitionDate <= to, ct).ConfigureAwait(false)),
+            ("asset disposal(s)", await unit.AssetDisposals.CountAsync(item => item.BookId == id && item.Status == AssetDisposalStatus.Draft
+                && item.DisposalDate <= to, ct).ConfigureAwait(false))
         ];
 
         return counts.Where(item => item.Count > 0).ToArray();
