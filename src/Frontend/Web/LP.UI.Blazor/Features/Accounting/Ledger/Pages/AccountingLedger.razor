@@ -138,17 +138,23 @@ else
 
             @* Areas keep each tab strip short enough to show whole. *@
             <MudToggleGroup T="string" Value="_area" ValueChanged="SelectArea" SelectionMode="SelectionMode.SingleSelection"
-                            Color="Color.Primary" Size="Size.Small" Class="accounting-areas mb-2" Style="max-width: 860px" aria-label="Accounting area">
+                            Color="Color.Primary" Size="Size.Small" Class="accounting-areas mb-2" Style="max-width: 1040px" aria-label="Accounting area">
                 <MudToggleItem Value="@LedgerArea" Text="Ledger" />
                 <MudToggleItem Value="@StockArea" Text="Stock" />
                 <MudToggleItem Value="@TaxArea" Text="Tax and VAT" />
                 <MudToggleItem Value="@PayablesArea" Text="Payables" />
                 <MudToggleItem Value="@ReceivablesArea" Text="Receivables" />
                 <MudToggleItem Value="@CashArea" Text="Cash and Bank" />
+                <MudToggleItem Value="@CloseArea" Text="Statements and Close" />
             </MudToggleGroup>
             @if (_area == CashArea)
             {
                 <CashAndBank BookId="_bookId" Accounts="_accounts" Branches="_branches" OnChanged="@(() => RunAsync(LoadBookAsync))" />
+            }
+            else if (_area == CloseArea)
+            {
+                <StatementsAndClose Book="@_books.First(book => book.Id == _bookId)" Periods="_periods" Branches="_branches" OnEnquire="EnquireAsync"
+                                    OnChanged="@(() => RunAsync(LoadBookAsync))" />
             }
             else if (_area == ReceivablesArea)
             {
@@ -410,6 +416,11 @@ else
                             }
                         </MudSelect>
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="_busy" OnClick="TrialBalanceAsync">Run</MudButton>
+                        <MudCheckBox @bind-Value="_beforeClose" Dense="true" Label="Before year-end closing journal" />
+                        @if (_trialBalance is not null)
+                        {
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Download" Disabled="_busy" OnClick="DownloadTrialBalanceAsync">Download CSV</MudButton>
+                        }
                     </div>
                     @if (_reportBranchId is not null)
                     {
@@ -418,6 +429,7 @@ else
                     }
                     @if (_trialBalance is not null)
                     {
+                        <ReportCutoff Cutoff="_trialBalance.Cutoff" />
                         <div class="st-table-scroll">
                             <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 900px">
                                 <thead>
@@ -627,56 +639,6 @@ else
                                 }
                             </tbody>
                         </MudSimpleTable>
-                    </div>
-                </MudTabPanel>
-
-                <MudTabPanel Text="Periods">
-                    @if (Can("accounting.manage_periods"))
-                    {
-                        <div class="d-flex justify-end mb-2">
-                            <MudButton Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add"
-                                       Disabled="_busy" OnClick="OpenNextYearAsync">Open Fiscal Year @NextYear</MudButton>
-                        </div>
-                    }
-                    <div class="st-table-scroll">
-                        <MudTable Items="_periods" Dense="true" Hover="true" Bordered="true" Elevation="0" Breakpoint="Breakpoint.None" Style="--st-table-min-width: 800px">
-                            <HeaderContent>
-                                <MudTh>Year</MudTh><MudTh>Period</MudTh><MudTh>From</MudTh><MudTh>To</MudTh><MudTh>Status</MudTh><MudTh>History</MudTh>
-                                <MudTh Class="table-actions-heading">Actions</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd DataLabel="Year">@context.Year</MudTd>
-                                <MudTd DataLabel="Period">@(context.Number == 13 ? "13 (Adjustments)" : context.Number.ToString(Culture))</MudTd>
-                                <MudTd DataLabel="From">@context.StartDate.ToString("yyyy-MM-dd", Culture)</MudTd>
-                                <MudTd DataLabel="To">@context.EndDate.ToString("yyyy-MM-dd", Culture)</MudTd>
-                                <MudTd DataLabel="Status">
-                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@(context.Status == "Open" ? Color.Success : Color.Default)">@context.Status</MudChip>
-                                </MudTd>
-                                <MudTd DataLabel="History">
-                                    @if (context.ReopenReason is not null)
-                                    {
-                                        <MudText Typo="Typo.caption">Reopened: @context.ReopenReason</MudText>
-                                    }
-                                    else if (context.ClosedBy is not null)
-                                    {
-                                        <MudText Typo="Typo.caption">Closed @context.ClosedAt?.ToString("yyyy-MM-dd", Culture)</MudText>
-                                    }
-                                </MudTd>
-                                <MudTd DataLabel="Actions">
-                                    @if (Can("accounting.manage_periods"))
-                                    {
-                                        @if (context.Status == "Open")
-                                        {
-                                            <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => ClosePeriodAsync(context))">Close</MudButton>
-                                        }
-                                        else if (context.Status == "Closed")
-                                        {
-                                            <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => AskReopen(context))">Reopen</MudButton>
-                                        }
-                                    }
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
                     </div>
                 </MudTabPanel>
                 }
@@ -940,7 +902,6 @@ else
                         </div>
                     }
                 </MudTabPanel>
-
                 }
                 @if (_area == TaxArea)
                 {

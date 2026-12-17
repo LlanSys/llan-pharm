@@ -9,7 +9,9 @@ internal sealed partial class AccountingLedgerHandler
 {
     public async Task<AppResponse<TrialBalanceResponse>> Handle(GetTrialBalanceQuery request, CancellationToken ct)
     {
-        if (await BookAsync(request.BookId, ct).ConfigureAwait(false) is null)
+        var book = await BookAsync(request.BookId, ct).ConfigureAwait(false);
+
+        if (book is null)
         {
             return AppResponses.Failure<TrialBalanceResponse>("Choose an existing set of books.");
         }
@@ -18,10 +20,15 @@ internal sealed partial class AccountingLedgerHandler
         var to = request.To;
         var branchId = request.BranchId;
         var journals = unit.Journals.FindAll();
+        var beforeClose = request.BeforeYearEndClose;
+        var yearStart = new DateOnly(to.Year, 1, 1);
+
+        // Only the closing journal of the report's own year is left out: earlier years must stay in retained earnings.
         var totals = await unit.JournalLines.ListAsync(query => query
             .Join(journals, line => line.JournalId, journal => journal.Id, (line, journal) => new { line, journal })
             .Where(item => item.journal.BookId == request.BookId && item.journal.Status == JournalStatus.Posted
-                && item.journal.PostingDate <= to && (branchId == null || item.line.BranchId == branchId))
+                && item.journal.PostingDate <= to && (branchId == null || item.line.BranchId == branchId)
+                && (!beforeClose || item.journal.SourceKind != JournalSources.YearEndClose || item.journal.TransactionDate < yearStart))
             .GroupBy(item => item.line.AccountId)
             .Select(group => new
             {
@@ -44,8 +51,10 @@ internal sealed partial class AccountingLedgerHandler
             .Where(row => row.OpeningDebit != 0 || row.OpeningCredit != 0 || row.MovementDebit != 0 || row.MovementCredit != 0)
             .OrderBy(row => row.Code, StringComparer.Ordinal)
             .ToArray();
+
+        var cutoff = await CutoffAsync(book, from, to, ct).ConfigureAwait(false);
         return AppResponses.Success(new TrialBalanceResponse(request.BookId, from, to, branchId, rows, rows.Sum(row => row.ClosingDebit),
-            rows.Sum(row => row.ClosingCredit)));
+            rows.Sum(row => row.ClosingCredit), beforeClose, cutoff));
     }
 
     public async Task<AppResponse<AccountLedgerResponse>> Handle(GetAccountLedgerQuery request, CancellationToken ct)

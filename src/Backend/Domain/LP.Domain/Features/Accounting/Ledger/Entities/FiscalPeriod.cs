@@ -60,6 +60,21 @@ public sealed class FiscalPeriod : BaseEntity
         return true;
     }
 
+    /// <summary>The year-end close locks every period of its year for good. A locked period never opens again.</summary>
+    public bool Lock(string actor, DateTimeOffset now)
+    {
+        if (Status == PeriodStatus.Locked)
+        {
+            return false;
+        }
+
+        Status = PeriodStatus.Locked;
+        ClosedAt ??= now;
+        ClosedBy ??= actor;
+        SetUpdatedInfo(actor, now);
+        return true;
+    }
+
     public bool Reopen(string actor, string reason, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(reason);

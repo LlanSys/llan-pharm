@@ -1,0 +1,277 @@
+@using LP.SharedKernel.Features.Accounting.Ledger.Dtos
+
+@if (_message is not null)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="@(() => _message = null)" role="status">@_message</MudAlert>
+}
+
+<MudTabs Elevation="0" MinimumTabWidth="0px" HideSlider="true" Class="st-wrapping-tabs" KeepPanelsAlive="false" @bind-ActivePanelIndex="_tab">
+    <MudTabPanel Text="Profit And Loss">
+        <div class="d-flex flex-wrap gap-3 align-center mt-2 mb-2">
+            <MudSelect T="Guid" Strict="true" @bind-Value="_profitPeriodId" Label="Period" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 220px">
+                @foreach (var period in Periods.OrderByDescending(period => period.Year).ThenByDescending(period => period.Number))
+                {
+                    <MudSelectItem Value="@period.Id">@PeriodName(period) (@period.Status)</MudSelectItem>
+                }
+            </MudSelect>
+            @BranchSelect
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="@(_busy || _profitPeriodId == Guid.Empty)" OnClick="RunProfitAsync">Run</MudButton>
+            @if (_profit is not null)
+            {
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Download" Disabled="_busy" OnClick="DownloadProfitAsync">Download CSV</MudButton>
+            }
+        </div>
+        @if (_profit is { } profit)
+        {
+            <ReportCutoff Cutoff="profit.Cutoff" />
+            <div class="st-table-scroll">
+                <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 760px">
+                    <thead>
+                        <tr>
+                            <th>@ProfitTitle(profit)</th>
+                            @foreach (var heading in ProfitHeadings(profit))
+                            {
+                                <th style="text-align: right">@heading</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @ProfitSection("Income", ProfitAndLossSections.Income, "Total Income", profit.Income)
+                        @ProfitSection("Cost of sales", ProfitAndLossSections.CostOfSales, "Total Cost Of Sales", profit.CostOfSales)
+                        @ProfitTotal("Gross Profit", profit.GrossProfit)
+                        @ProfitSection("Operating expenses", ProfitAndLossSections.OperatingExpenses, "Total Operating Expenses", profit.OperatingExpenses)
+                        @ProfitTotal("Net Profit", profit.NetProfit)
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+            @if (profit.NotInBranch is { IsZero: false } outside)
+            {
+                <MudText Typo="Typo.caption" Class="d-block mt-2">Income and expenses without a branch are left out: @Signed(outside.Period) in the period, @Signed(outside.YearToDate) in the year to date.</MudText>
+            }
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Balance Sheet">
+        <div class="d-flex flex-wrap gap-3 align-center mt-2 mb-2">
+            <MudDatePicker @bind-Date="_asAt" Label="As At" DateFormat="yyyy-MM-dd" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 170px" />
+            @BranchSelect
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="@(_busy || _asAt is null)" OnClick="RunBalanceAsync">Run</MudButton>
+            @if (_balance is not null)
+            {
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Download" Disabled="_busy" OnClick="DownloadBalanceAsync">Download CSV</MudButton>
+            }
+        </div>
+        @if (_balance is { } balance)
+        {
+            <ReportCutoff Cutoff="balance.Cutoff" />
+            <div class="st-table-scroll">
+                <MudSimpleTable Dense="true" Bordered="true" Style="--st-table-min-width: 560px">
+                    <thead>
+                        <tr>
+                            <th>@(balance.BranchId is null ? "Legal owner" : BranchName(balance.BranchId))</th>
+                            <th style="text-align: right">@Day(balance.AsAt)</th>
+                            <th style="text-align: right">@Day(balance.ComparativeAsAt)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @BalanceSection("Assets", BalanceSheetSections.Assets, "Total Assets", balance.Totals.Assets, balance.Comparative.Assets)
+                        @BalanceSection("Liabilities", BalanceSheetSections.Liabilities, "Total Liabilities", balance.Totals.Liabilities, balance.Comparative.Liabilities)
+                        @BalanceSection("Equity", BalanceSheetSections.Equity, "Total Equity", balance.Totals.Equity, balance.Comparative.Equity)
+                        <tr>
+                            <td><strong>Total Liabilities And Equity</strong></td>
+                            <td style="text-align: right"><strong>@Signed(balance.Totals.Liabilities + balance.Totals.Equity)</strong></td>
+                            <td style="text-align: right"><strong>@Signed(balance.Comparative.Liabilities + balance.Comparative.Equity)</strong></td>
+                        </tr>
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+            @if (balance.BranchId is not null)
+            {
+                <MudText Typo="Typo.caption" Class="d-block mt-2">A branch view holds only lines tagged with the branch, so it need not balance. @Signed(balance.Totals.Difference) is kept for the whole legal owner.</MudText>
+            }
+            else if (balance.Totals.Difference != 0m || balance.Comparative.Difference != 0m)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">The books do not balance. Report this to support.</MudAlert>
+            }
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="Periods And Close">
+        @if (CanManage)
+        {
+            <div class="d-flex justify-end mt-2 mb-2">
+                <MudButton Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" Disabled="_busy" OnClick="OpenNextYearAsync">Open Fiscal Year @NextYear</MudButton>
+            </div>
+        }
+        @if (_reopening is { } reopening)
+        {
+            <MudPaper Outlined="true" Class="pa-3 mb-3">
+                <MudText Typo="Typo.subtitle2" Class="mb-2">Reopen @PeriodName(reopening)</MudText>
+                <MudTextField @bind-Value="_reason" Immediate="true" Label="Reason" HelperText="Kept in the period's history" MaxLength="240" Margin="Margin.Dense" Variant="Variant.Outlined" Class="mb-2" Style="max-width: 560px" />
+                <div class="d-flex gap-3">
+                    <CancelButton OnClick="@(() => _reopening = null)" />
+                    <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_busy || string.IsNullOrWhiteSpace(_reason))" OnClick="ReopenAsync">Reopen</MudButton>
+                </div>
+            </MudPaper>
+        }
+        @if (_checklist is { } checklist)
+        {
+            @Checklist(checklist)
+        }
+        <div class="st-table-scroll">
+            <MudSimpleTable Dense="true" Hover="true" Bordered="true" Style="--st-table-min-width: 720px">
+                <thead>
+                    <tr><th>Period</th><th>From</th><th>To</th><th>Status</th><th class="table-actions-heading">Actions</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var period in Periods)
+                    {
+                        <tr>
+                            <td>@PeriodName(period)@(period.Number == 13 ? " (year-end adjustments)" : "")</td>
+                            <td style="white-space: nowrap">@Day(period.StartDate)</td>
+                            <td style="white-space: nowrap">@Day(period.EndDate)</td>
+                            <td><MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@(period.Status == "Open" ? Color.Success : Color.Default)">@period.Status</MudChip></td>
+                            <td>
+                                @if (period.Status != "Locked" && (period.Number == 13 || period.Status == "Open"))
+                                {
+                                    <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => CheckAsync(period))">@(period.Number == 13 ? "Close Year" : "Close")</MudButton>
+                                }
+                                @if (period.Status == "Closed" && CanManage)
+                                {
+                                    <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => AskReopen(period))">Reopen</MudButton>
+                                }
+                                <MudButton Size="Size.Small" Disabled="_busy" OnClick="@(() => ToggleHistoryAsync(period))">History</MudButton>
+                            </td>
+                        </tr>
+                        @if (_historyPeriodId == period.Id)
+                        {
+                            <tr>
+                                <td colspan="5">
+                                    @if (_history.Count == 0)
+                                    {
+                                        <MudText Typo="Typo.body2">No close or reopen is recorded for this period.</MudText>
+                                    }
+                                    @foreach (var item in _history)
+                                    {
+                                        <MudText Typo="Typo.body2">@Presentation.Format(item.OccurredAt) · @EventName(item) by @Person(item)@(item.Reason is null ? "" : $": {item.Reason}")</MudText>
+                                        @foreach (var exception in item.Exceptions)
+                                        {
+                                            <MudText Typo="Typo.caption" Class="d-block ml-4" Style="overflow-wrap: anywhere">@exception</MudText>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </div>
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private RenderFragment BranchSelect => @<MudSelect T="Guid?" @bind-Value="_branchId" Label="Branch" Placeholder="Whole legal owner" Clearable="true" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width: 240px">
+        @foreach (var branch in Branches)
+        {
+            <MudSelectItem T="Guid?" Value="@branch.Id">@branch.Name</MudSelectItem>
+        }
+    </MudSelect>;
+
+    private RenderFragment ProfitSection(string title, string section, string total, ProfitFigures figures) => @<text>
+        <tr><td colspan="5"><strong>@title</strong></td></tr>
+        @foreach (var row in _profit!.Rows.Where(row => row.Section == section))
+        {
+            <tr>
+                <td><MudLink OnClick="@(() => OnEnquire.InvokeAsync(row.AccountId))">@row.Code @row.Name</MudLink></td>
+                @foreach (var figure in Values(row.Figures))
+                {
+                    <td style="text-align: right">@Signed(figure)</td>
+                }
+            </tr>
+        }
+        @ProfitTotal(total, figures)
+    </text>;
+
+    private static RenderFragment ProfitTotal(string title, ProfitFigures figures) => @<tr>
+        <td><strong>@title</strong></td>
+        @foreach (var figure in Values(figures))
+        {
+            <td style="text-align: right"><strong>@Signed(figure)</strong></td>
+        }
+    </tr>;
+
+    private RenderFragment BalanceSection(string title, string section, string total, decimal amount, decimal comparative) => @<text>
+        <tr><td colspan="3"><strong>@title</strong></td></tr>
+        @foreach (var row in _balance!.Rows.Where(row => row.Section == section))
+        {
+            <tr>
+                <td>
+                    @if (row.AccountId is { } id)
+                    {
+                        <MudLink OnClick="@(() => OnEnquire.InvokeAsync(id))">@row.Code @row.Name</MudLink>
+                    }
+                    else
+                    {
+                        @row.Name
+                    }
+                </td>
+                <td style="text-align: right">@Signed(row.Amount)</td>
+                <td style="text-align: right">@Signed(row.Comparative)</td>
+            </tr>
+        }
+        <tr>
+            <td><strong>@total</strong></td>
+            <td style="text-align: right"><strong>@Signed(amount)</strong></td>
+            <td style="text-align: right"><strong>@Signed(comparative)</strong></td>
+        </tr>
+    </text>;
+
+    private RenderFragment Checklist(CloseChecklistResponse checklist) => @<MudPaper Outlined="true" Class="pa-3 mb-3">
+        <MudText Typo="Typo.subtitle2" Class="mb-2">@(checklist.Number == 13 ? $"Close Fiscal Year {checklist.Year}" : $"Close {checklist.Year}-{checklist.Number:00}")</MudText>
+        <ul class="mb-3" style="list-style: none; padding: 0">
+            @foreach (var check in checklist.Checks)
+            {
+                <li class="d-flex gap-3 py-2" style="border-top: 1px solid var(--mud-palette-table-lines)">
+                    <div style="flex: 0 0 68px"><MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="ma-0" Color="@CheckColor(check.Status)">@check.Status</MudChip></div>
+                    <div style="min-width: 0">
+                        <MudText Typo="Typo.body2"><strong>@check.Title</strong></MudText>
+                        <MudText Typo="Typo.body2" Style="overflow-wrap: anywhere">@check.Detail</MudText>
+                    </div>
+                </li>
+            }
+        </ul>
+        @if (checklist.YearProfit is { } profit)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">@(profit < 0m ? "The loss" : "The profit") of @Money(Math.Abs(profit)) moves to retained earnings. Every period of @checklist.Year is then locked for good and can never reopen.</MudText>
+        }
+        @if (!CanClose)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">@(checklist.Number == 13 ? "You do not have permission to close a year." : "You do not have permission to close periods.")</MudText>
+        }
+        else if (!checklist.CanOverride)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">Some of these must be put right first. A reason cannot override them.</MudText>
+        }
+        else if (!checklist.IsReady && !CanOverride)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">Put these right, or ask someone with permission to override the checks.</MudText>
+        }
+        else if (!checklist.IsReady)
+        {
+            <MudTextField @bind-Value="_reason" Immediate="true" Label="Reason To Close Anyway" HelperText="Kept in the history with the failed checks" MaxLength="240" Margin="Margin.Dense" Variant="Variant.Outlined" Class="mb-2" Style="max-width: 560px" />
+        }
+        @if (checklist.Number == 13 && CanConfirm)
+        {
+            <MudCheckBox @bind-Value="_confirmed" Dense="true" Label="@($"I understand that {checklist.Year} cannot be reopened")" Class="mb-2" />
+        }
+        <div class="d-flex gap-3">
+            <CancelButton OnClick="@(() => _checklist = null)" />
+            @if (CanConfirm)
+            {
+                <MudButton Color="@(checklist.IsReady ? Color.Primary : Color.Warning)" Variant="Variant.Filled"
+                           Disabled="@(_busy || (!checklist.IsReady && string.IsNullOrWhiteSpace(_reason)) || (checklist.Number == 13 && !_confirmed))"
+                           OnClick="CloseAsync">@(checklist.IsReady ? "" : "Override And ")@(checklist.Number == 13 ? "Close Year" : "Close Period")</MudButton>
+            }
+        </div>
+    </MudPaper>;
+}

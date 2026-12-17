@@ -117,6 +117,44 @@ public sealed class AccountingLedgerController(ISender sender) : BaseController
         return HandleResponse(await sender.Send(new ClosePeriodCommand(id), ct).ConfigureAwait(false));
     }
 
+    /// <summary>Closes a period although checks failed. Whoever holds this permission answers for the recorded reason.</summary>
+    [HttpPost("periods/{id:guid}/close-override")]
+    [RequirePermission("accounting.manage_periods")]
+    [RequirePermission("accounting.override_close")]
+    public async Task<IActionResult> OverrideClosePeriod(Guid id, CloseOverrideRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new ClosePeriodCommand(id, request.Reason ?? ""), ct).ConfigureAwait(false));
+    }
+
+    [HttpGet("periods/{id:guid}/close-checklist")]
+    [RequirePermission("accounting.view")]
+    public async Task<IActionResult> CloseChecklist(Guid id, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new GetCloseChecklistQuery(id), ct).ConfigureAwait(false));
+    }
+
+    [HttpGet("periods/{id:guid}/history")]
+    [RequirePermission("accounting.view")]
+    public async Task<IActionResult> PeriodHistory(Guid id, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new GetPeriodHistoryQuery(id), ct).ConfigureAwait(false));
+    }
+
+    [HttpPost("books/{bookId:guid}/fiscal-years/{year:int}/close")]
+    [RequirePermission("accounting.close_year")]
+    public async Task<IActionResult> CloseFiscalYear(Guid bookId, int year, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new CloseFiscalYearCommand(bookId, year), ct).ConfigureAwait(false));
+    }
+
+    [HttpPost("books/{bookId:guid}/fiscal-years/{year:int}/close-override")]
+    [RequirePermission("accounting.close_year")]
+    [RequirePermission("accounting.override_close")]
+    public async Task<IActionResult> OverrideCloseFiscalYear(Guid bookId, int year, CloseOverrideRequest request, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new CloseFiscalYearCommand(bookId, year, request.Reason ?? ""), ct).ConfigureAwait(false));
+    }
+
     [HttpPost("periods/{id:guid}/reopen")]
     [RequirePermission("accounting.manage_periods")]
     public async Task<IActionResult> ReopenPeriod(Guid id, ReopenPeriodRequest request, CancellationToken ct)
@@ -169,8 +207,23 @@ public sealed class AccountingLedgerController(ISender sender) : BaseController
     [HttpGet("books/{bookId:guid}/trial-balance")]
     [RequirePermission("accounting.view")]
     public async Task<IActionResult> TrialBalance(Guid bookId, [FromQuery] DateOnly from, [FromQuery] DateOnly to, [FromQuery] Guid? branchId,
+        [FromQuery] bool beforeClose, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new GetTrialBalanceQuery(bookId, from, to, branchId, beforeClose), ct).ConfigureAwait(false));
+    }
+
+    [HttpGet("books/{bookId:guid}/profit-and-loss")]
+    [RequirePermission("accounting.view")]
+    public async Task<IActionResult> ProfitAndLoss(Guid bookId, [FromQuery] int year, [FromQuery] int period, [FromQuery] Guid? branchId,
         CancellationToken ct)
     {
-        return HandleResponse(await sender.Send(new GetTrialBalanceQuery(bookId, from, to, branchId), ct).ConfigureAwait(false));
+        return HandleResponse(await sender.Send(new GetProfitAndLossQuery(bookId, year, period, branchId), ct).ConfigureAwait(false));
+    }
+
+    [HttpGet("books/{bookId:guid}/balance-sheet")]
+    [RequirePermission("accounting.view")]
+    public async Task<IActionResult> BalanceSheet(Guid bookId, [FromQuery] DateOnly asAt, [FromQuery] Guid? branchId, CancellationToken ct)
+    {
+        return HandleResponse(await sender.Send(new GetBalanceSheetQuery(bookId, asAt, branchId), ct).ConfigureAwait(false));
     }
 }

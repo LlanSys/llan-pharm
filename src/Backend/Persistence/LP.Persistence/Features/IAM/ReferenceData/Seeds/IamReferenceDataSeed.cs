@@ -51,6 +51,8 @@ internal static class IamReferenceDataSeed
         CreateAction("0194f710-0000-7000-8000-000000000027", "post_cash", "Post cash", "Post receipts, payments and transfers prepared by another person."),
         CreateAction("0194f710-0000-7000-8000-000000000028", "prepare_receivables", "Prepare receivables", "Keep customer accounts and prepare customer receipts for another person to post."),
         CreateAction("0194f710-0000-7000-8000-000000000029", "post_receivables", "Post receivables", "Post customer receipts, deposits and refunds prepared by another person."),
+        CreateAction("0194f710-0000-7000-8000-00000000002a", "override_close", "Override close", "Close an accounting period despite failed checks, with a reason."),
+        CreateAction("0194f710-0000-7000-8000-00000000002b", "close_year", "Close year", "Close a fiscal year and lock its periods for good."),
         CreateAction("0194f709-0000-7000-8000-000000000020", "regimen", "Regimen", "Record and view scoped prescription regimens."),
         CreateAction("0194f708-0000-7000-8000-000000000020", "safety", "Safety", "Record and view prescription safety information."),
         CreateAction("0194f707-0000-7000-8000-000000000020", "evidence", "Evidence", "Access protected prescription attachments within a current branch duty."),

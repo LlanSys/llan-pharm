@@ -26,6 +26,7 @@ public sealed class AccountingUnitOfWork(AccountingDBContext db, IPublisher publ
     public IRepository<LedgerAccount> Accounts { get; } = new Repository<LedgerAccount>(db);
     public IRepository<FiscalYear> FiscalYears { get; } = new Repository<FiscalYear>(db);
     public IRepository<FiscalPeriod> Periods { get; } = new Repository<FiscalPeriod>(db);
+    public IRepository<PeriodEvent> PeriodEvents { get; } = new Repository<PeriodEvent>(db);
     public IRepository<Journal> Journals { get; } = new Repository<Journal>(db);
     public IRepository<JournalLine> JournalLines { get; } = new Repository<JournalLine>(db);
     public IRepository<PostingRoleMapping> PostingRoles { get; } = new Repository<PostingRoleMapping>(db);

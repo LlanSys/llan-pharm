@@ -21,7 +21,8 @@ public sealed class AccountingTenantIsolationTests(LlanPharmWebApplicationFactor
     private const string Root = "/api/v1/accounting/";
     private const string Operations = "branches.view,branches.manage,stock.view,stock.manage";
     private const string Accountant = "accounting.view,accounting.configure,accounting.prepare_journals,accounting.post_journals,accounting.manage_periods";
-    private static readonly int Year = TimeProvider.System.GetUtcNow().Year;
+    // The year of last month, because only a period that has ended can close: in January these tests use the year before.
+    private static readonly int Year = TimeProvider.System.GetUtcNow().AddMonths(-1).Year;
 
     [Fact]
     public async Task TenantModulePermissionsAndMfaProtectTheLedger()
