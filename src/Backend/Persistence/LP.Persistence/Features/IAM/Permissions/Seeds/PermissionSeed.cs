@@ -81,6 +81,8 @@ internal static class PermissionSeed
         Create("0194f710-0000-7000-8000-00000000001b", "Accounting", "accounting", "post_receivables", "Post customer receipts, deposits and refunds that another person prepared."),
         Create("0194f710-0000-7000-8000-00000000001c", "Accounting", "accounting", "override_close", "Close a period or year despite failed checks, with a recorded reason."),
         Create("0194f710-0000-7000-8000-00000000001d", "Accounting", "accounting", "close_year", "Close a fiscal year: move its profit to retained earnings and lock its periods for good."),
+        Create("0194f710-0000-7000-8000-00000000001e", "Accounting", "accounting", "prepare_assets", "Keep asset categories, and prepare fixed assets and their disposals."),
+        Create("0194f710-0000-7000-8000-00000000001f", "Accounting", "accounting", "post_assets", "Approve fixed assets and post disposals that another person prepared, and run depreciation."),
         .. PlatformItems
     ];
 

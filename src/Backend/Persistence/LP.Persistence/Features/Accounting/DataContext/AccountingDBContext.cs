@@ -1,3 +1,4 @@
+using LP.Domain.Features.Accounting.Assets.Entities;
 using LP.Domain.Features.Accounting.Cash.Entities;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Payables.Entities;
@@ -49,6 +50,11 @@ public class AccountingDBContext(DbContextOptions options, TimeProvider clock,
     public DbSet<CustomerReceipt> CustomerReceipts => Set<CustomerReceipt>();
     public DbSet<CustomerAllocation> CustomerAllocations => Set<CustomerAllocation>();
     public DbSet<SourcePosting> SourcePostings => Set<SourcePosting>();
+    public DbSet<AssetCategory> AssetCategories => Set<AssetCategory>();
+    public DbSet<FixedAsset> FixedAssets => Set<FixedAsset>();
+    public DbSet<DepreciationRun> DepreciationRuns => Set<DepreciationRun>();
+    public DbSet<DepreciationCharge> DepreciationCharges => Set<DepreciationCharge>();
+    public DbSet<AssetDisposal> AssetDisposals => Set<AssetDisposal>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

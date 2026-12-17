@@ -1,9 +1,12 @@
+using LP.Application.Features.Accounting.Assets;
 using LP.Application.Features.Accounting.Ledger;
 using LP.Application.Features.Accounting.Posting;
 using LP.Application.Features.Accounting.Receivables;
 using LP.Application.Features.Accounting.Stock;
 using LP.Application.Features.Accounting.Tax;
 using LP.Application.Features.ControlPlane.Demo;
+using LP.Domain.Features.Accounting.Assets;
+using LP.Domain.Features.Accounting.Assets.Entities;
 using LP.Domain.Features.Accounting.Cash.Entities;
 using LP.Domain.Features.Accounting.Ledger;
 using LP.Domain.Features.Accounting.Ledger.Entities;
@@ -30,14 +33,15 @@ namespace LP.Infrastructure.Features.Accounting.Demo;
 /// branch journals and one draft waiting for a second person. The demo stock is then valued and posted through the real posting
 /// queue, and a draft write-down waits for a second person. The Kenya VAT codes are applied and every demo product is classified
 /// (medicines exempt, other goods standard-rated; illustrative only). A cash sale and a scheme sale with a patient co-pay go through the
-/// sales contract, and a scheme receipt waits for a second person. Every figure is fictional. Runs after <see cref="OperationsDemoFixture"/>.
+/// sales contract, and a scheme receipt waits for a second person. Two fixed assets
+/// depreciate and a third waits for approval. Every figure is fictional. Runs after <see cref="OperationsDemoFixture"/>.
 /// </summary>
 internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperationsDirectory directory, ICurrentTenantProvider tenant,
     TimeProvider clock, ISender sender) : IDemoFixture
 {
     private const string Poster = "demo-finance-manager";
 
-    public int Version => 4;
+    public int Version => 5;
 
     public async Task ResetAsync(CancellationToken cancellationToken)
     {
@@ -67,6 +71,11 @@ internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperat
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
             // The stock posting worker runs every minute; holding its lock keeps a run from interleaving with the rebuild.
             await AccountingUnitOfWork.LockStockValuationAsync(context, cancellationToken).ConfigureAwait(false);
+            await context.Set<AssetDisposal>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<DepreciationCharge>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<DepreciationRun>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<FixedAsset>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await context.Set<AssetCategory>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<BankMatchItem>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<BankMatch>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<CashTransaction>().ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
@@ -121,8 +130,8 @@ internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperat
 
             var opening = Draft(setup, JournalSources.Opening, new DateOnly(today.Year, 1, 1), "Opening balances from the prior system (fictional)",
                 (account["1130"], null, 1_850_000m, 0m), (account["1110"], west, 35_000m, 0m), (account["1110"], river, 22_000m, 0m),
-                (account["1510"], west, 640_000m, 0m), (account["1520"], river, 280_000m, 0m), (account["1590"], west, 0m, 96_000m),
-                (account["2400"], null, 0m, 118_000m), (account["3100"], null, 0m, 2_000_000m), (account["3900"], null, 0m, 613_000m));
+                (account["1510"], west, 640_000m, 0m), (account["1520"], river, 280_000m, 0m), (account["1530"], west, 78_000m, 0m), (account["1590"], west, 0m, 96_000m),
+                (account["2400"], null, 0m, 118_000m), (account["3100"], null, 0m, 2_000_000m), (account["3900"], null, 0m, 691_000m));
 
             var rent = Draft(setup, JournalSources.Manual, today, "Monthly branch rent paid by bank transfer",
                 (account["6100"], west, 85_000m, 0m), (account["6100"], river, 60_000m, 0m), (account["1130"], null, 0m, 145_000m));
@@ -155,6 +164,7 @@ internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperat
         var book = await context.Set<AccountingBook>().SingleAsync(item => item.LegalOwnerId == owner.Id, cancellationToken).ConfigureAwait(false);
         await ClassifyProductsAsync(book, cancellationToken).ConfigureAwait(false);
         await SellAsync(book, branches[0].Id, today, now, cancellationToken).ConfigureAwait(false);
+        await RegisterAssetsAsync(book, branches[0].Id, branches[1].Id, today.Year, now, cancellationToken).ConfigureAwait(false);
         var expiring = await context.Set<ProductValuation>()
             .FirstOrDefaultAsync(item => item.LegalOwnerId == owner.Id && item.Product.StartsWith("DEMO-ORS") && item.Quantity > 0, cancellationToken)
             .ConfigureAwait(false);
@@ -229,6 +239,46 @@ internal sealed class AccountingDemoFixture(AccountingDBContext context, IOperat
         if (!receipt.IsSuccess)
         {
             throw new InvalidOperationException("The demo receipt could not be prepared.");
+        }
+    }
+
+    /// <summary>
+    /// The assets behind the opening balances: two in use, depreciated for every month of this year that has ended, and one waiting for a
+    /// second person.
+    /// </summary>
+    private async Task RegisterAssetsAsync(AccountingBook book, Guid west, Guid river, int year, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (!(await sender.Send(new ApplyAssetCategoryTemplateCommand(book.Id), cancellationToken).ConfigureAwait(false)).IsSuccess)
+        {
+            throw new InvalidOperationException("The demo asset categories could not be added.");
+        }
+
+        var categories = await context.Set<AssetCategory>().Where(item => item.BookId == book.Id)
+            .Join(context.Set<LedgerAccount>(), item => item.AssetAccountId, account => account.Id, (item, account) => new { account.Code, Category = item })
+            .ToDictionaryAsync(item => item.Code, item => item.Category, cancellationToken).ConfigureAwait(false);
+
+        var closed = new DateOnly(year - 1, 12, 31);
+
+        FixedAsset Asset(string category, Guid branch, string code, string name, DateOnly acquired, decimal cost, int life, decimal opening)
+        {
+            return new FixedAsset(book.Id, categories[category], branch, code,
+                new AssetDetails(name, null, "Prior system (fictional)", acquired, acquired, cost, 0m, life, opening, closed), "demo-accountant")
+            {
+                TenantId = tenant.TenantId
+            };
+        }
+
+        var shelving = Asset("1510", west, "DEMO-FIT-1", "Dispensary shelving and counters (fictional)", new DateOnly(year - 1, 1, 5), 640_000m, 80, 96_000m);
+        var fridge = Asset("1520", river, "DEMO-COLD-1", "Vaccine refrigerator (fictional)", new DateOnly(year - 1, 12, 20), 280_000m, 84, 0m);
+        var till = Asset("1530", west, "DEMO-IT-1", "Till computer and receipt printer (fictional)", new DateOnly(year - 1, 12, 22), 78_000m, 36, 0m);
+        shelving.Approve(Poster, now);
+        fridge.Approve(Poster, now);
+        context.AddRange(shelving, fridge, till);
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (!(await sender.Send(new RunDepreciationCommand(book.Id), cancellationToken).ConfigureAwait(false)).IsSuccess)
+        {
+            throw new InvalidOperationException("The demo depreciation could not post.");
         }
     }
 

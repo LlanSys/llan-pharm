@@ -1,3 +1,4 @@
+using LP.Domain.Features.Accounting.Assets.Entities;
 using LP.Domain.Features.Accounting.Cash.Entities;
 using LP.Domain.Features.Accounting.Ledger.Entities;
 using LP.Domain.Features.Accounting.Payables.Entities;
@@ -182,6 +183,31 @@ public interface IAccountingUnitOfWork : ITransactionalUnitOfWork
     }
 
     IRepository<SourcePosting> SourcePostings
+    {
+        get;
+    }
+
+    IRepository<AssetCategory> AssetCategories
+    {
+        get;
+    }
+
+    IRepository<FixedAsset> FixedAssets
+    {
+        get;
+    }
+
+    IRepository<DepreciationRun> DepreciationRuns
+    {
+        get;
+    }
+
+    IRepository<DepreciationCharge> DepreciationCharges
+    {
+        get;
+    }
+
+    IRepository<AssetDisposal> AssetDisposals
     {
         get;
     }

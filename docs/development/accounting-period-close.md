@@ -27,8 +27,9 @@ post between the check and the close.
 | The period has ended | No |
 | Earlier periods are closed (period 13 of the year before does not hold up January) | Yes |
 | No stock movement, sale or settlement dated by the period end is waiting or refused | Yes |
-| No draft dated by the period end: journals, supplier documents and payments, customer receipts, cash transactions, stock write-downs, VAT adjustments and settlements | Yes |
+| No draft dated by the period end: journals, supplier documents and payments, customer receipts, cash transactions, stock write-downs, VAT adjustments and settlements, fixed assets and their disposals | Yes |
 | Stock, payables, receivables and deposits, and VAT agree with their control accounts | Yes |
+| No [depreciation](accounting-fixed-assets.md) is due for the period, and the fixed asset register agrees with the ledger (M13.8) | Yes |
 | Each active bank and M-Pesa account has a statement up to the period end, with no unmatched statement line and no difference | Yes |
 | VAT without a posted settlement | Advice only |
 

@@ -80,12 +80,12 @@ internal static class ModuleCatalogueSeed
                 Title = "Accountant",
                 Kind = ModuleCatalogueKind.RoleTemplate,
                 ShowInNavigation = false,
-                // Version 2 adds payables (M13.4), version 3 cash and bank (M13.5) and version 4 receivables (M13.6); applying the
-                // template again gives existing Accountant roles the new keys.
-                Version = 4,
+                // Version 2 adds payables (M13.4), version 3 cash and bank (M13.5), version 4 receivables (M13.6) and version 5
+                // fixed assets (M13.8); applying the template again gives existing Accountant roles the new keys.
+                Version = 5,
                 PermissionKeys = ["accounting.view", "accounting.configure", "accounting.prepare_journals", "accounting.post_journals", "accounting.manage_periods",
                     "accounting.prepare_payables", "accounting.post_payables", "accounting.prepare_cash", "accounting.post_cash",
-                    "accounting.prepare_receivables", "accounting.post_receivables"],
+                    "accounting.prepare_receivables", "accounting.post_receivables", "accounting.prepare_assets", "accounting.post_assets"],
                 CreatedBy = "System",
                 CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
             });

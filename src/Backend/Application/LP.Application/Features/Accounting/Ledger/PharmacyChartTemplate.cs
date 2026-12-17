@@ -40,7 +40,7 @@ internal static class PharmacyChartTemplate
         new("1510", "Fixtures, fittings and equipment", Asset, "1500", RequiresBranch: true),
         new("1520", "Cold-chain equipment", Asset, "1500", RequiresBranch: true),
         new("1530", "Computers and point-of-sale equipment", Asset, "1500", RequiresBranch: true),
-        new("1590", "Accumulated depreciation", Asset, "1500", RequiresBranch: true),
+        new("1590", "Accumulated depreciation", Asset, "1500", RequiresBranch: true, Role: PostingRoles.AccumulatedDepreciation),
         new("2000", "Liabilities", Liability, null, IsHeader: true),
         new("2100", "Trade payables", Liability, "2000", IsControl: true, Role: PostingRoles.TradePayables),
         new("2110", "Goods received not invoiced", Liability, "2000", IsControl: true, Role: PostingRoles.GoodsReceivedNotInvoiced),
@@ -62,6 +62,7 @@ internal static class PharmacyChartTemplate
         new("4300", "Dispensing and professional fees", Income, "4000", RequiresBranch: true),
         new("4800", "Discounts allowed", Income, "4000", RequiresBranch: true),
         new("4900", "Other income", Income, "4000"),
+        new("4910", "Gain or loss on asset disposal", Income, "4000", RequiresBranch: true, Role: PostingRoles.AssetDisposal),
         new("5000", "Cost of sales", Expense, null, IsHeader: true),
         new("5100", "Cost of goods sold", Expense, "5000", RequiresBranch: true, Role: PostingRoles.CostOfSales),
         new("5200", "Stock losses - expiry", Expense, "5000", RequiresBranch: true, Role: PostingRoles.StockLossExpiry),
@@ -77,7 +78,7 @@ internal static class PharmacyChartTemplate
         new("6130", "Bank and M-Pesa charges", Expense, "6000", RequiresBranch: true, Role: PostingRoles.BankCharges),
         new("6140", "Transport", Expense, "6000", RequiresBranch: true),
         new("6150", "Repairs and maintenance", Expense, "6000", RequiresBranch: true),
-        new("6160", "Depreciation", Expense, "6000", RequiresBranch: true),
+        new("6160", "Depreciation", Expense, "6000", RequiresBranch: true, Role: PostingRoles.Depreciation),
         new("6170", "Salaries and wages", Expense, "6000", RequiresBranch: true),
         new("6900", "Sundry expenses", Expense, "6000", RequiresBranch: true)
     ];

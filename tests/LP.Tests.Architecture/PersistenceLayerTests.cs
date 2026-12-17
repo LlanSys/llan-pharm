@@ -99,7 +99,8 @@ public sealed class PersistenceLayerTests
                             or "TaxCode" or "TaxRate" or "ProductTaxClass" or "VatSettlement" or "VatAdjustment"
                             or "Supplier" or "SupplierDocument" or "SupplierDocumentLine" or "SupplierPayment" or "SupplierAllocation"
                             or "CashAccount" or "BankStatement" or "BankStatementLine" or "BankMatch" or "BankMatchItem" or "CashTransaction"
-                            or "Customer" or "CustomerDocument" or "CustomerReceipt" or "CustomerAllocation" or "SourcePosting" or "PeriodEvent") &&
+                            or "Customer" or "CustomerDocument" or "CustomerReceipt" or "CustomerAllocation" or "SourcePosting" or "PeriodEvent"
+                            or "AssetCategory" or "FixedAsset" or "DepreciationRun" or "DepreciationCharge" or "AssetDisposal") &&
                         !(t.Namespace?.Contains(".ControlPlane.") ?? false) &&
                         !(t.Namespace?.Contains(".Shared.") ?? false))
             .Select(t => t.FullName)

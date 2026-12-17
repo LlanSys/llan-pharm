@@ -1650,6 +1650,38 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                         },
                         new
                         {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000001e"),
+                            Action = "prepare_assets",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Keep asset categories, and prepare fixed assets and their disposals.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.prepare_assets",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000001f"),
+                            Action = "post_assets",
+                            Context = "Accounting",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approve fixed assets and post disposals that another person prepared, and run depreciation.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "accounting.post_assets",
+                            ModuleKey = "accounting",
+                            Resource = "accounting",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
                             Id = new Guid("0194f700-0000-7000-8000-000000000096"),
                             Action = "view",
                             Context = "IAM",
@@ -3217,6 +3249,32 @@ namespace LP.Persistence.Features.IAM.Migrations.PostgreSql
                             IsDeleted = false,
                             Key = "close_year",
                             Label = "Close year",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000002c"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Prepare fixed assets and disposals for another person to approve.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "prepare_assets",
+                            Label = "Prepare assets",
+                            RowVersion = new byte[0],
+                            TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("0194f710-0000-7000-8000-00000000002d"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CreatedBy = "System",
+                            Description = "Approve fixed assets, post disposals prepared by another person, and run depreciation.",
+                            IsActive = true,
+                            IsDeleted = false,
+                            Key = "post_assets",
+                            Label = "Post assets",
                             RowVersion = new byte[0],
                             TenantId = new Guid("0194f700-0000-7000-8000-000000000001")
                         },
