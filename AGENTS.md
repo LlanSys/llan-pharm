@@ -61,7 +61,7 @@ This file is the canonical source of truth and working contract for AI coding to
 - Each public top-level type must live in its own file named after that type. This applies to classes, records, structs, interfaces, and enums; do not bundle multiple public DTOs, validators, settings POCOs, entities, or helper types in one file.
 - Use `AppResponse<T>` for expected business outcomes.
 - Throw exceptions only for unexpected or exceptional failures.
-- API responses must go through the established response/problem-details pattern.
+- API responses must go through the established response/problem-details pattern. Problem `type` URIs and other wire identifiers name no product (`urn:problem:<code>`, never `urn:<initials>:`); `ProductNeutralLiteralTests` enforces this. Pass the request `CancellationToken` to `ExecuteInTransactionWithRetryAsync` when the work can be abandoned (sign-in, token rotation, reads), so a cancelled request stops retrying. Security work that must finish once started (sign-out and reuse or expiry revocation) passes `CancellationToken.None`, so a client disconnect cannot leave a user's tokens valid; `SecurityRevocationCancellationTests` covers it.
 - Do not leak exception type names, stack traces, provider errors, connection strings, or internal IDs into user-facing messages.
 - All user-facing errors from the UI must be sanitized through the shared messaging pattern.
 - Provider-specific integration DTOs belong beside the provider adapter. Shared contracts should stay provider-neutral and should not expose Stripe, M-Pesa, Azure, or other provider wire payloads.
