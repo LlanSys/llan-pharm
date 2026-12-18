@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="LP.Tests.Integration" />
+    <InternalsVisibleTo Include="LP.Tests.Unit" />
   </ItemGroup>
 
 </Project>
