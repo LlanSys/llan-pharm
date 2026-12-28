@@ -18,6 +18,8 @@ internal sealed class JournalLineConfiguration : IEntityTypeConfiguration<Journa
                 + @"AND ""TaxableAmount"" IS NULL AND ""TaxAmount"" IS NULL AND ""TaxRecoverable"" IS NULL AND ""TaxProductId"" IS NULL) "
                 + @"OR (""TaxCodeId"" IS NOT NULL AND ""TaxCode"" IS NOT NULL AND ""TaxDirection"" IS NOT NULL AND ""TaxRatePercent"" IS NOT NULL "
                 + @"AND ""TaxRounding"" IS NOT NULL AND ""TaxableAmount"" >= 0 AND ""TaxAmount"" >= 0 AND ""TaxRecoverable"" IS NOT NULL)");
+
+            table.HasCheckConstraint("CK_JournalLine_TaxInclusive", @"NOT ""TaxInclusive"" OR ""TaxCodeId"" IS NOT NULL");
         });
         builder.HasKey(item => item.Id);
         builder.HasAlternateKey(item => new { item.TenantId, item.Id });
@@ -34,6 +36,7 @@ internal sealed class JournalLineConfiguration : IEntityTypeConfiguration<Journa
         builder.Property(item => item.TaxRounding).HasConversion<string>().HasMaxLength(20);
         builder.Property(item => item.TaxableAmount).HasPrecision(18, 2);
         builder.Property(item => item.TaxAmount).HasPrecision(18, 2);
+        builder.Property(item => item.TaxInclusive).HasDefaultValue(false);
         builder.HasIndex(item => new { item.TenantId, item.TaxCodeId }).HasFilter("\"TaxCodeId\" IS NOT NULL");
         builder.HasIndex(item => new { item.TenantId, item.JournalId, item.LineNumber }).IsUnique();
         builder.HasIndex(item => new { item.TenantId, item.AccountId });

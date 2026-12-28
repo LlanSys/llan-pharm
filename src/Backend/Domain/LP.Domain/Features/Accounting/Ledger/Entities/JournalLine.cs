@@ -36,6 +36,7 @@ public sealed class JournalLine : BaseEntity
             TaxAmount = tax.TaxAmount;
             TaxRecoverable = tax.Recoverable;
             TaxProductId = tax.ProductId;
+            TaxInclusive = tax.TaxInclusive;
         }
     }
 
@@ -58,9 +59,12 @@ public sealed class JournalLine : BaseEntity
     public bool? TaxRecoverable { get; private set; }
     public Guid? TaxProductId { get; private set; }
 
+    /// <summary>The tax was taken out of a price that included it. False for untaxed lines and for tax added to a net amount.</summary>
+    public bool TaxInclusive { get; private set; }
+
     public TaxSnapshot? Tax => TaxCodeId is { } code
         ? new TaxSnapshot(code, TaxCode!, TaxDirection!.Value, TaxRatePercent!.Value, TaxRounding!.Value, TaxableAmount!.Value,
-            TaxAmount!.Value, TaxRecoverable!.Value, TaxProductId)
+            TaxAmount!.Value, TaxRecoverable!.Value, TaxProductId, TaxInclusive)
         : null;
 
     /// <summary>A line carries exactly one positive side.</summary>

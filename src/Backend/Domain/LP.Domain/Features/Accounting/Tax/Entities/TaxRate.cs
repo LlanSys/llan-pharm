@@ -41,8 +41,16 @@ public sealed class TaxRate : BaseEntity
     /// <summary>The tax on a taxable amount, rounded to two decimal places by the given rule.</summary>
     public static decimal Compute(decimal taxableAmount, decimal ratePercent, TaxRounding rounding)
     {
-        var mode = rounding == TaxRounding.HalfEven ? MidpointRounding.ToEven : MidpointRounding.AwayFromZero;
-        return decimal.Round(taxableAmount * ratePercent / 100m, 2, mode);
+        return Round(taxableAmount * ratePercent / 100m, rounding);
+    }
+
+    /// <summary>
+    /// The tax inside an amount that already includes it. The taxable amount is what is left, so the two always add back to the
+    /// amount. Adding tax to a net amount cannot reach every price: no net amount gives 70.00 at 16 percent.
+    /// </summary>
+    public static decimal ComputeInclusive(decimal amountWithTax, decimal ratePercent, TaxRounding rounding)
+    {
+        return Round(amountWithTax * ratePercent / (100m + ratePercent), rounding);
     }
 
     public decimal Compute(decimal taxableAmount)
@@ -50,10 +58,23 @@ public sealed class TaxRate : BaseEntity
         return Compute(taxableAmount, RatePercent, Rounding);
     }
 
+    /// <summary>Whether a line's tax follows this rate, by the rule for prices entered with or without tax.</summary>
+    public bool Matches(decimal taxableAmount, decimal taxAmount, bool taxInclusive)
+    {
+        return taxAmount == (taxInclusive
+            ? ComputeInclusive(taxableAmount + taxAmount, RatePercent, Rounding)
+            : Compute(taxableAmount));
+    }
+
     /// <summary>The row in force on a date: the latest one that starts on or before it.</summary>
     public static TaxRate? InForce(IEnumerable<TaxRate> rates, DateOnly date)
     {
         ArgumentNullException.ThrowIfNull(rates);
         return rates.Where(rate => rate.EffectiveFrom <= date).MaxBy(rate => rate.EffectiveFrom);
+    }
+
+    private static decimal Round(decimal amount, TaxRounding rounding)
+    {
+        return decimal.Round(amount, 2, rounding == TaxRounding.HalfEven ? MidpointRounding.ToEven : MidpointRounding.AwayFromZero);
     }
 }

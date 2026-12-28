@@ -55,12 +55,14 @@ Also decided while building:
 ## Tax snapshots and the posting contract
 
 `PostingLine` takes an optional `PostingTax`: direction, tax code, the rate the source used, taxable amount, tax and
-optionally a product.
+optionally a product. `TaxInclusive` says the tax was taken out of a price that included it; it is off by default.
 
 **What the ledger checks** before posting (AT-FIN-05):
 - the code belongs to this book and is active;
 - the rate equals the code's rate in force on the transaction date;
-- the tax equals the taxable amount at that rate with the rate's rounding;
+- the tax follows the rate with the rate's rounding. When the tax was added to a net amount, it is `taxable x rate / 100`.
+  When `TaxInclusive` is set, it is `(taxable + tax) x rate / (100 + rate)`, so net and tax always add back to the price.
+  The first rule cannot reach every price: at 16% no net amount gives KES 70.00, while the second gives 60.34 + 9.66;
 - when a product is named, its classification on that date exists and is that code. An unclassified product is
   refused; nothing is inferred from its category;
 - the journal's VAT output lines equal the output tax of its taxed lines;

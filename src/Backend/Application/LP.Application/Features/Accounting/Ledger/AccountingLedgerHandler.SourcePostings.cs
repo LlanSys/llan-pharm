@@ -280,7 +280,8 @@ internal sealed partial class AccountingLedgerHandler :
         {
             var (debit, credit) = Credit(line.NetAmount);
             lines.Add(new PostingLine(SalesRole(line.IsMedicine, codes[line.TaxCodeId].Treatment), sale.BranchId, debit, credit, line.Description,
-                new PostingTax(TaxDirection.Output, line.TaxCodeId, line.TaxRatePercent, line.NetAmount, line.TaxAmount, line.ProductId)));
+                new PostingTax(TaxDirection.Output, line.TaxCodeId, line.TaxRatePercent, line.NetAmount, line.TaxAmount, line.ProductId,
+                    line.TaxInclusive)));
         }
 
         if (sale.Lines.Sum(line => line.TaxAmount) is var vat and > 0)

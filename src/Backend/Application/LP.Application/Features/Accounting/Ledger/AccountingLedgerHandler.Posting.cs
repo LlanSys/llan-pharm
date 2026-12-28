@@ -185,13 +185,14 @@ internal sealed partial class AccountingLedgerHandler
                 return (snapshots, $"Tax code {code.Code} is {rate.RatePercent:0.####}% on {date:yyyy-MM-dd}, not {tax.RatePercent:0.####}%.");
             }
 
-            if (rate.Compute(tax.TaxableAmount) != tax.TaxAmount)
+            if (!rate.Matches(tax.TaxableAmount, tax.TaxAmount, tax.TaxInclusive))
             {
-                return (snapshots, $"The tax on a {code.Code} line is not its taxable amount at {rate.RatePercent:0.####}% with {rate.Rounding} rounding.");
+                var basis = tax.TaxInclusive ? "the tax included in its price" : "its taxable amount";
+                return (snapshots, $"The tax on a {code.Code} line is not {basis} at {rate.RatePercent:0.####}% with {rate.Rounding} rounding.");
             }
 
             snapshots[index] = new TaxSnapshot(code.Id, code.Code, tax.Direction, rate.RatePercent, rate.Rounding, tax.TaxableAmount,
-                tax.TaxAmount, tax.Direction == TaxDirection.Input && code.InputRecoverable, tax.ProductId);
+                tax.TaxAmount, tax.Direction == TaxDirection.Input && code.InputRecoverable, tax.ProductId, tax.TaxInclusive);
         }
 
         return (snapshots, null);
