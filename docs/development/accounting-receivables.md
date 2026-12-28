@@ -41,6 +41,9 @@ when `ReturnOfSaleKey` is set. Amounts are positive for both.
 | Tenders | Cash, M-Pesa till or card, after change |
 | Charges | A customer account and the amount it owes, with an optional due date. A co-pay is a tender; the scheme's share is a charge |
 
+A line priced with VAT sets `TaxInclusive`, and its tax is checked against the full price. The mark is part of the
+occurrence: a replay must carry the same one, and a return should repeat the mark of its sale.
+
 The tenders and charges must equal the lines with their tax. Descriptions must carry no patient details.
 
 | | Debit | Credit |

@@ -22,6 +22,53 @@ public sealed class TaxTests
         Assert.Equal(expected, TaxRate.Compute(taxable, rate, rounding));
     }
 
+    [Theory]
+    [InlineData(70.00, 16, TaxRounding.HalfUp, 9.66)]
+    [InlineData(116.00, 16, TaxRounding.HalfUp, 16.00)]
+    [InlineData(0.01, 16, TaxRounding.HalfUp, 0.00)]
+    [InlineData(0.05, 25, TaxRounding.HalfUp, 0.01)]
+    [InlineData(1.025, 25, TaxRounding.HalfUp, 0.21)]
+    [InlineData(1.025, 25, TaxRounding.HalfEven, 0.20)]
+    [InlineData(70.00, 0, TaxRounding.HalfUp, 0.00)]
+    public void TaxInsideAPriceIsTakenOutByTheCodesRule(decimal price, decimal rate, TaxRounding rounding, decimal expected)
+    {
+        Assert.Equal(expected, TaxRate.ComputeInclusive(price, rate, rounding));
+    }
+
+    [Theory]
+    [InlineData(TaxRounding.HalfUp)]
+    [InlineData(TaxRounding.HalfEven)]
+    public void EveryPriceSplitsIntoNetAndTaxThatTheLedgerAccepts(TaxRounding rounding)
+    {
+        var rate = new TaxRate(Book, Guid.CreateVersion7(), new DateOnly(2021, 1, 1), 16m, rounding, "tax-owner");
+        var failures = 0;
+
+        for (var cents = 1; cents <= 1_000_000; cents++)
+        {
+            var price = cents / 100m;
+            var tax = TaxRate.ComputeInclusive(price, 16m, rounding);
+            var net = price - tax;
+
+            if (net < 0 || decimal.Round(net, 2) != net || !rate.Matches(net, tax, true))
+            {
+                failures++;
+            }
+        }
+
+        Assert.Equal(0, failures);
+    }
+
+    [Fact]
+    public void ATaxInclusiveLineIsCheckedOnlyByTheTaxInclusiveRule()
+    {
+        var rate = new TaxRate(Book, Guid.CreateVersion7(), new DateOnly(2021, 1, 1), 16m, TaxRounding.HalfUp, "tax-owner");
+
+        Assert.True(rate.Matches(60.34m, 9.66m, true));
+        Assert.False(rate.Matches(60.34m, 9.66m, false));
+        Assert.True(rate.Matches(60.34m, 9.65m, false));
+        Assert.False(rate.Matches(60.33m, 9.67m, true));
+    }
+
     [Fact]
     public void TheRateInForceIsTheLatestThatHasStarted()
     {
@@ -105,7 +152,7 @@ public sealed class TaxTests
     [Fact]
     public void AJournalLineKeepsItsTaxSnapshotAndAReversalCopiesIt()
     {
-        var snapshot = new TaxSnapshot(Guid.CreateVersion7(), "VAT16", TaxDirection.Output, 16m, TaxRounding.HalfUp, 100m, 16m, false, null);
+        var snapshot = new TaxSnapshot(Guid.CreateVersion7(), "VAT16", TaxDirection.Output, 16m, TaxRounding.HalfUp, 100m, 16m, false, null, true);
         var journal = new Journal(Book, "Manual", null, new DateOnly(2026, 3, 1), false, "Taxed", "maker");
         journal.AddLine(Guid.CreateVersion7(), null, 116m, 0m, null);
         journal.AddLine(Guid.CreateVersion7(), null, 0m, 100m, null, snapshot);
@@ -114,6 +161,13 @@ public sealed class TaxTests
         var line = journal.Lines.Single(item => item.TaxCodeId is not null);
         Assert.Equal(snapshot, line.Tax);
         Assert.Null(journal.Lines.First().Tax);
+
+        var period = new FiscalPeriod(Book, Guid.CreateVersion7(), 2026, 3, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31), "controller");
+        journal.Post(1, period, new DateOnly(2026, 3, 1), false, "checker", Now);
+        var reversed = journal.CreateReversal(new DateOnly(2026, 3, 2), "Undo", "maker").Lines.Single(item => item.TaxCodeId is not null);
+
+        Assert.Equal(snapshot, reversed.Tax);
+        Assert.Equal((100m, 0m), (reversed.Debit, reversed.Credit));
     }
 
     [Theory]

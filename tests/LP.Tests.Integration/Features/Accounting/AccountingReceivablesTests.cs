@@ -137,6 +137,40 @@ public sealed class AccountingReceivablesTests(LlanPharmWebApplicationFactory fa
     }
 
     [Fact]
+    public async Task ATaxInclusivePricePostsExactlyRepeatsSafelyAndReturns()
+    {
+        using var data = await Prepare();
+        var customer = await Post(data.Preparer, "customers", Customer(data, "SHELF", "Credit", null));
+
+        // No net amount plus 16% makes 70.00, so the tax has to come out of the price.
+        var line = new SaleLine("Synthetic stock", false, 60.34m, data.Vat16, 16m, 9.66m, data.ProductA, TaxInclusive: true);
+        var sale = new SalePosting(data.OwnerId, data.BranchA, "SHELF-1", "RCT-0070", Today, TimeProvider.System.GetUtcNow(), [line], [],
+            [new SaleCharge(customer, 70m)]);
+
+        var first = await Submit(data, sale);
+        Assert.True(first.IsSuccess, first.Message);
+        Assert.Equal(first.Data, (await Submit(data, sale)).Data);
+        var posted = Assert.Single(await Queue(data, "Posted"));
+        var journal = await Get<JournalResponse>(data.Approver, $"journals/{posted.JournalId}");
+        Assert.Equal([("4200", 0m, 60.34m), ("2200", 0m, 9.66m), ("1210", 70m, 0m)],
+            journal.Lines.Select(item => (item.AccountCode, item.Debit, item.Credit)));
+
+        Assert.True(Assert.Single(journal.Lines, item => item.TaxAmount is not null).TaxInclusive);
+
+        // The basis is part of the occurrence.
+        Assert.False((await Submit(data, sale with { Lines = [line with { TaxInclusive = false }] })).IsSuccess);
+
+        // The same amounts without the basis fail the net rule and wait with the reason.
+        Assert.True((await Submit(data, sale with { SaleKey = "SHELF-2", Lines = [line with { TaxInclusive = false }] })).IsSuccess);
+        Assert.Contains("is not its taxable amount", Assert.Single(await Queue(data, "Failed")).StatusReason, StringComparison.Ordinal);
+
+        Assert.True((await Submit(data, sale with { SaleKey = "SHELF-R", Reference = "CRN-0070", ReturnOfSaleKey = "SHELF-1" })).IsSuccess);
+        var credit = Assert.Single(await Documents(data, customer), item => item.Kind == "CreditNote");
+        Assert.Equal([60.34m, 9.66m], (await Sides(data, credit.JournalId)).Where(item => item.Item2 > 0).Select(item => item.Item2));
+        Assert.Equal(0m, Assert.Single(await Documents(data, customer), item => item.Kind == "Invoice").Open);
+    }
+
+    [Fact]
     public async Task ARefusedOccurrenceWaitsWithItsReasonAndPostsOnceTheCauseIsFixed()
     {
         using var data = await Prepare();

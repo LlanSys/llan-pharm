@@ -1372,6 +1372,11 @@ namespace LP.Persistence.Features.Accounting.Migrations.PostgreSql
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<bool>("TaxInclusive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<Guid?>("TaxProductId")
                         .HasColumnType("uuid");
 
@@ -1414,6 +1419,8 @@ namespace LP.Persistence.Features.Accounting.Migrations.PostgreSql
                     b.ToTable("JournalLine", "accounting", t =>
                         {
                             t.HasCheckConstraint("CK_JournalLine_OneSided", "(\"Debit\" > 0 AND \"Credit\" = 0) OR (\"Credit\" > 0 AND \"Debit\" = 0)");
+
+                            t.HasCheckConstraint("CK_JournalLine_TaxInclusive", "NOT \"TaxInclusive\" OR \"TaxCodeId\" IS NOT NULL");
 
                             t.HasCheckConstraint("CK_JournalLine_TaxSnapshot", "(\"TaxCodeId\" IS NULL AND \"TaxCode\" IS NULL AND \"TaxDirection\" IS NULL AND \"TaxRatePercent\" IS NULL AND \"TaxRounding\" IS NULL AND \"TaxableAmount\" IS NULL AND \"TaxAmount\" IS NULL AND \"TaxRecoverable\" IS NULL AND \"TaxProductId\" IS NULL) OR (\"TaxCodeId\" IS NOT NULL AND \"TaxCode\" IS NOT NULL AND \"TaxDirection\" IS NOT NULL AND \"TaxRatePercent\" IS NOT NULL AND \"TaxRounding\" IS NOT NULL AND \"TaxableAmount\" >= 0 AND \"TaxAmount\" >= 0 AND \"TaxRecoverable\" IS NOT NULL)");
                         });

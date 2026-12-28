@@ -41,7 +41,7 @@ internal sealed partial class AccountingLedgerHandler
         var lines = journal.Lines.OrderBy(line => line.LineNumber)
             .Select(line => new JournalLineResponse(line.LineNumber, line.AccountId, accounts[line.AccountId].Code,
                 accounts[line.AccountId].Name, line.BranchId, line.Debit, line.Credit, line.Narration, line.TaxCode,
-                line.TaxDirection?.ToString(), line.TaxRatePercent, line.TaxableAmount, line.TaxAmount))
+                line.TaxDirection?.ToString(), line.TaxRatePercent, line.TaxableAmount, line.TaxAmount, line.TaxInclusive))
             .ToArray();
 
         var names = await NamesAsync([journal.CreatedBy, journal.PostedBy], ct).ConfigureAwait(false);
